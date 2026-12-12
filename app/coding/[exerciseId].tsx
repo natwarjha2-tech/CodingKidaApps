@@ -140,6 +140,9 @@ export default function CodingEditorScreen() {
   const [pane, setPane] = useState<Pane>('code');
   const [outTab, setOutTab] = useState<OutTab>('output');
   const [stdin, setStdin] = useState('');
+  // The custom input box stays on screen while the student types in it (the
+  // keyboard otherwise hides it to give the code editor more room).
+  const [stdinFocused, setStdinFocused] = useState(false);
   const [showInput, setShowInput] = useState(false);
   const [runView, setRunView] = useState<RunView>({ kind: 'idle' });
   const [submitView, setSubmitView] = useState<SubmitView>({ kind: 'idle' });
@@ -626,7 +629,7 @@ export default function CodingEditorScreen() {
             onReady={(fb) => setEditorFallback(fb)}
           />
         )}
-        {!kbOpen && (
+        {(!kbOpen || stdinFocused) && (
           <View style={styles.inputSection}>
             <TouchableOpacity style={styles.inputHeader} onPress={() => setShowInput((v) => !v)} activeOpacity={0.7}>
               <Text style={styles.inputTitle}>{'>_'} Custom Input (stdin)</Text>
@@ -640,6 +643,8 @@ export default function CodingEditorScreen() {
                 style={styles.stdin}
                 value={stdin}
                 onChangeText={setStdin}
+                onFocus={() => setStdinFocused(true)}
+                onBlur={() => setStdinFocused(false)}
                 placeholder="Enter input here (one value per line)..."
                 placeholderTextColor={Colors.muted}
                 multiline

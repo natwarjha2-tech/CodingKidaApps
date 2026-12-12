@@ -3,7 +3,7 @@ import {
   View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator,
   KeyboardAvoidingView, Platform, ScrollView,
 } from 'react-native';
-import { router } from 'expo-router';
+import { router, useNavigation } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { studentApi } from '@/api';
 import { useAuth } from '@/hooks';
@@ -63,6 +63,18 @@ export default function ParentConsentScreen() {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+
+  // Back swipe / back button must not close this screen (gestureEnabled=false in
+  // the layout only works on iOS). The screen's own buttons (Continue, Skip for
+  // now, Do this later, Sign out) use replace, so they are not affected.
+  const navigation = useNavigation();
+  useEffect(() => {
+    const sub = navigation.addListener('beforeRemove', (e: { preventDefault: () => void; data: { action: { type: string } } }) => {
+      const type = e.data.action.type;
+      if (type === 'GO_BACK' || type === 'POP') e.preventDefault();
+    });
+    return sub;
+  }, [navigation]);
 
   // What is saved on the server vs. what is typed now.
   const dirty =

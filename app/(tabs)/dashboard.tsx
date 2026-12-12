@@ -200,7 +200,7 @@ export default function DashboardScreen() {
   const openContinueLearning = async () => {
     if (!resumeData) return;
     if (lessonContext && resumeData.lessonId) {
-      router.push(`/lesson/${resumeData.lessonId}`);
+      router.push(`/lesson/${resumeData.lessonId}?resume=1`);
       return;
     }
     const { courseId, lessonId } = resumeData;
@@ -220,7 +220,7 @@ export default function DashboardScreen() {
       if (course && mod && lesson) {
         setActiveCourse(course);
         setActiveLesson(lesson, mod, course.id, course.title);
-        router.push(`/lesson/${lessonId}`);
+        router.push(`/lesson/${lessonId}?resume=1`);
       } else {
         router.push(`/course/${courseId}`);
       }

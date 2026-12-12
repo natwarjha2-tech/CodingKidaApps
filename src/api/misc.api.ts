@@ -163,7 +163,7 @@ export const weeklyStreakApi = {
       .post<{ success: boolean; passed: boolean; feedback?: string }>('/api/weekly-streak', {
         streakId,
         answer,
-      })
+      }, { timeout: 60000 }) // AI grading can take up to ~50s on the server
       .then((r) => r.data),
 };
 

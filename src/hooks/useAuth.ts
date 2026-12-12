@@ -2,10 +2,11 @@ import { useCallback } from 'react';
 import { router } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useAuthStore } from '@/store';
+import { useAuthStore, useCourseStore } from '@/store';
 import { AuthService } from '@/services';
 import { StorageService, USER_KEY } from '@/services/storage.service';
 import { studentApi, authApi } from '@/api';
+import type { ReplaceDevice } from '@/api/auth.api';
 import { deregisterDevice, clearNotifState } from '@/services/notification.service';
 import type { LoginPayload, SignupPayload } from '@/types';
 
@@ -15,10 +16,12 @@ export const useAuth = () => {
   const queryClient = useQueryClient();
 
   const login = useCallback(
-    async (payload: LoginPayload, rememberMe = false, replaceDevice = false) => {
+    async (payload: LoginPayload, rememberMe = false, replace?: ReplaceDevice) => {
       setLoading(true);
       try {
-        const { token, user } = await AuthService.login(payload, rememberMe, replaceDevice);
+        const { token, user } = await AuthService.login(payload, rememberMe, replace);
+        // New session: drop the previous student's in-memory lesson (Continue Learning).
+        useCourseStore.getState().reset();
 
         // Check if different user logged in — clear old cache
         const prevCacheRaw = await AsyncStorage.getItem('ck_qcache_last_user');
@@ -51,14 +54,16 @@ export const useAuth = () => {
   // Passwordless OTP login: verify OTP → establish session → go to dashboard.
   // Reuses the same post-login flow as password login (cache isolation + avatar).
   const loginWithOtp = useCallback(
-    async (email: string, otp: string, rememberMe = true, replaceDevice = false) => {
+    async (email: string, otp: string, rememberMe = true, replace?: ReplaceDevice) => {
       setLoading(true);
       try {
-        const data = await authApi.verifyOtp(email, otp, replaceDevice);
+        const data = await authApi.verifyOtp(email, otp, replace);
         if (!data.success || !data.token) throw new Error(data.message ?? 'Invalid OTP.');
         const user = data.user;
 
         await AuthService.loginWithToken(data.token, user, rememberMe);
+        // New session: drop the previous student's in-memory lesson (Continue Learning).
+        useCourseStore.getState().reset();
 
         // Different-user cache isolation (same as password login)
         const prevCacheRaw = await AsyncStorage.getItem('ck_qcache_last_user');
@@ -93,6 +98,8 @@ export const useAuth = () => {
       try {
         queryClient.clear(); // New user — always fresh
         const { token, user, consent } = await AuthService.signup(payload);
+        // New session: drop the previous student's in-memory lesson (Continue Learning).
+        useCourseStore.getState().reset();
         await AsyncStorage.setItem('ck_qcache_last_user', user.id);
         setAuth(token, user);
         // Under 18: the parent must be verified before anything else.

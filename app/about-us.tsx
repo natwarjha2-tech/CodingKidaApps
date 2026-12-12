@@ -6,17 +6,6 @@ import { useCourses, useSupportContact } from '@/hooks';
 import { apiClient } from '@/api';
 import { Colors } from '@/theme';
 
-// Parse a course "students" value (number or "1.2k") into a plain number (mirrors desktop)
-function parseStudents(v: unknown): number {
-  if (typeof v === 'number') return v;
-  if (typeof v === 'string') {
-    const s = v.trim().toLowerCase();
-    if (s.endsWith('k')) return Math.round(parseFloat(s) * 1000) || 0;
-    return parseInt(s.replace(/[^0-9]/g, ''), 10) || 0;
-  }
-  return 0;
-}
-
 // Format a large count for display (e.g. 12345 → "12.3K+") — mirrors desktop _aboutFmtCount
 function formatCount(n: number): string {
   if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K+';
@@ -48,9 +37,16 @@ export default function AboutUsScreen() {
     staleTime: 1000 * 60 * 5,
   });
 
+  // Real number of students (each student counted once), same as the website home page.
+  const { data: statsData } = useQuery({
+    queryKey: ['public-stats'],
+    queryFn: () =>
+      apiClient.get<{ success: boolean; students: number }>('/api/public/stats').then((r) => r.data),
+    staleTime: 1000 * 60 * 5,
+  });
+
   const coursesStat = courses.length > 0 ? `${courses.length}+` : '—';
-  const totalStudents = courses.reduce((sum, c: any) => sum + parseStudents(c.students), 0);
-  const studentsStat = courses.length > 0 ? formatCount(totalStudents) : '—';
+  const studentsStat = typeof statsData?.students === 'number' ? formatCount(statsData.students) : '—';
   const avgRating = ratingData?.avgRating ?? 0;
   const totalReviews = ratingData?.totalReviews ?? 0;
   const ratingStat = avgRating > 0 ? Number(avgRating).toFixed(1) : '—';

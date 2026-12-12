@@ -5,10 +5,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQueryClient, useQuery } from '@tanstack/react-query';
 import * as FileSystem from 'expo-file-system/legacy';
 import { useCourseStore, useAuthStore } from '@/store';
-import { useQuiz, useExercise, useCoins } from '@/hooks';
+import { useQuiz, useExercise, useCoins, useScreenProtection } from '@/hooks';
 import { quizApi, exerciseApi, progressApi, weeklyStreakApi, mediaApi, lessonApi, feedbackApi, leaderboardApi, coursesApi, lessonChatApi, lessonHelpApi, codoScriptsApi, cloudFrontCookieHeader, type LessonReviewsData, type LessonChatMessage } from '@/api';
 import { StorageService, DownloadService, XPService, XP_REWARDS, seedHelpCache, stopCodoVoice } from '@/services';
 import { userScopedKey } from '@/services/storage.service';
+import type { ApiError } from '@/api/client';
 import { VideoPlayer } from '@/components/lesson/VideoPlayer';
 import { PdfViewer } from '@/components/lesson/PdfViewer';
 import { CoinsModal } from '@/components/common/CoinsModal';
@@ -37,8 +38,22 @@ type Tab = 'notes' | 'quiz' | 'exercise' | 'streak' | 'rate' | 'asknow';
 // re-watch to 90% in a new session will prompt again.
 const _codoPromptedLessons = new Set<string>();
 
+/**
+ * Message when an Exercise / Streak answer could not be graded. The server's
+ * "checker busy" text (503 AI_UNAVAILABLE) is shown as-is; anything else
+ * (timeout, 504, no internet) gets a generic try-again line.
+ */
+function gradingErrorMessage(e: unknown): string {
+  const err = e as ApiError | undefined;
+  if (err?.code === 'AI_UNAVAILABLE' && err.message) return err.message;
+  return "Couldn't check your answer right now. Please try again in a minute.";
+}
+
 export default function LessonScreen() {
-  const { id, tab } = useLocalSearchParams<{ id: string; tab?: string }>();
+  // resume=1: opened from the dashboard's Continue Learning "Resume" button.
+  const { id, tab, resume } = useLocalSearchParams<{ id: string; tab?: string; resume?: string }>();
+  // #1107: no screenshots / screen recording of paid lesson content.
+  useScreenProtection('lesson');
   const { activeCourse, activeLesson, activeModule, lessonContext } = useCourseStore();
   const setActiveLesson = useCourseStore((s) => s.setActiveLesson);
   const xpUserId = useAuthStore((s) => s.user?.id);
@@ -250,7 +265,15 @@ export default function LessonScreen() {
         }
         setPlayData(data);
       })
-      .catch(() => {});
+      .catch((err: { status?: number }) => {
+        if (cancelled || !courseId) return;
+        // Lesson removed (404): the player can never load, so show this course's
+        // lesson list instead. Offline (no HTTP status) does the same only when
+        // opened from Resume; otherwise the screen keeps its offline behaviour.
+        if (err?.status === 404 || (err?.status === undefined && resume === '1')) {
+          router.dismissTo(`/course/${courseId}`);
+        }
+      });
     return () => { cancelled = true; };
   }, [lessonId]);
 
@@ -537,6 +560,9 @@ export default function LessonScreen() {
   const [streakAnswer, setStreakAnswer] = useState('');
   const [streakSubmitting, setStreakSubmitting] = useState(false);
   const [streakResult, setStreakResult] = useState<{ passed: boolean; feedback?: string } | null>(null);
+  // Submit could not be graded (AI busy / timeout / network). The answer box
+  // stays so the student can send the same answer again.
+  const [streakError, setStreakError] = useState<string | null>(null);
 
   // Mark lesson complete when 90%+ video watched
   const handleVideoComplete = useCallback(async () => {
@@ -1191,8 +1217,9 @@ export default function LessonScreen() {
       } else {
         setExerciseResults(prev => ({ ...prev, [exercise.id]: `❌ Incorrect Answer: ${res.message || 'Try Again'}` }));
       }
-    } catch {
-      setExerciseResults(prev => ({ ...prev, [exercise.id]: '✅ Answer submitted for evaluation.' }));
+    } catch (e) {
+      // Not graded (AI busy / timeout / network) — nothing was saved, no XP.
+      setExerciseResults(prev => ({ ...prev, [exercise.id]: `⚠️ ${gradingErrorMessage(e)}` }));
     } finally {
       setSubmitting(false);
       fetchExerciseRank(); // show/refresh exercise rank after submission
@@ -1202,11 +1229,13 @@ export default function LessonScreen() {
   const handleStreakSubmit = async () => {
     if (!streakAnswer.trim() || !streak) return;
     setStreakSubmitting(true);
+    setStreakError(null);
     try {
       const res = await weeklyStreakApi.submit(streak.id, streakAnswer.trim());
       setStreakResult({ passed: res.passed, feedback: res.feedback });
-    } catch {
-      setStreakResult({ passed: false, feedback: 'Failed to submit. Try again.' });
+    } catch (e) {
+      // Not graded — keep the answer box so the same answer can be sent again.
+      setStreakError(gradingErrorMessage(e));
     } finally {
       setStreakSubmitting(false);
     }
@@ -1580,7 +1609,7 @@ export default function LessonScreen() {
                 <CodoHelpButton kind="exercise" exerciseId={ex.id} onOpenPdf={viewPdf} />
 
                 {exerciseResults[ex.id] ? (
-                  <View style={[styles.result, exerciseResults[ex.id].startsWith('✅') ? styles.resultCorrect : styles.resultWrong, { marginTop: 12 }]}>
+                  <View style={[styles.result, exerciseResults[ex.id].startsWith('✅') ? styles.resultCorrect : exerciseResults[ex.id].startsWith('⚠️') ? styles.resultWarn : styles.resultWrong, { marginTop: 12 }]}>
                     <Text style={[styles.resultText, { fontWeight: '800' }]}>
                       {exerciseResults[ex.id]}
                     </Text>
@@ -1651,6 +1680,11 @@ export default function LessonScreen() {
                     {streakSubmitting ? 'Checking...' : 'Submit Answer'}
                   </Text>
                 </TouchableOpacity>
+                {streakError ? (
+                  <View style={[styles.result, styles.resultWarn, { marginTop: 12 }]}>
+                    <Text style={styles.resultText}>⚠️ {streakError}</Text>
+                  </View>
+                ) : null}
               </View>
             ) : (
               <View style={[
@@ -1834,8 +1868,9 @@ export default function LessonScreen() {
             {/* Already rated → show ONLY the thank-you note (no prompt, no stars,
                 no comment box, no Submit). Otherwise show stars + comment + Submit. */}
             {lessonAlreadyRated ? (
-              <Text style={[styles.rateMessage, { color: Colors.purple, marginTop: 4 }]}>
-                ✓ You've already rated this lesson. Thanks for your feedback!
+              // Just submitted → the thank-you; a rating from before → "already rated".
+              <Text style={[styles.rateMessage, { color: rateMessage?.success ? Colors.success : Colors.purple, marginTop: 4 }]}>
+                {rateMessage?.success ? rateMessage.text : "✓ You've already rated this lesson. Thanks for your feedback!"}
               </Text>
             ) : (
               <>
@@ -2211,6 +2246,7 @@ const styles = StyleSheet.create({
   result: { borderRadius: Radius.md, padding: Spacing.md, marginTop: Spacing.md, borderWidth: 1 },
   resultCorrect: { backgroundColor: Colors.successLight, borderColor: Colors.success },
   resultWrong: { backgroundColor: Colors.dangerLight, borderColor: Colors.danger },
+  resultWarn: { backgroundColor: Colors.warningLight, borderColor: Colors.warning },
   resultText: { color: Colors.white, fontSize: Typography.sm, fontWeight: FontWeight.semibold },
   exerciseBlock: { marginBottom: Spacing.xl },
   hint: {

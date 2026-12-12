@@ -69,7 +69,10 @@ export default function MyPurchasesScreen() {
         const title = (o.courseTitle || '').toLowerCase();
         const isIdQuery = /[0-9#]/.test(q) || q.includes('ord') || q.includes('ckd');
         const matchTitle = title.includes(q);
-        const matchId = isIdQuery && orderIdLabel(o).toLowerCase().includes(q.replace(/\s+/g, ''));
+        // Matches the full "#CKD-ORD-0005" (with or without #) and the short "#0005".
+        const qId = q.replace(/\s+/g, '');
+        const shortId = `#${String(orderNumMap[o.id] || 0).padStart(4, '0')}`;
+        const matchId = isIdQuery && (orderIdLabel(o).toLowerCase().includes(qId) || shortId.includes(qId));
         if (!matchTitle && !matchId) return false;
       }
       return true;

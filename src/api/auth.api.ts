@@ -2,12 +2,22 @@ import { apiClient } from './client';
 import type { AuthResponse, LoginPayload, SignupPayload } from '@/types';
 import { getDeviceInfo } from '@/services/device.service';
 
+/**
+ * Device limit: the student confirmed "use this phone instead".
+ * `replaceDeviceId` = the phone they chose to sign out. Without it (older
+ * server), the server signs out the phone used least recently.
+ */
+export type ReplaceDevice = { replaceDeviceId?: string };
+
+/** Body fields for a sign-in that may replace a device. */
+const replaceFields = (replace?: ReplaceDevice) =>
+  replace ? { replaceDevice: true, replaceDeviceId: replace.replaceDeviceId } : { replaceDevice: false };
+
 export const authApi = {
-  /** `replaceDevice` = the student confirmed "use this phone instead" (device limit). */
-  login: async (payload: LoginPayload, replaceDevice = false) => {
+  login: async (payload: LoginPayload, replace?: ReplaceDevice) => {
     const device = await getDeviceInfo();
     return apiClient
-      .post<AuthResponse>('/api/auth/login', { ...payload, device, replaceDevice })
+      .post<AuthResponse>('/api/auth/login', { ...payload, device, ...replaceFields(replace) })
       .then((r) => r.data);
   },
 
@@ -30,10 +40,10 @@ export const authApi = {
       .post<{ success: boolean; message?: string }>('/api/auth/send-otp', { email })
       .then((r) => r.data),
 
-  verifyOtp: async (email: string, otp: string, replaceDevice = false) => {
+  verifyOtp: async (email: string, otp: string, replace?: ReplaceDevice) => {
     const device = await getDeviceInfo();
     return apiClient
-      .post<AuthResponse>('/api/auth/verify-otp', { email, otp, device, replaceDevice })
+      .post<AuthResponse>('/api/auth/verify-otp', { email, otp, device, ...replaceFields(replace) })
       .then((r) => r.data);
   },
 

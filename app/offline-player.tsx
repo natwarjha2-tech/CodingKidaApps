@@ -3,6 +3,7 @@ import { useLocalSearchParams, router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Video from 'react-native-video';
 import * as ScreenOrientation from 'expo-screen-orientation';
+import { useScreenProtection } from '@/hooks';
 import { Colors, Spacing, Typography, FontWeight, Radius } from '@/theme';
 
 /**
@@ -11,6 +12,8 @@ import { Colors, Spacing, Typography, FontWeight, Radius } from '@/theme';
  */
 export default function OfflinePlayerScreen() {
   const { uri, title } = useLocalSearchParams<{ uri: string; title: string }>();
+  // #1107: downloaded lesson videos get the same capture protection.
+  useScreenProtection('offline-player');
 
   if (!uri) {
     return (

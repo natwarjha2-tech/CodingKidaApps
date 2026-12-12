@@ -19,6 +19,8 @@ interface CourseStore {
   setActiveCourse: (course: CourseDetail) => void;
   setActiveLesson: (lesson: Lesson, module: Module, courseId: string, courseTitle: string) => void;
   clearLesson: () => void;
+  /** Forget everything (new sign-in) so the next student never sees the previous one's lesson. */
+  reset: () => void;
 }
 
 export const useCourseStore = create<CourseStore>((set) => ({
@@ -46,4 +48,7 @@ export const useCourseStore = create<CourseStore>((set) => ({
 
   clearLesson: () =>
     set({ activeLesson: null, activeModule: null, lessonContext: null }),
+
+  reset: () =>
+    set({ activeCourse: null, activeLesson: null, activeModule: null, lessonContext: null }),
 }));

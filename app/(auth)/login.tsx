@@ -10,6 +10,8 @@ import { useAuth } from '@/hooks';
 import { authApi } from '@/api';
 import { Colors } from '@/theme';
 import { StorageService } from '@/services';
+import type { ReplaceDevice } from '@/api/auth.api';
+import { DeviceChoiceModal, type DeviceChoice } from '@/components/common/DeviceChoiceModal';
 
 // Securely stored (expo-secure-store, OS-encrypted) remembered credentials so
 // the next launch prefills email + password and the user can log in directly.
@@ -23,6 +25,13 @@ export default function LoginScreen() {
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const { login, loginWithOtp, isLoading } = useAuth();
   const scrollRef = useRef<ScrollView>(null);
+  // Device limit: the "choose a phone to sign out" list (null = closed).
+  const [deviceChoice, setDeviceChoice] = useState<{
+    devices: DeviceChoice[];
+    switchesLeft: number | null;
+    onChoose: (deviceId: string) => void;
+    onCancel: () => void;
+  } | null>(null);
 
   // OTP (passwordless) login flow
   const [otpMode, setOtpMode] = useState(false);
@@ -75,10 +84,11 @@ export default function LoginScreen() {
     } catch (err: any) {
       if (err?.code === 'DEVICE_LIMIT') {
         // The code is still valid: ask, then sign in again with the same code.
-        askReplaceDevice(err, async () => {
+        askReplaceDevice(err, async (replace) => {
           try {
-            await loginWithOtp(otpEmail.trim(), otpCode.trim(), true, true);
+            await loginWithOtp(otpEmail.trim(), otpCode.trim(), true, replace);
           } catch (e: any) {
+            if (e?.code === 'DEVICE_LIMIT') { setOtpBusy(false); handleVerifyOtp(); return; } // list changed: ask again
             setOtpMsg({ text: e?.message || 'Could not sign in.', success: false });
             setOtpBusy(false);
           }
@@ -90,13 +100,27 @@ export default function LoginScreen() {
     }
   };
 
-  // Device limit: this account already has a phone. Offer to move it here.
-  const askReplaceDevice = (err: any, onConfirm: () => void, onCancel?: () => void) => {
+  // Device limit: this account is already on its allowed phones. Step 1: ask.
+  // Step 2 (like Hotstar): pick which phone to sign out. An older server sends
+  // no list; then the server signs out the phone used least recently.
+  const askReplaceDevice = (err: any, onConfirm: (replace: ReplaceDevice) => void, onCancel?: () => void) => {
     const left = typeof err?.data?.switchesLeft === 'number' ? err.data.switchesLeft : null;
+    const devices: DeviceChoice[] = Array.isArray(err?.data?.devices) ? err.data.devices : [];
     const note = left !== null ? `\n\nYou can change your device ${left} more time${left === 1 ? '' : 's'} this month.` : '';
     Alert.alert('Use CodingKida on this phone?', `${err?.message ?? ''}${note}`, [
       { text: 'Cancel', style: 'cancel', onPress: onCancel },
-      { text: 'Use this phone', onPress: onConfirm },
+      {
+        text: 'Use this phone',
+        onPress: () => {
+          if (devices.length === 0) { onConfirm({}); return; }
+          setDeviceChoice({
+            devices,
+            switchesLeft: left,
+            onChoose: (replaceDeviceId) => { setDeviceChoice(null); onConfirm({ replaceDeviceId }); },
+            onCancel: () => { setDeviceChoice(null); onCancel?.(); },
+          });
+        },
+      },
     ]);
   };
 
@@ -140,8 +164,8 @@ export default function LoginScreen() {
       Alert.alert('Error', 'Please enter email and password.');
       return;
     }
-    const doLogin = async (replaceDevice: boolean) => {
-      await login({ email: email.trim(), password: password.trim() }, rememberMe, replaceDevice);
+    const doLogin = async (replace?: ReplaceDevice) => {
+      await login({ email: email.trim(), password: password.trim() }, rememberMe, replace);
       // On success, save (or clear) credentials for next-launch autofill.
       // Stored in OS-encrypted secure storage. Only saved when "Remember me"
       // is ticked; otherwise any previously-saved copy is removed.
@@ -154,11 +178,14 @@ export default function LoginScreen() {
       } catch { /* non-fatal */ }
     };
     try {
-      await doLogin(false);
+      await doLogin();
     } catch (err: any) {
       if (err?.code === 'DEVICE_LIMIT') {
-        askReplaceDevice(err, () => {
-          doLogin(true).catch((e: any) => Alert.alert('Login Failed', e?.message ?? 'Please try again.'));
+        askReplaceDevice(err, (replace) => {
+          doLogin(replace).catch((e: any) => {
+            if (e?.code === 'DEVICE_LIMIT') { handleLogin(); return; } // list changed: ask again
+            Alert.alert(e?.code === 'DEVICE_SWITCH_LIMIT' ? 'Device limit reached' : 'Login Failed', e?.message ?? 'Please try again.');
+          });
         });
         return;
       }
@@ -362,6 +389,13 @@ export default function LoginScreen() {
           </View>
         </ScrollView>
       </SafeAreaView>
+      <DeviceChoiceModal
+        visible={!!deviceChoice}
+        devices={deviceChoice?.devices ?? []}
+        switchesLeft={deviceChoice?.switchesLeft ?? null}
+        onChoose={(id) => deviceChoice?.onChoose(id)}
+        onCancel={() => deviceChoice?.onCancel()}
+      />
     </View>
   );
 }

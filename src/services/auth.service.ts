@@ -1,4 +1,5 @@
 import { authApi } from '@/api';
+import type { ReplaceDevice } from '@/api/auth.api';
 import { StorageService, TOKEN_KEY, USER_KEY, setRememberMe, clearRememberMe, setSession, clearSession } from './storage.service';
 import type { LoginPayload, SignupPayload, User, ConsentState } from '@/types';
 
@@ -8,8 +9,8 @@ function startAttendance(): void {
 }
 
 export const AuthService = {
-  login: async (payload: LoginPayload, rememberMe = false, replaceDevice = false): Promise<{ token: string; user: User }> => {
-    const data = await authApi.login(payload, replaceDevice);
+  login: async (payload: LoginPayload, rememberMe = false, replace?: ReplaceDevice): Promise<{ token: string; user: User }> => {
+    const data = await authApi.login(payload, replace);
     if (!data.success || !data.token) throw new Error(data.message ?? 'Login failed');
     await StorageService.set(TOKEN_KEY, data.token);
     await StorageService.setObject(USER_KEY, data.user);

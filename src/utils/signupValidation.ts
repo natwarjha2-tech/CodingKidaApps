@@ -90,11 +90,15 @@ export function ageOf(raw: string, now: Date = new Date()): number | null {
   return age;
 }
 
+/** Youngest age CodingKida accepts (Class 1 and above). Same rule as the server. */
+export const MIN_STUDENT_AGE = 6;
+
 export function dobError(raw: string): string | null {
   const age = ageOf(raw);
   if (age === null) return 'Enter your date of birth as DD-MM-YYYY.';
   if (age < 0) return "The date of birth can't be in the future.";
-  if (age < 3 || age > 100) return 'Please check the date of birth.';
+  if (age < MIN_STUDENT_AGE) return `CodingKida is for students aged ${MIN_STUDENT_AGE} and above. Please check the date of birth.`;
+  if (age > 100) return 'Please check the date of birth.';
   return null;
 }
 

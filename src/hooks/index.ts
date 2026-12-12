@@ -10,3 +10,4 @@ export { useXP } from './useXP';
 export type { XPSnapshot } from './useXP';
 export { useSupportContact } from './useSupportContact';
 export { useRefreshAll } from './useRefreshAll';
+export { useScreenProtection } from './useScreenProtection';

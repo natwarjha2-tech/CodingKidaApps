@@ -8,6 +8,9 @@ web-build/
 # module source, e.g. the Chime SDK bridge), leaving it out of git + EAS builds.
 /android/
 /ios/
+# Gradle build cache inside local native modules (machine-specific, auto-generated).
+# Scoped to .gradle only, so the module's source (.kt, build.gradle) stays tracked.
+modules/*/android/.gradle/
 *.jks
 *.p8
 *.p12

@@ -28,17 +28,27 @@ const DEVICE_ID_KEY = 'ck_device_id';
 const NOTIF_CURSOR_KEY = 'ck_notif_cursor';
 const NOTIF_CACHE_KEY = 'ck_notif_cache';
 
+/**
+ * Notification types this app never shows (the same list the server skips for phones:
+ * MOBILE_HIDDEN_TYPES in the backend). The app sells nothing, so payment / offer / coupon
+ * notices and generic "custom" notices (referral, Codo Sparks purchase) stay on the website
+ * and desktop. One rule for every user.
+ */
+export const HIDDEN_NOTIF_TYPES: readonly string[] = ['payment_failed', 'coupon_redeemed', 'coins_spent', 'custom'];
+
+const isHiddenType = (type: unknown): boolean => typeof type === 'string' && HIDDEN_NOTIF_TYPES.includes(type);
+const visibleNotifs = (items: NotifItem[]): NotifItem[] => items.filter((n) => !isHiddenType(n.type));
+
 // ═══════════════════════════════════════════════════════
 // FOREGROUND NOTIFICATION BEHAVIOR
 // Sets how notifications appear when app is in foreground
 // ═══════════════════════════════════════════════════════
 
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowAlert: true,
-    shouldPlaySound: true,
-    shouldSetBadge: true,
-  }),
+  handleNotification: async (notification) => {
+    const show = !isHiddenType(notification.request.content.data?.type);
+    return { shouldShowAlert: show, shouldPlaySound: show, shouldSetBadge: show };
+  },
 });
 
 // ═══════════════════════════════════════════════════════
@@ -175,11 +185,12 @@ export interface NotifSyncResult {
  */
 export async function syncNotifications(): Promise<NotifSyncResult> {
   try {
-    const res = await apiClient.post('/api/notifications', { action: 'sync', limit: 30 });
+    const res = await apiClient.post('/api/notifications', { action: 'sync', limit: 30, excludeTypes: HIDDEN_NOTIF_TYPES });
     const data = res.data;
 
     if (data.success) {
-      const items: NotifItem[] = data.items || [];
+      // The server already leaves the hidden types out; filtering again covers an older server.
+      const items: NotifItem[] = visibleNotifs(data.items || []);
       // Replace the cache with the full authoritative list.
       await AsyncStorage.setItem(NOTIF_CACHE_KEY, JSON.stringify(items));
       return {
@@ -193,7 +204,7 @@ export async function syncNotifications(): Promise<NotifSyncResult> {
   // Fallback: return cached data (offline / request failed).
   try {
     const cached = await AsyncStorage.getItem(NOTIF_CACHE_KEY);
-    const items: NotifItem[] = cached ? JSON.parse(cached) : [];
+    const items: NotifItem[] = visibleNotifs(cached ? JSON.parse(cached) : []);
     const unreadCount = items.filter(n => !n.read).length;
     return { items, nextCursor: null, unreadCount };
   } catch {
@@ -208,7 +219,7 @@ export async function syncNotifications(): Promise<NotifSyncResult> {
 export async function getCachedNotifications(): Promise<NotifItem[]> {
   try {
     const cached = await AsyncStorage.getItem(NOTIF_CACHE_KEY);
-    return cached ? JSON.parse(cached) : [];
+    return visibleNotifs(cached ? JSON.parse(cached) : []);
   } catch {
     return [];
   }
@@ -219,13 +230,13 @@ export async function getCachedNotifications(): Promise<NotifItem[]> {
  */
 export async function getUnreadCount(): Promise<number> {
   try {
-    const res = await apiClient.post('/api/notifications', { action: 'unread-count' });
+    const res = await apiClient.post('/api/notifications', { action: 'unread-count', excludeTypes: HIDDEN_NOTIF_TYPES });
     return res.data?.unreadCount || 0;
   } catch {
     // Fallback: count from cache
     try {
       const cached = await AsyncStorage.getItem(NOTIF_CACHE_KEY);
-      const items: NotifItem[] = cached ? JSON.parse(cached) : [];
+      const items: NotifItem[] = visibleNotifs(cached ? JSON.parse(cached) : []);
       return items.filter(n => !n.read).length;
     } catch { return 0; }
   }

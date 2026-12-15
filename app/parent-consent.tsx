@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator,
-  KeyboardAvoidingView, Platform, ScrollView,
+  KeyboardAvoidingView, Platform, ScrollView, Linking,
 } from 'react-native';
 import { router, useNavigation } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,6 +10,9 @@ import { useAuth } from '@/hooks';
 import { Colors } from '@/theme';
 import type { ConsentState } from '@/types';
 import { dobError, isEmail, isMinor, formatDobInput, cleanName, validateName } from '@/utils/signupValidation';
+
+// Public page where a parent withdraws consent (no login needed).
+const WITHDRAW_CONSENT_URL = 'https://www.codingkida.com/parent/withdraw-consent';
 
 /**
  * Parent verification (students under 18, and anyone whose age is not on file).
@@ -337,6 +340,17 @@ export default function ParentConsentScreen() {
                 </TouchableOpacity>
               </>
             )}
+          </View>
+
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Your parent stays in control</Text>
+            <Text style={styles.hint}>
+              A parent or guardian can withdraw consent at any time. Lessons, Codo AI help, chat, live classes and the code editor then
+              stop straight away. To delete the account and its data too, they can write to support@codingkida.com.
+            </Text>
+            <TouchableOpacity onPress={() => Linking.openURL(WITHDRAW_CONSENT_URL).catch(() => {})}>
+              <Text style={[styles.link, { marginTop: 0 }]}>Withdraw consent (for parents)</Text>
+            </TouchableOpacity>
           </View>
 
           {!consent.blocked && (

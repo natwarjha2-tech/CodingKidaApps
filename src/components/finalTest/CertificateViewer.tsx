@@ -22,6 +22,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { finalTestApi } from '@/api';
 import { useAuthStore } from '@/store';
 import { PdfViewer } from '@/components/lesson/PdfViewer';
+import { shareFile } from '@/utils/shareFile';
 import {
   addDownloadedCertificate, isCertificateDownloaded, certificateDisplayName, certificateFilePath,
 } from '@/components/finalTest/certificateStore';
@@ -45,11 +46,6 @@ export async function ensureCertificateFile(code: string, forceRefresh = false):
 
 export interface CertificateInfo { courseTitle?: string; percent?: number }
 
-// expo-sharing is loaded lazily so a build without the native module doesn't crash.
-function loadSharing(): typeof import('expo-sharing') | null {
-  try { return require('expo-sharing'); } catch { return null; }
-}
-
 /** Copy of the PDF with the readable name (so the recipient sees the course). */
 async function namedCopy(path: string, code: string, info?: CertificateInfo): Promise<string> {
   const target = `${FileSystem.cacheDirectory}${certificateDisplayName(code, info?.courseTitle)}.pdf`;
@@ -63,13 +59,8 @@ async function namedCopy(path: string, code: string, info?: CertificateInfo): Pr
 }
 
 async function sharePdf(path: string, code: string, info?: CertificateInfo) {
-  const Sharing = loadSharing();
-  if (!Sharing || !(await Sharing.isAvailableAsync().catch(() => false))) {
-    Alert.alert('Share', 'Sharing is not available in this version of the app. Please update the app.');
-    return;
-  }
   const file = await namedCopy(path, code, info);
-  await Sharing.shareAsync(file, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: 'Share your certificate' });
+  await shareFile(file, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: 'Share your certificate' });
 }
 
 async function openWhatsApp(code: string, info?: CertificateInfo) {

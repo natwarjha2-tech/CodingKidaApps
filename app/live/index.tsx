@@ -9,7 +9,7 @@
  *
  * A 503 from the backend means the feature is disabled → a friendly state.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View, Text, ScrollView, StyleSheet, TouchableOpacity, ActivityIndicator, RefreshControl,
 } from 'react-native';
@@ -52,8 +52,26 @@ function formatWhen(iso: string | null): string {
   return d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 }
 
+const ALL_SUBJECTS = 'All';
+
+// Same order and grouping as the website: live classes first, then by start time
+// (no time last); grouped by subject (course title).
+function groupBySubject(classes: LiveClass[]): { name: string; items: LiveClass[] }[] {
+  const time = (c: LiveClass) => (c.scheduledAt ? Date.parse(c.scheduledAt) || Infinity : Infinity);
+  const sorted = [...classes].sort(
+    (a, b) => (a.status === 'live' ? 0 : 1) - (b.status === 'live' ? 0 : 1) || time(a) - time(b),
+  );
+  const byName = new Map<string, LiveClass[]>();
+  sorted.forEach((c) => {
+    const key = c.courseTitle || 'Other';
+    byName.set(key, [...(byName.get(key) ?? []), c]);
+  });
+  return [...byName.entries()].map(([name, items]) => ({ name, items }));
+}
+
 export default function LiveClassesScreen() {
   const focusedRef = useRef(true);
+  const [subject, setSubject] = useState(ALL_SUBJECTS);
   // Student-only: just the enrolled/joinable classes (no hosting).
   const { data, isLoading, isRefetching, error, refetch } = useQuery({
     queryKey: ['live-classes'],
@@ -83,7 +101,12 @@ export default function LiveClassesScreen() {
   );
 
   const featureOff = !!error && isFeatureOff(error);
-  const classes = data ?? [];
+  const classes = useMemo(() => data ?? [], [data]);
+
+  // Subject chips + groups. A chosen subject that no longer has classes falls back to "All".
+  const subjects = useMemo(() => groupBySubject(classes), [classes]);
+  const activeSubject = subjects.some((g) => g.name === subject) ? subject : ALL_SUBJECTS;
+  const groups = subjects.filter((g) => activeSubject === ALL_SUBJECTS || g.name === activeSubject);
 
   // 1s ticker for the "Starts in…" countdown (only while a scheduled class exists).
   const [now, setNow] = useState(Date.now());
@@ -151,9 +174,34 @@ export default function LiveClassesScreen() {
               <Text style={styles.emptyText}>Scheduled and live classes show up here. Pull to refresh.</Text>
             </View>
           ) : (
-            classes.map((c) => (
-              <LiveCard key={c.id} liveClass={c} now={now} onJoin={() => openRoom(c.id)} />
-            ))
+            <>
+              {subjects.length > 1 && (
+                <View style={styles.chipRow}>
+                  {[{ name: ALL_SUBJECTS, n: classes.length }, ...subjects.map((g) => ({ name: g.name, n: g.items.length }))].map((s) => (
+                    <TouchableOpacity
+                      key={s.name}
+                      style={[styles.chip, activeSubject === s.name && styles.chipActive]}
+                      onPress={() => setSubject(s.name)}
+                    >
+                      <Text style={[styles.chipText, activeSubject === s.name && styles.chipTextActive]}>
+                        {s.name} <Text style={styles.chipCount}>{s.n}</Text>
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              )}
+              {groups.map((g) => (
+                <View key={g.name} style={styles.group}>
+                  <View style={styles.groupHead}>
+                    <Text style={styles.groupTitle} numberOfLines={1}>📚 {g.name}</Text>
+                    <Text style={styles.groupCount}>{g.items.length} class{g.items.length === 1 ? '' : 'es'}</Text>
+                  </View>
+                  {g.items.map((c) => (
+                    <LiveCard key={c.id} liveClass={c} now={now} onJoin={() => openRoom(c.id)} />
+                  ))}
+                </View>
+              ))}
+            </>
           )}
         </ScrollView>
       )}
@@ -210,6 +258,20 @@ const styles = StyleSheet.create({
   recLink: { fontSize: 20, width: 28, textAlign: 'right' },
   headerTitle: { color: '#fff', fontSize: 16, fontWeight: '700' },
   content: { padding: 16, gap: 12 },
+
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: {
+    paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: Colors.border,
+  },
+  chipActive: { backgroundColor: 'rgba(108,71,255,0.15)', borderColor: Colors.primary },
+  chipText: { color: Colors.muted, fontSize: 12, fontWeight: '600' },
+  chipTextActive: { color: Colors.primary },
+  chipCount: { fontSize: 11, opacity: 0.7 },
+  group: { gap: 12 },
+  groupHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  groupTitle: { flex: 1, color: '#fff', fontSize: 15, fontWeight: '800' },
+  groupCount: { color: Colors.muted, fontSize: 12, fontWeight: '600' },
 
   card: {
     backgroundColor: Colors.card2, borderRadius: 16, padding: 16,

@@ -107,14 +107,7 @@ export default function AboutUsScreen() {
           </Text>
         </View>
 
-        {/* Quick Links */}
-        <Text style={styles.linksTitle}>Quick Links</Text>
-
-        <TouchableOpacity style={styles.linkItem} onPress={() => Linking.openURL('https://www.codingkida.com').catch(() => {})}>
-          <Text style={styles.linkEmoji}>🌐</Text>
-          <Text style={styles.linkText}>Visit Website</Text>
-          <Text style={styles.linkArrow}>›</Text>
-        </TouchableOpacity>
+        {/* No "Visit Website" link: the website sells courses (Play Payments policy, section 4). */}
 
         {/* Legal: the one place for Terms and Privacy (also agreed to at sign-up) */}
         <Text style={styles.linksTitle}>Legal</Text>

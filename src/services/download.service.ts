@@ -1,5 +1,6 @@
 import * as FileSystem from 'expo-file-system/legacy';
-import { mediaApi } from '@/api';
+import { mediaApi, downloadsApi } from '@/api';
+import { serverMessage } from '@/utils/apiErrors';
 import { StorageService, userScopedKey, getCurrentUserId } from './storage.service';
 import { presentLocalNotification } from './notification.service';
 
@@ -72,6 +73,20 @@ async function fetchText(url: string, cookieHeader: string): Promise<string> {
   return res.text();
 }
 
+/**
+ * Daily limit (3 offline videos a day, same as the website and desktop): ask the
+ * server BEFORE downloading a video. Throws with the server's reason (the
+ * "Daily download limit reached..." text) when it is not allowed. The same lesson
+ * on the same day does not use another one (server rule).
+ */
+async function claimDailyVideoSlot(lessonId: string): Promise<void> {
+  try {
+    await downloadsApi.claim(lessonId);
+  } catch (e) {
+    throw new Error(serverMessage(e, 'Could not start the download. Please check your internet and try again.'));
+  }
+}
+
 async function getSignedUrl(url: string): Promise<string> {
   // If already signed, return as-is
   if (url.includes('X-Amz-Signature')) return url;
@@ -96,8 +111,16 @@ export const DownloadService = {
     type: 'video' | 'pdf';
     url: string;
     quality?: string; // selected video quality (optional; defaults to Original)
+    /** Called once the daily limit allowed this VIDEO download (e.g. to show "Downloading..."). */
+    onClaimed?: () => void;
   }): Promise<DownloadItem> => {
-    const { lessonId, lessonTitle, moduleTitle, courseId, courseTitle, type, url, quality } = params;
+    const { lessonId, lessonTitle, moduleTitle, courseId, courseTitle, type, url, quality, onClaimed } = params;
+
+    // 0. Videos count against the daily limit (PDFs do not, same as the website).
+    if (type === 'video') {
+      await claimDailyVideoSlot(lessonId);
+      onClaimed?.();
+    }
 
     // 1. Get signed URL
     const signedUrl = await getSignedUrl(url);
@@ -171,11 +194,17 @@ export const DownloadService = {
     qualityIndex: number; // position in the BANDWIDTH-desc list (0 = best)
     qualityLabel: string; // e.g. "720p"
     onProgress?: (done: number, total: number) => void;
+    /** Called once the daily limit allowed this download (e.g. to show "Downloading..."). */
+    onClaimed?: () => void;
   }): Promise<DownloadItem> => {
     const {
       lessonId, lessonTitle, moduleTitle, courseId, courseTitle,
-      masterUrl, cookieHeader, qualityIndex, qualityLabel, onProgress,
+      masterUrl, cookieHeader, qualityIndex, qualityLabel, onProgress, onClaimed,
     } = params;
+
+    // Daily limit first: nothing on disk is touched when it is refused.
+    await claimDailyVideoSlot(lessonId);
+    onClaimed?.();
 
     const baseDir = FileSystem.documentDirectory + 'downloads/';
     const dirUri = baseDir + `hls_${courseId}_${lessonId}/`;

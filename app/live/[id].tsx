@@ -43,6 +43,10 @@ import {
 import { useAuthStore } from '@/store';
 import { Colors } from '@/theme';
 import { markLiveJoined, markLiveLeft } from '@/utils/liveJoined';
+import { useChatBlocks } from '@/hooks/useChatBlocks';
+import { ChatMessageMenu, type MenuTarget } from '@/components/chat/ChatMessageMenu';
+import { ChatRulesNotice } from '@/components/chat/ChatRulesNotice';
+import { serverMessage } from '@/utils/apiErrors';
 import { LiveIcon, type LiveIconName } from '@/components/live/LiveIcons';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { StatusBar } from 'expo-status-bar';
@@ -289,6 +293,9 @@ export default function LiveRoomScreen() {
   const [micLocked, setMicLocked] = useState(false);
   const [camLocked, setCamLocked] = useState(false);
   const [chatLocked, setChatLocked] = useState(false);
+  // Why the last message was not sent (e.g. "Your parent has turned chat off...").
+  // Shown INSIDE the chat panel: a toast would sit behind the panel while the keyboard is open.
+  const [chatNotice, setChatNotice] = useState('');
 
   // Roster / presence
   const [presentIds, setPresentIds] = useState<string[]>([]);
@@ -319,6 +326,14 @@ export default function LiveRoomScreen() {
   const [chatText, setChatText] = useState('');
   const [reactions, setReactions] = useState<ReactionAgg>({});
   const [pickerFor, setPickerFor] = useState<string | null>(null);
+  // ⋮ menu of a message (report / hide a student), and messages I already reported (hidden for me).
+  const { blockedIds, block: hideUser } = useChatBlocks();
+  const [menuTarget, setMenuTarget] = useState<MenuTarget | null>(null);
+  const [reportedIds, setReportedIds] = useState<Set<string>>(() => new Set());
+  const visibleMessages = useMemo(
+    () => messages.filter((m) => !blockedIds.has(m.senderId) && !reportedIds.has(m.id)),
+    [messages, blockedIds, reportedIds],
+  );
   const [floatReactions, setFloatReactions] = useState<{ key: string; emoji: string; dx: number }[]>([]);
 
   // Timer
@@ -801,13 +816,23 @@ export default function LiveRoomScreen() {
       const res = await liveApi.sendChat(classId, text);
       if (!res?.success || !res.message) throw new Error('Message not sent.');
       // 2) Show locally, 3) broadcast so everyone (desktop + mobile) sees it live.
+      setChatNotice('');
       appendMessages([res.message]);
       sendDataMessage(TOPIC_CHAT, JSON.stringify(res.message));
     } catch (e) {
       setChatText(text); // restore so nothing is lost
-      addToast((e as Error)?.message || 'Message not sent. Check your connection.');
+      // Same words as the website: the server's reason (chat turned off by a
+      // parent, sending too fast, ...); a connection hint only when it never answered.
+      setChatNotice(serverMessage(e, 'Message not sent. Check your connection.'));
     }
   }, [chatText, classId, chatLocked, appendMessages, addToast]);
+
+  // The notice fades by itself, like a toast.
+  useEffect(() => {
+    if (!chatNotice) return;
+    const t = setTimeout(() => setChatNotice(''), 6000);
+    return () => clearTimeout(t);
+  }, [chatNotice]);
 
   // ── Reactions ─────────────────────────────────────────────────────────────
   // Free-floating class reaction: local float + real-time broadcast (no REST,
@@ -1605,16 +1630,16 @@ export default function LiveRoomScreen() {
             onScrollBeginDrag={() => setPickerFor(null)}
             keyboardShouldPersistTaps="handled"
           >
-            {messages.length === 0 ? (
+            {visibleMessages.length === 0 ? (
               <Text style={styles.panelEmpty}>No messages yet. Say hello! 👋</Text>
             ) : (
-              messages.map((m, idx) => {
+              visibleMessages.map((m, idx) => {
                 const mine = m.senderId === myUserId;
                 const isTeacher = m.senderRole === 'teacher';
                 const agg = reactions[m.id];
                 const emojis = agg ? Object.keys(agg.counts).filter((e) => agg.counts[e] > 0) : [];
                 // Group consecutive messages from one sender (name shown once, tighter gap).
-                const prev = idx > 0 ? messages[idx - 1] : null;
+                const prev = idx > 0 ? visibleMessages[idx - 1] : null;
                 const grouped = !!prev && prev.senderId === m.senderId;
                 const time = formatClock(m.createdAt);
                 return (
@@ -1642,8 +1667,17 @@ export default function LiveRoomScreen() {
                           {m.senderName || 'User'}{isTeacher ? ' · Teacher' : ''}
                         </Text>
                       )}
-                      <Text style={styles.msgText}>{m.message}</Text>
+                      <Text style={[styles.msgText, m.removed && styles.msgRemovedText]}>{m.message}</Text>
                       {!!time && <Text style={styles.msgTime}>{time}</Text>}
+                      {!mine && !m.removed && (
+                        <TouchableOpacity
+                          onPress={() => setMenuTarget({ kind: 'live', messageId: m.id, senderId: m.senderId, senderName: m.senderName || 'User', canHide: !isTeacher })}
+                          hitSlop={10}
+                          accessibilityLabel="Message options"
+                        >
+                          <Text style={styles.reportLink}>⋮</Text>
+                        </TouchableOpacity>
+                      )}
                     </TouchableOpacity>
                     {emojis.length > 0 && (
                       <View style={[styles.badgeRow, mine && styles.badgeRowMine]}>
@@ -1664,6 +1698,8 @@ export default function LiveRoomScreen() {
               })
             )}
           </ScrollView>
+          {chatNotice ? <Text style={styles.chatNotice}>{chatNotice}</Text> : null}
+          <ChatRulesNotice />
           <View style={styles.chatInputRow}>
             <TextInput
               style={[styles.chatInput, chatLocked && styles.chatInputLocked]}
@@ -1717,6 +1753,12 @@ export default function LiveRoomScreen() {
           </View>
         </View>
       )}
+      <ChatMessageMenu
+        target={menuTarget}
+        onClose={() => setMenuTarget(null)}
+        onReported={(id) => setReportedIds((prev) => new Set(prev).add(id))}
+        onHide={hideUser}
+      />
     </SafeAreaView>
   );
 }
@@ -1908,9 +1950,12 @@ const styles = StyleSheet.create({
   pickerBtn: { paddingHorizontal: 6, paddingVertical: 4, borderRadius: 20 },
   pickerBtnMine: { backgroundColor: 'rgba(124,58,237,0.45)' },
   pickerEmoji: { fontSize: 26, lineHeight: 34 },
+  reportLink: { color: Colors.muted, fontSize: 18, fontWeight: '800', lineHeight: 18, marginTop: 4, alignSelf: 'flex-end', paddingHorizontal: 6 },
+  chatNotice: { color: Colors.warning, fontSize: 13, paddingHorizontal: 12, paddingTop: 8 },
   chatInputRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingVertical: 10, borderTopWidth: 1, borderTopColor: Colors.border, backgroundColor: '#14121f' },
   chatInput: { flex: 1, minHeight: 44, backgroundColor: Colors.card2, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, color: Colors.text, fontSize: 15 },
   chatInputLocked: { opacity: 0.5 },
+  msgRemovedText: { fontStyle: 'italic', opacity: 0.6 },
   chatSend: { backgroundColor: Colors.primary, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 16 },
   chatSendText: { color: '#fff', fontSize: 14, fontWeight: '700' },
 

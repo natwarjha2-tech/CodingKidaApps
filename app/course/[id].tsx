@@ -1,11 +1,13 @@
 import { useState, useCallback } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Linking, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Alert, ActivityIndicator } from 'react-native';
 import { useLocalSearchParams, router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 import { useCourseDetail, useCourses } from '@/hooks';
-import { finalTestApi, apiClient } from '@/api';
-import * as WebBrowser from 'expo-web-browser';
+import { finalTestApi } from '@/api';
+import {
+  LOCKED_COURSE_TITLE, LOCKED_COURSE_TEXT, ACCESS_ENDED_TEXT, NEED_HELP_TEXT,
+} from '@/utils/accessMessages';
 import { CertificateViewer } from '@/components/finalTest/CertificateViewer';
 import { useCourseStore } from '@/store';
 import { DownloadService } from '@/services';
@@ -26,7 +28,7 @@ function materialIcon(fileType: string): { icon: string; color: string } {
 
 export default function CourseDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data, isLoading, refetch: refetchCourse } = useCourseDetail(id);
+  const { data, isLoading } = useCourseDetail(id);
   // Course list is already cached (dashboard/courses/profile keep it warm) and
   // the list route computes the real feedback-based rating — reuse it here for
   // the hero rating (Option B), no extra requests. Falls back gracefully.
@@ -80,42 +82,9 @@ export default function CourseDetailScreen() {
   // Re-check whenever the screen regains focus (e.g. returning from Downloads).
   useFocusEffect(useCallback(() => { refreshMaterialStatus(); }, [refreshMaterialStatus]));
 
-  // Buy: open the payment page already signed in (one-time code from the server,
-  // so the student doesn't log in again), in an in-app browser tab. When the tab
-  // is closed, reload the course so a finished payment unlocks it.
-  const [openingPayment, setOpeningPayment] = useState(false);
-  const unlockLabel = (() => {
-    const p = course?.purchase;
-    const verb = course?.accessExpired ? 'Renew' : 'Unlock';
-    if (!p) return '🔓 ' + verb + ' Course';
-    const what = p.plan === 'zenalpha' ? ' with ZenAlpha' : '';
-    return '🔓 ' + verb + what + ' – ₹' + p.price + ' · 3 months';
-  })();
-  const openPayment = async () => {
-    if (!course || openingPayment) return;
-    // return=mobile: after a successful payment the page opens codingkida://payment-done,
-    // which closes the browser tab and brings the student back here automatically.
-    const next = `/payment?courseId=${encodeURIComponent(course.id)}&from=app&return=mobile`;
-    setOpeningPayment(true);
-    let url = `https://www.codingkida.com${next}`;
-    try {
-      const r = await apiClient.post<{ success: boolean; url: string }>('/api/auth/web-handoff', { next });
-      if (r.data?.url) url = r.data.url;
-    } catch { /* fall back to the plain page (asks to sign in) */ }
-    try {
-      await WebBrowser.openAuthSessionAsync(url, 'codingkida://payment-done', {
-        toolbarColor: '#0f0f1a', controlsColor: '#a78bfa', showTitle: true,
-      });
-    } catch {
-      Linking.openURL(url).catch(() => {});
-    } finally {
-      setOpeningPayment(false);
-      // The payment server (webhook) unlocks the course a few seconds after paying:
-      // check now and a few more times so it unlocks as soon as that happens.
-      refetchCourse();
-      [2000, 5000, 10000, 20000].forEach((ms) => setTimeout(() => { refetchCourse(); }, ms));
-    }
-  };
+  // The app sells nothing: a lesson the student cannot open only says so, with no price,
+  // plan or website (see src/utils/accessMessages.ts). Free lessons stay open.
+  const showLockedNotice = () => Alert.alert(LOCKED_COURSE_TITLE, LOCKED_COURSE_TEXT);
 
   // View a study-material file in the in-app PDF viewer
   const viewMaterial = (fileUrl: string) => {
@@ -228,11 +197,17 @@ export default function CourseDetailScreen() {
             )}
           </View>
 
-          {/* Unlock Course Button — shown when not enrolled */}
+          {/* Not on this account: say so, nothing else (no price, plan or website). */}
           {!course.isEnrolled && (
-            <TouchableOpacity style={styles.unlockBtn} onPress={openPayment}>
-              <Text style={styles.unlockBtnText}>{unlockLabel}</Text>
-            </TouchableOpacity>
+            <View style={styles.lockedCard}>
+              <Text style={styles.lockedTitle}>
+                {course.accessExpired ? ACCESS_ENDED_TEXT : LOCKED_COURSE_TITLE}
+              </Text>
+              {!course.accessExpired && <Text style={styles.lockedText}>{LOCKED_COURSE_TEXT}</Text>}
+              <TouchableOpacity onPress={() => router.push('/help-support' as any)}>
+                <Text style={styles.lockedLink}>{NEED_HELP_TEXT}</Text>
+              </TouchableOpacity>
+            </View>
           )}
         </View>
 
@@ -246,7 +221,7 @@ export default function CourseDetailScreen() {
                 <TouchableOpacity
                   key={lesson.id}
                   style={[styles.lessonItem, !canAccess && styles.lessonLocked, isCompleted && styles.lessonCompleted]}
-                  onPress={() => canAccess ? openLesson(lesson.id, mod.id) : openPayment()}
+                  onPress={() => canAccess ? openLesson(lesson.id, mod.id) : showLockedNotice()}
                 >
                   <Text style={[styles.lessonIcon, isCompleted && { color: Colors.success }]}>
                     {isCompleted ? '✅' : canAccess ? '▶' : '🔒'}
@@ -435,12 +410,13 @@ const styles = StyleSheet.create({
   lessonDuration: { color: Colors.muted, fontSize: Typography.xs, marginTop: 2 },
   lessonBadge: { borderRadius: Radius.full, paddingHorizontal: 8, paddingVertical: 2 },
   lessonBadgeText: { fontSize: Typography.xs, fontWeight: FontWeight.bold },
-  unlockBtn: {
-    backgroundColor: Colors.primary, borderRadius: Radius.md,
-    paddingVertical: 12, paddingHorizontal: 20, alignItems: 'center',
-    marginTop: Spacing.lg, alignSelf: 'flex-start',
+  lockedCard: {
+    backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: Colors.border,
+    borderRadius: Radius.md, padding: Spacing.md, marginTop: Spacing.lg, gap: 4,
   },
-  unlockBtnText: { color: '#fff', fontSize: Typography.sm, fontWeight: FontWeight.bold },
+  lockedTitle: { color: Colors.white, fontSize: Typography.sm, fontWeight: FontWeight.bold },
+  lockedText: { color: Colors.muted, fontSize: Typography.xs, lineHeight: 18 },
+  lockedLink: { color: Colors.primary, fontSize: Typography.xs, fontWeight: FontWeight.bold, marginTop: 4 },
 
   // Study Material
   materialSection: {

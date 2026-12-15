@@ -13,12 +13,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import * as FileSystem from 'expo-file-system/legacy';
 import { buildDrawItHtml } from '@/components/drawIt/drawItHtml';
+import { shareFile } from '@/utils/shareFile';
 import { Colors } from '@/theme';
-
-// expo-sharing is loaded lazily so a build without the native module doesn't crash.
-function loadSharing(): typeof import('expo-sharing') | null {
-  try { return require('expo-sharing'); } catch { return null; }
-}
 
 export default function DrawItScreen() {
   const html = useMemo(() => buildDrawItHtml(), []);
@@ -30,12 +26,7 @@ export default function DrawItScreen() {
     try {
       const path = `${FileSystem.cacheDirectory}My CodingKida Drawing.png`;
       await FileSystem.writeAsStringAsync(path, m.png, { encoding: FileSystem.EncodingType.Base64 });
-      const Sharing = loadSharing();
-      if (!Sharing || !(await Sharing.isAvailableAsync().catch(() => false))) {
-        Alert.alert('Share', 'Sharing is not available in this version of the app. Please update the app.');
-        return;
-      }
-      await Sharing.shareAsync(path, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: 'Share your drawing' });
+      await shareFile(path, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: 'Share your drawing' });
     } catch (err) {
       Alert.alert('Share', (err as Error)?.message || 'Could not share your drawing. Please try again.');
     }

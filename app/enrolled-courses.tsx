@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDashboard } from '@/hooks';
 import { useCourseStore } from '@/store';
+import { MyPlanCard } from '@/components/account/MyPlanCard';
 import { courseThumb } from '@/utils/courseThumb';
 import { Colors } from '@/theme';
 import type { EnrolledCourse } from '@/types';
@@ -60,6 +61,7 @@ export default function EnrolledCoursesScreen() {
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+        <MyPlanCard />
         {isLoading ? (
           <View style={styles.loadingCard}>
             <Text style={styles.loadingText}>Loading courses...</Text>

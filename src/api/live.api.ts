@@ -84,6 +84,8 @@ export interface LiveChatMessage {
   replyToMessageId: string | null;
   createdAt: string;
   isMine?: boolean;
+  /** true when support removed this message after a report; `message` is then a notice. */
+  removed?: boolean;
   /** Per-message reaction aggregate (history). `mine` = emojis I reacted with. */
   reactions?: { counts: Record<string, number>; mine: string[] };
 }

@@ -116,7 +116,7 @@ export default function MyPurchasesScreen() {
           <View style={styles.emptyState}>
             <Text style={styles.emptyEmoji}>🛒</Text>
             <Text style={styles.emptyTitle}>No purchases yet</Text>
-            <Text style={styles.emptyText}>Enroll in a course to get started!</Text>
+            <Text style={styles.emptyText}>Your orders will appear here.</Text>
             <TouchableOpacity style={styles.exploreBtn} onPress={() => router.push('/(tabs)/courses')}>
               <Text style={styles.exploreBtnText}>Explore Courses</Text>
             </TouchableOpacity>

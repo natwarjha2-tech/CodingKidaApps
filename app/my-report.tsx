@@ -768,7 +768,7 @@ export default function MyReportScreen() {
                 <View style={styles.coinsSummary}>
                   <Text style={styles.coinsSummaryValue}>{totalCoins}</Text>
                   <Text style={styles.coinsSummaryLabel}>Total Coins Earned</Text>
-                  <Text style={styles.coinsFooter}>100+ coins = ₹ discount on next course</Text>
+                  <Text style={styles.coinsFooter}>Redeem your coins for rewards in CK Mall</Text>
                 </View>
 
                 {/* Transactions */}

@@ -12,6 +12,13 @@ export type { FinalTestAttemptSummary, FinalTestAttemptReview } from './finalTes
 export type { FinalTestStatus, FinalTestStart, FinalTestResult, FinalTestQuestion, FinalTestReviewItem, FinalTestCertificate } from './finalTest.api';
 export type { CodeRunResult, CodeSubmitResult, CodeTestCaseResult, SampleTestCase, CodeSubmission } from './code.api';
 export { homeworkApi } from './homework.api';
+export { downloadsApi } from './downloads.api';
+export { accountApi } from './account.api';
+export { sparksApi } from './sparks.api';
+export { chatApi } from './chat.api';
+export type { ChatKind } from './chat.api';
+export type { SubscriptionData, SubscriptionCourse } from './student.api';
+export type { SparksStatus, SparkPack, SparkTx } from './sparks.api';
 export { weeklyCodingApi } from './weeklyCoding.api';
 export { xpApi, codingBadgesApi } from './xp.api';
 export type { ServerXp, CodingBadge } from './xp.api';

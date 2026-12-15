@@ -88,7 +88,7 @@ export function CoinsModal({ visible, onClose }: CoinsModalProps) {
 
           {/* Footer */}
           <View style={styles.footer}>
-            <Text style={styles.footerText}>100+ coins = ₹ discount on next course</Text>
+            <Text style={styles.footerText}>Redeem your coins for rewards in CK Mall</Text>
           </View>
         </View>
       </View>

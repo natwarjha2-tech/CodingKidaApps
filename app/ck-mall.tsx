@@ -7,7 +7,9 @@ import { apiClient } from '@/api';
 import { Colors } from '@/theme';
 
 interface CoinTx { id: string; type: 'EARNED' | 'SPENT'; coins: number; reason?: string; createdAt: string }
-interface Discount { id?: string; label?: string; percent: number }
+
+/** Offer types the app lets a student redeem. Empty on purpose until the server grants them (see the filter below). */
+const REDEEMABLE_OFFER_TYPES: readonly string[] = [];
 
 export default function CKMallScreen() {
   const queryClient = useQueryClient();
@@ -29,7 +31,10 @@ export default function CKMallScreen() {
   });
 
   const balance = data?.balance ?? 0;
-  const offers = data?.offers ?? [];
+  // Only offers the server really delivers are shown. Discount offers need a purchase (the app
+  // sells nothing), and "free_access", "reward" and "session" only take coins today: nothing grants
+  // the course, frame or session yet. Add an offer's `type` to REDEEMABLE_OFFER_TYPES when it works.
+  const offers = (data?.offers ?? []).filter((o: any) => REDEEMABLE_OFFER_TYPES.includes(o.type));
 
   // Redemption history — coin transactions (earned/spent). Mirrors desktop.
   const { data: coinsData } = useQuery({
@@ -44,25 +49,12 @@ export default function CKMallScreen() {
   // Earned coins (quiz rewards etc.) belong in "My Coins", not here.
   const transactions: CoinTx[] = (coinsData?.transactions ?? []).filter((t) => t.type === 'SPENT');
 
-  // Usable discounts (ready to use at checkout). Endpoint may not exist yet —
-  // fails silently to an empty list (same graceful behaviour as desktop).
-  const { data: discData } = useQuery({
-    queryKey: ['discount'],
-    queryFn: async () => {
-      const res = await apiClient.get<{ success: boolean; discounts: Discount[] }>('/api/discount');
-      return res.data;
-    },
-    staleTime: 1000 * 60 * 2,
-    retry: false,
-  });
-  const discounts: Discount[] = discData?.discounts ?? [];
-
-  // Apply a coupon OR a friend's referral code (mirrors desktop applyCoupon).
-  // Backend /api/mall/redeem accepts both: a known coupon → discount; otherwise
-  // it's treated as a referral code → the user earns coins.
+  // Apply a friend's referral code → the student earns coins. The server also accepts
+  // discount coupons on the same call; the app never talks about discounts or checkout,
+  // so a coupon is simply reported as "code accepted".
   const handleApplyCoupon = async () => {
     const code = couponCode.trim();
-    if (!code) { setCouponMsg({ text: 'Please enter a coupon or referral code', success: false }); return; }
+    if (!code) { setCouponMsg({ text: 'Please enter a referral code', success: false }); return; }
     setApplying(true);
     setCouponMsg(null);
     try {
@@ -74,9 +66,7 @@ export default function CKMallScreen() {
 
       if (res.data?.success) {
         if (res.data.coupon) {
-          // Discount coupon applied → usable at checkout.
-          setCouponMsg({ text: `✅ ${res.data.message} — ${res.data.coupon.discount}% off!`, success: true });
-          queryClient.invalidateQueries({ queryKey: ['discount'] });
+          setCouponMsg({ text: '✅ Code accepted.', success: true });
         } else {
           // Referral code applied → coins awarded to this user.
           setCouponMsg({ text: `✅ ${res.data.message}`, success: true });
@@ -86,7 +76,7 @@ export default function CKMallScreen() {
         queryClient.invalidateQueries({ queryKey: ['mall'] });
         setCouponCode('');
       } else {
-        setCouponMsg({ text: `❌ ${res.data?.message || 'Invalid coupon or referral code'}`, success: false });
+        setCouponMsg({ text: `❌ ${res.data?.message || 'Invalid referral code'}`, success: false });
       }
     } catch (err: any) {
       setCouponMsg({ text: `❌ ${err?.response?.data?.message || 'Failed to apply'}`, success: false });
@@ -107,7 +97,6 @@ export default function CKMallScreen() {
             Alert.alert('🎉 Success', `${res.data.message}\nNew balance: ${res.data.newBalance} coins`);
             queryClient.invalidateQueries({ queryKey: ['mall'] });
             queryClient.invalidateQueries({ queryKey: ['coins'] });
-            queryClient.invalidateQueries({ queryKey: ['discount'] });
           } else {
             Alert.alert('Error', res.data?.message || 'Could not redeem.');
           }
@@ -155,12 +144,12 @@ export default function CKMallScreen() {
 
             {/* Coupon / Referral Code Section (mirrors desktop) */}
             <View style={styles.couponCard}>
-              <Text style={styles.couponTitle}>🏷️ Have a coupon or referral code?</Text>
-              <Text style={styles.couponSub}>Enter a coupon for a discount, or a friend's referral code to earn 50 coins.</Text>
+              <Text style={styles.couponTitle}>🤝 Have a friend's referral code?</Text>
+              <Text style={styles.couponSub}>Enter your friend's referral code to earn 50 coins.</Text>
               <View style={styles.couponRow}>
                 <TextInput
                   style={styles.couponInput}
-                  placeholder="Coupon or referral code"
+                  placeholder="Referral code"
                   placeholderTextColor={Colors.muted}
                   value={couponCode}
                   onChangeText={setCouponCode}
@@ -217,28 +206,14 @@ export default function CKMallScreen() {
             {/* Redemption / Discount history (mirrors desktop CK Mall) */}
             <View onLayout={(e) => setHistoryY(e.nativeEvent.layout.y)}>
               <Text style={styles.sectionTitle}>📜 Redemption History</Text>
-              <Text style={styles.historySub}>Your redeemed rewards, discounts and coin activity.</Text>
+              <Text style={styles.historySub}>Your redeemed rewards and coin activity.</Text>
 
-              {discounts.length === 0 && transactions.length === 0 ? (
+              {transactions.length === 0 ? (
                 <View style={styles.historyEmpty}>
-                  <Text style={styles.historyEmptyText}>No redemptions yet. Redeem a reward above to see it here.</Text>
+                  <Text style={styles.historyEmptyText}>No redemptions yet.</Text>
                 </View>
               ) : (
                 <View style={styles.historyList}>
-                  {/* Usable discounts first — highlighted as ready to use */}
-                  {discounts.map((d, i) => (
-                    <View key={`disc-${d.id ?? i}`} style={[styles.historyItem, styles.historyItemActive]}>
-                      <View style={[styles.historyIcon, { backgroundColor: 'rgba(34,197,94,0.12)' }]}>
-                        <Text style={{ fontSize: 16 }}>🎟️</Text>
-                      </View>
-                      <View style={{ flex: 1, minWidth: 0 }}>
-                        <Text style={styles.historyTitle} numberOfLines={1}>{d.label || `${d.percent}% Discount`}</Text>
-                        <Text style={styles.historyMeta}>Ready to use at checkout</Text>
-                      </View>
-                      <View style={styles.historyBadge}><Text style={styles.historyBadgeText}>{d.percent}% OFF</Text></View>
-                    </View>
-                  ))}
-
                   {/* Coin transactions — most recent first */}
                   {transactions.map((tx) => {
                     const earned = tx.type === 'EARNED';

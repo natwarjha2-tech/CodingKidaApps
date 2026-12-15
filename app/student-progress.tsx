@@ -3,7 +3,7 @@ import { View, Text, ScrollView, StyleSheet, TouchableOpacity, ActivityIndicator
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
-import { apiClient } from '@/api';
+import { studentApi } from '@/api';
 import { useXP } from '@/hooks';
 import { formatLessonDuration } from '@/utils/course.util';
 import { Colors } from '@/theme';
@@ -31,10 +31,7 @@ export default function StudentProgressScreen() {
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['student-progress'],
-    queryFn: async () => {
-      const res = await apiClient.get<any>('/api/student/progress');
-      return res.data;
-    },
+    queryFn: studentApi.getProgress,
     staleTime: 1000 * 60 * 5,
   });
 

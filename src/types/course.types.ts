@@ -19,7 +19,13 @@ export interface Course {
   accessEndsAt?: string | null;
   accessExpired?: boolean;
   // What "Unlock" buys, priced by the server (ZenAlpha bundle or this one subject).
-  purchase?: { plan: 'zenalpha' | 'course'; listPrice: number; offPercent: number; price: number; accessDays: number };
+  // C and DSA also carry `live`: the live plan (live classes + recorded lessons), a separate choice.
+  purchase?: {
+    plan: 'zenalpha' | 'course'; listPrice: number; offPercent: number; price: number; accessDays: number;
+    live?: { listPrice: number; offPercent: number; price: number; accessDays: number };
+    // ZenAlpha subjects: this subject on its own (the main fields above are the 4-subject bundle).
+    single?: { listPrice: number; offPercent: number; price: number; accessDays: number };
+  };
   // Real counts returned by the /api/courses list route (backend-computed).
   // lessonCount: total lessons across modules; totalDurationSeconds: summed
   // from stored per-lesson durations; enrolledStudents: real purchaser count.

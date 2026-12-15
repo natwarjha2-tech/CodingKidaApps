@@ -5,8 +5,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQueryClient, useQuery } from '@tanstack/react-query';
 import * as FileSystem from 'expo-file-system/legacy';
 import { useCourseStore, useAuthStore } from '@/store';
-import { useQuiz, useExercise, useCoins, useScreenProtection } from '@/hooks';
-import { quizApi, exerciseApi, progressApi, weeklyStreakApi, mediaApi, lessonApi, feedbackApi, leaderboardApi, coursesApi, lessonChatApi, lessonHelpApi, codoScriptsApi, cloudFrontCookieHeader, type LessonReviewsData, type LessonChatMessage } from '@/api';
+import { useQuiz, useExercise, useCoins, useScreenProtection, useChatBlocks } from '@/hooks';
+import { quizApi, exerciseApi, homeworkApi, progressApi, weeklyStreakApi, mediaApi, lessonApi, feedbackApi, leaderboardApi, coursesApi, lessonChatApi, lessonHelpApi, codoScriptsApi, cloudFrontCookieHeader, type LessonReviewsData, type LessonChatMessage } from '@/api';
 import { StorageService, DownloadService, XPService, XP_REWARDS, seedHelpCache, stopCodoVoice } from '@/services';
 import { userScopedKey } from '@/services/storage.service';
 import type { ApiError } from '@/api/client';
@@ -17,14 +17,18 @@ import { LiveIcon } from '@/components/live/LiveIcons';
 import { CoinRewardToast } from '@/components/common/CoinRewardToast';
 import { CodoHelpButton, CodoAnswerCard } from '@/components/lesson/CodoHelp';
 import { CodoPromptModal } from '@/components/lesson/CodoPromptModal';
+import { HomeworkList } from '@/components/lesson/HomeworkList';
 import { LessonLeaderboardModal } from '@/components/lesson/LessonLeaderboardModal';
 import { getWatchlist, setWatchlist } from '@/utils/watchlist.util';
+import { serverMessage } from '@/utils/apiErrors';
+import { ChatMessageMenu, type MenuTarget } from '@/components/chat/ChatMessageMenu';
+import { ChatRulesNotice } from '@/components/chat/ChatRulesNotice';
 import { getPlayCache, setPlayCache, getHlsAuthCache, setHlsAuthCache, type PlayData } from '@/utils/playCache.util';
 import { Colors, Spacing, Typography, FontWeight, Radius } from '@/theme';
 
 // 'asknow' is the lesson Q&A tab (desktop calls it "AskNow"). Renamed from the
 // earlier 'doubts' key so the tab, deep-link, and empty-state all read "AskNow".
-type Tab = 'notes' | 'quiz' | 'exercise' | 'streak' | 'rate' | 'asknow';
+type Tab = 'notes' | 'quiz' | 'exercise' | 'homework' | 'streak' | 'rate' | 'asknow';
 
 // The signed "play" data cache (45-min TTL) now lives in a shared util module
 // (@/utils/playCache.util) so the global Refresh can clear it. See getPlayCache /
@@ -90,6 +94,22 @@ export default function LessonScreen() {
   const lessonId = activeLesson?.id ?? id;
   const courseId = lessonContext?.courseId ?? '';
   const queryClient = useQueryClient();
+  // Chat: students this student hid, the ⋮ menu of a message, and messages already reported by me
+  // (hidden from my screen after reporting).
+  const { blockedIds, block: hideUser } = useChatBlocks();
+  const [menuTarget, setMenuTarget] = useState<MenuTarget | null>(null);
+  const [reportedIds, setReportedIds] = useState<Set<string>>(() => new Set());
+  // Homework the teacher set for this lesson. The 🏠 Homework tab shows only when there is some.
+  const { data: homework = [], isFetching: homeworkFetching } = useQuery({
+    queryKey: ['homework', lessonId],
+    queryFn: () => homeworkApi.getByLesson(String(lessonId)).then((r) => r.homeworks ?? []),
+    enabled: !!lessonId,
+    staleTime: 1000 * 60 * 5,
+  });
+  // Moving to a lesson without homework while its tab is open: go back to the first tab.
+  useEffect(() => {
+    if (activeTab === 'homework' && !homeworkFetching && homework.length === 0) setActiveTab('notes');
+  }, [activeTab, homework.length, homeworkFetching]);
   const [lessonCompleted, setLessonCompleted] = useState(false);
   const navigation = useNavigation();
 
@@ -139,6 +159,9 @@ export default function LessonScreen() {
   // Tracks whether history has been loaded for this lesson (so opening the tab
   // loads once). State, not ref, so the load effect reacts correctly.
   const [chatLoaded, setChatLoaded] = useState(false);
+  // Why the discussion could not be loaded (e.g. "Your parent has turned chat
+  // off..."), shown under the list like the website. Empty = no problem.
+  const [chatError, setChatError] = useState('');
   const chatSeenIdsRef = useRef<Record<string, true>>({}); // de-dupe by message id
   const chatCursorRef = useRef<string | null>(null);       // newest createdAt seen
 
@@ -818,20 +841,24 @@ export default function LessonScreen() {
         setChatMessages([]);
         appendChatMessages(data.messages || []);
         setChatLoaded(true);
+        setChatError('');
       }
-    } catch {
-      // Silent — the tab shows an empty/retry state
+    } catch (e) {
+      // Same words as the website: the server's reason, else a generic line.
+      setChatError(serverMessage(e, 'Could not load the discussion.'));
     } finally {
       setChatLoading(false);
     }
   }, [lessonId, chatLoaded, appendChatMessages]);
 
-  // Open the Doubts tab → load history once.
+  // Open the Doubts tab → load history once. After a failure (chatError) it does
+  // NOT retry by itself: the student taps Refresh, which clears the error and
+  // lets this run again.
   useEffect(() => {
-    if (activeTab === 'asknow' && !chatLoaded && !chatLoading) {
+    if (activeTab === 'asknow' && !chatLoaded && !chatLoading && !chatError) {
       loadLessonChat();
     }
-  }, [activeTab, chatLoaded, chatLoading, loadLessonChat]);
+  }, [activeTab, chatLoaded, chatLoading, chatError, loadLessonChat]);
 
   // Arriving via a lesson_answer notification (?tab=doubts): if history is
   // already loaded for this lesson, fetch just the newer messages once so the
@@ -851,17 +878,23 @@ export default function LessonScreen() {
   // cursor so a refresh is cheap.
   const refreshLessonChat = useCallback(async () => {
     if (!lessonId) return;
+    // History never loaded (it failed): clearing the error lets the load effect
+    // above try the full load again.
+    if (!chatLoaded) { setChatError(''); return; }
     setChatRefreshing(true);
     try {
       const after = chatCursorRef.current || undefined;
       const data = await lessonChatApi.getMessages(lessonId, after);
-      if (data?.success) appendChatMessages(data.messages || []);
-    } catch {
-      // ignore — user can retry
+      if (data?.success) {
+        appendChatMessages(data.messages || []);
+        setChatError('');
+      }
+    } catch (e) {
+      setChatError(serverMessage(e, 'Could not load the discussion.'));
     } finally {
       setChatRefreshing(false);
     }
-  }, [lessonId, appendChatMessages]);
+  }, [lessonId, chatLoaded, appendChatMessages]);
 
   // "Codo is typing…" while we wait for the auto-generated AI reply after a send.
   const [chatAwaitingAi, setChatAwaitingAi] = useState(false);
@@ -928,8 +961,10 @@ export default function LessonScreen() {
       } else {
         Alert.alert('Error', (typeof data?.message === 'string' && data.message) || 'Failed to send. Please try again.');
       }
-    } catch {
-      Alert.alert('Error', 'Network error. Please try again.');
+    } catch (e) {
+      // The server's own reason when it answered (chat turned off by a parent,
+      // sending too fast, ...); "Network error" only when it never answered.
+      Alert.alert('Error', serverMessage(e, 'Network error. Please try again.'));
     } finally {
       setChatSending(false);
     }
@@ -952,8 +987,8 @@ export default function LessonScreen() {
       } else {
         Alert.alert('Error', (typeof data?.message === 'string' && data.message) || 'Could not connect right now. Please try again.');
       }
-    } catch {
-      Alert.alert('Error', 'Network error. Please try again.');
+    } catch (e) {
+      Alert.alert('Error', serverMessage(e, 'Network error. Please try again.'));
     } finally {
       setChatEscalating(false);
     }
@@ -962,6 +997,7 @@ export default function LessonScreen() {
   // Reset chat state when switching lessons so a stale thread never lingers.
   useEffect(() => {
     setChatLoaded(false);
+    setChatError('');
     chatSeenIdsRef.current = {};
     chatCursorRef.current = null;
     setChatMessages([]);
@@ -1018,7 +1054,6 @@ export default function LessonScreen() {
         const picked = ladder.indexOf(selectedQuality);
         const qualityIndex = picked >= 0 ? picked : ladder.length - 1;
         const qualityLabel = picked >= 0 ? selectedQuality : ladder[ladder.length - 1];
-        Alert.alert('Downloading...', `Video download started (${qualityLabel}). Keep the app open until it finishes.`);
         await DownloadService.downloadHls({
           lessonId,
           lessonTitle: activeLesson?.title ?? 'Lesson',
@@ -1029,6 +1064,8 @@ export default function LessonScreen() {
           cookieHeader: hlsSource.cookieHeader,
           qualityIndex,
           qualityLabel,
+          // Shown only once the daily limit has allowed this download.
+          onClaimed: () => Alert.alert('Downloading...', `Video download started (${qualityLabel}). Keep the app open until it finishes.`),
         });
         setVideoDownloaded(true);
         Alert.alert('Success! ✅', `Video downloaded for offline viewing (${qualityLabel}, 30 days).`);
@@ -1042,7 +1079,6 @@ export default function LessonScreen() {
       // Download the quality the user currently selected in the player (mirrors
       // desktop). Falls back to the resolved play URL if no quality was switched.
       const dlUrl = selectedVideoUrl || baseUrl;
-      Alert.alert('Downloading...', `Video download started${selectedQuality !== 'Original' ? ` (${selectedQuality})` : ''}.`);
       await DownloadService.download({
         lessonId,
         lessonTitle: activeLesson?.title ?? 'Lesson',
@@ -1052,6 +1088,8 @@ export default function LessonScreen() {
         type: 'video',
         url: dlUrl,
         quality: selectedQuality,
+        // Shown only once the daily limit has allowed this download.
+        onClaimed: () => Alert.alert('Downloading...', `Video download started${selectedQuality !== 'Original' ? ` (${selectedQuality})` : ''}.`),
       });
       setVideoDownloaded(true);
       Alert.alert('Success! ✅', `Video downloaded for offline viewing (${selectedQuality}, 30 days).`);
@@ -1245,6 +1283,7 @@ export default function LessonScreen() {
     { key: 'notes', label: '📊 PPT' },
     { key: 'quiz', label: '🧠 Quiz' },
     { key: 'exercise', label: '💻 Exercise' },
+    ...(homework.length > 0 ? [{ key: 'homework' as Tab, label: '🏠 Homework' }] : []),
     ...(streak ? [{ key: 'streak' as Tab, label: '🔥 Streak' }] : []),
     { key: 'asknow', label: '💬 AskNow' },
     { key: 'rate', label: '⭐ Rate' },
@@ -1642,6 +1681,15 @@ export default function LessonScreen() {
           </View>
         )}
 
+        {/* Homework Tab — practice set by the teacher (same text as the website) */}
+        {activeTab === 'homework' && homework.length > 0 && (
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>📝 Homework</Text>
+            <Text style={styles.emptyText}>Practise these at home. Use the Code Editor to try your answers.</Text>
+            <HomeworkList items={homework} numbered />
+          </View>
+        )}
+
         {/* Streak Tab */}
         {activeTab === 'streak' && streak && (
           <View style={styles.card}>
@@ -1723,11 +1771,15 @@ export default function LessonScreen() {
             {chatLoading ? (
               <Text style={[styles.emptyText, { paddingVertical: 16 }]}>Loading discussion…</Text>
             ) : chatMessages.length === 0 ? (
-              <Text style={[styles.emptyText, { paddingVertical: 16 }]}>
-                {chatIsInstructor
-                  ? "No questions yet. Students' questions will appear here."
-                  : 'Ask a question about this lesson. Codo answers instantly from your course material, and your instructor can add more. Everyone enrolled can see the discussion.'}
-              </Text>
+              // Like the website: when the discussion could not be loaded the
+              // reason is shown (below) instead of the "ask a question" hint.
+              chatError ? null : (
+                <Text style={[styles.emptyText, { paddingVertical: 16 }]}>
+                  {chatIsInstructor
+                    ? "No questions yet. Students' questions will appear here."
+                    : 'Ask a question about this lesson. Codo answers instantly from your course material, and your instructor can add more. Everyone enrolled can see the discussion.'}
+                </Text>
+              )
             ) : (
               <ScrollView
                 ref={chatScrollRef}
@@ -1737,7 +1789,7 @@ export default function LessonScreen() {
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator
               >
-                {chatMessages.map((m) => {
+                {chatMessages.filter((m) => !blockedIds.has(m.senderId) && !reportedIds.has(m.id)).map((m) => {
                   const isAi = m.senderRole === 'ai';
                   const isInstructor = m.senderRole === 'instructor';
                   const mine = !!m.isMine;
@@ -1792,8 +1844,17 @@ export default function LessonScreen() {
                           {(m.senderName || 'User') + (isInstructor ? ' · Instructor' : '')}
                         </Text>
                         <View style={[styles.chatBubble, mine ? styles.chatBubbleMine : styles.chatBubbleOther]}>
-                          <Text style={styles.chatBubbleText}>{m.text}</Text>
+                          <Text style={[styles.chatBubbleText, m.removed && styles.chatRemovedText]}>{m.text}</Text>
                         </View>
+                        {!mine && !m.removed && (
+                          <TouchableOpacity
+                            onPress={() => setMenuTarget({ kind: 'lesson', messageId: m.id, senderId: m.senderId, senderName: m.senderName || 'User', canHide: !isInstructor })}
+                            hitSlop={10}
+                            accessibilityLabel="Message options"
+                          >
+                            <Text style={styles.reportLink}>⋮</Text>
+                          </TouchableOpacity>
+                        )}
                       </View>
                     </View>
                   );
@@ -1810,8 +1871,11 @@ export default function LessonScreen() {
               </ScrollView>
             )}
 
+            {chatError ? <Text style={styles.chatError}>{chatError}</Text> : null}
+
             {/* Composer — pinned directly below the (independently scrollable)
                 message list, so it's always visible even in a long chat. */}
+            <ChatRulesNotice />
             <View style={styles.chatComposer}>
               <TextInput
                 style={styles.chatInput}
@@ -2013,6 +2077,12 @@ export default function LessonScreen() {
         }}
       />
 
+      <ChatMessageMenu
+        target={menuTarget}
+        onClose={() => setMenuTarget(null)}
+        onReported={(id) => setReportedIds((prev) => new Set(prev).add(id))}
+        onHide={hideUser}
+      />
       <LessonLeaderboardModal
         visible={lessonBoardOpen}
         lessonId={String(lessonId ?? '')}
@@ -2162,10 +2232,12 @@ const styles = StyleSheet.create({
   chatBubbleOther: { backgroundColor: 'rgba(255,255,255,0.04)', borderColor: Colors.border },
   chatBubbleMine: { backgroundColor: 'rgba(108,71,255,0.15)', borderColor: 'rgba(108,71,255,0.3)' },
   chatBubbleText: { color: Colors.text, fontSize: 13.5, lineHeight: 20 },
+  chatError: { color: Colors.warning, fontSize: Typography.sm, marginTop: 8 },
   chatComposer: {
     flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginTop: 8,
     borderTopWidth: 1, borderTopColor: Colors.border, paddingTop: 12,
   },
+  chatRemovedText: { fontStyle: 'italic', opacity: 0.6 },
   chatInput: {
     flex: 1, backgroundColor: 'rgba(255,255,255,0.04)',
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', borderRadius: 12,
@@ -2215,6 +2287,7 @@ const styles = StyleSheet.create({
   tabText: { color: Colors.muted, fontSize: 12, fontWeight: FontWeight.medium, textAlign: 'center' },
   tabTextActive: { color: Colors.primary, fontWeight: FontWeight.bold },
   tabContent: { flex: 1 },
+  reportLink: { color: Colors.muted, fontSize: 18, fontWeight: '800', lineHeight: 18, marginTop: 4, marginLeft: 4, paddingHorizontal: 6 },
   card: {
     margin: Spacing.xl, backgroundColor: Colors.card,
     borderRadius: Radius.lg, padding: Spacing.lg,

@@ -13,6 +13,23 @@ export interface DayActivity {
   badges: { title: string; lesson: string; module?: string | null; course?: string | null; at: string }[];
 }
 
+export interface SubscriptionCourse {
+  courseId: string;
+  title: string;
+  enrolledAt: string;
+  accessEndsAt: string | null; // null = no end date
+  plan: string | null;
+}
+export interface SubscriptionData {
+  plan: string;
+  status: 'active' | 'inactive';
+  memberSince: string | null;
+  coursesEnrolled: number;
+  totalSpent: number;
+  lastPaymentDate: string | null;
+  enrolledCourses: SubscriptionCourse[];
+}
+
 export const studentApi = {
   /** Daily activity for a date range (YYYY-MM-DD, inclusive). */
   getActivity: (from: string, to: string = from) =>
@@ -56,6 +73,16 @@ export const studentApi = {
     apiClient
       .post<{ success: boolean; verified: boolean }>('/api/student/consent/email/confirm', { code })
       .then((r) => r.data),
+
+  /** Courses, modules and lessons with the student's progress (also tells which lessons have homework). */
+  getProgress: () =>
+    apiClient.get<any>('/api/student/progress').then((r) => r.data),
+
+  /** Current plan and the access end date of each course (same data as the website's Subscription page). */
+  getSubscription: () =>
+    apiClient
+      .get<{ success: boolean; subscription: SubscriptionData }>('/api/student/subscription')
+      .then((r) => r.data.subscription),
 
   getAvatar: () =>
     apiClient

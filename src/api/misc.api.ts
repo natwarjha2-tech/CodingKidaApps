@@ -1,5 +1,6 @@
 import { apiClient } from './client';
 import type { CoinsData, Achievement } from '@/types';
+import type { SparksStatus } from './sparks.api';
 
 export const leaderboardApi = {
   get: (courseId: string, lessonId?: string) => {
@@ -51,10 +52,14 @@ export interface AiSource {
   snippet: string;
 }
 
+/** One earlier message of the Codo chat, sent back so Codo remembers it. */
+export interface AiChatTurn { role: 'user' | 'codo'; text: string }
+
 export const aiMentorApi = {
   // Returns the full answer plus (when grounded in study material) the source
   // documents. Mirrors desktop sendAI → POST /api/ai-mentor.
-  ask: (question: string, lessonId?: string, mode: 'lesson' | 'general' = 'general') =>
+  // `history`: the recent chat (oldest first) so the server can follow up on it.
+  ask: (question: string, lessonId?: string, mode: 'lesson' | 'general' = 'general', history?: AiChatTurn[]) =>
     apiClient
       .post<{
         success: boolean;
@@ -62,7 +67,12 @@ export const aiMentorApi = {
         source?: 'study_material' | 'teacher_note' | 'ai';
         sources?: AiSource[];
         message?: string;
-      }>('/api/ai-mentor', { question, lessonId, mode })
+        // Codo Sparks: wallet after this question. When it is empty the answer is
+        // Codo's "out of sparks" text and `sparksExhausted` is true.
+        sparks?: SparksStatus;
+        sparksExhausted?: boolean;
+        code?: 'GUEST_LIMIT' | 'NO_SPARKS';
+      }>('/api/ai-mentor', { question, lessonId, mode, history }, { timeout: 60000 }) // the AI can take up to ~30 s per try; the 15 s default would cut it off and look like "no internet"
       .then((r) => r.data),
 };
 
@@ -266,6 +276,8 @@ export interface LessonChatMessage {
   parentId: string | null;
   createdAt: string;
   isMine?: boolean;
+  /** true when support removed this message after a report; `text` is then a notice. */
+  removed?: boolean;
 }
 
 export interface LessonChatData {

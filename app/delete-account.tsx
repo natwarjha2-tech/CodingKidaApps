@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { apiClient } from '@/api';
 import { useAuth } from '@/hooks';
+import { downloadMyData } from '@/services/accountExport.service';
 import { Colors } from '@/theme';
 
 /**
@@ -19,6 +20,20 @@ export default function DeleteAccountScreen() {
   const [code, setCode] = useState('');
   const [sentTo, setSentTo] = useState('');
   const [busy, setBusy] = useState(false);
+  const [exporting, setExporting] = useState(false);
+
+  // Same as the website: a copy of the student's data before they decide to delete.
+  const exportData = async () => {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      await downloadMyData();
+    } catch (err: any) {
+      Alert.alert('Could not download your data', err?.message || 'Please try again.');
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const sendCode = async () => {
     setBusy(true);
@@ -75,6 +90,13 @@ export default function DeleteAccountScreen() {
 
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <View style={styles.exportCard}>
+            <Text style={styles.exportText}>Want a copy of your data first? Download everything we hold about your account.</Text>
+            <TouchableOpacity style={[styles.exportBtn, exporting && styles.disabled]} onPress={exportData} disabled={exporting}>
+              {exporting ? <ActivityIndicator color="#fff" size="small" /> : <Text style={styles.exportBtnText}>⬇ Download my data</Text>}
+            </TouchableOpacity>
+          </View>
+
           <View style={styles.card}>
             <Text style={styles.cardTitle}>⚠️ Before you delete your account</Text>
             <Text style={styles.point}>• You are signed out of all your devices straight away.</Text>
@@ -156,6 +178,10 @@ const styles = StyleSheet.create({
   backBtn: { color: Colors.primary, fontSize: 20, fontWeight: '600', paddingRight: 8 },
   headerTitle: { color: '#fff', fontSize: 16, fontWeight: '700' },
   content: { padding: 16 },
+  exportCard: { backgroundColor: Colors.card2, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: Colors.border, marginBottom: 16 },
+  exportText: { color: '#cbd5e1', fontSize: 13, lineHeight: 20, marginBottom: 12 },
+  exportBtn: { backgroundColor: Colors.primary, borderRadius: 10, paddingVertical: 12, alignItems: 'center' },
+  exportBtnText: { color: '#fff', fontSize: 14, fontWeight: '700' },
   card: { backgroundColor: Colors.card2, borderRadius: 16, padding: 20, borderWidth: 1, borderColor: 'rgba(239,68,68,0.35)' },
   cardTitle: { color: '#fff', fontSize: 16, fontWeight: '700', marginBottom: 12 },
   point: { color: '#cbd5e1', fontSize: 13, lineHeight: 20, marginBottom: 6 },

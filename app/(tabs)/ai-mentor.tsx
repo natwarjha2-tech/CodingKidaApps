@@ -1,13 +1,34 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity,
   FlatList, StyleSheet, KeyboardAvoidingView, Platform,
 } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { aiMentorApi, type AiSource } from '@/api';
+import { aiMentorApi, sparksApi, type AiSource, type SparksStatus } from '@/api';
 import { Colors, Spacing, Typography, FontWeight, Radius } from '@/theme';
 import { CodoAnswerCard } from '@/components/lesson/CodoHelp';
+import { codoErrorText } from '@/utils/apiErrors';
+import { sparksExhaustedText } from '@/utils/accessMessages';
 import { PdfViewer } from '@/components/lesson/PdfViewer';
+
+// Codo remembers the chat: the last few messages go with each question (same limit as
+// the website and the server), so a short follow-up like "yes" continues the topic.
+const HISTORY_TURNS = 8;
+
+// Same starter questions as the website's Codo page.
+const QUICK_QUESTIONS = [
+  'What is a for loop?',
+  'How does recursion work?',
+  'What is an array?',
+  'Explain OOP in simple words',
+  'What is Big-O notation?',
+  "What's the difference between Python and Java?",
+];
+
+const GREETING: Message = {
+  id: '0', role: 'ai', text: "Hi, I'm Codo 🤖 — CodingKida's AI assistant. Ask me anything about coding!",
+};
 
 interface Message {
   id: string;
@@ -19,18 +40,27 @@ interface Message {
   sources?: AiSource[];
   audio?: string | null;
   thinking?: boolean;
+  // Codo Sparks: this reply is the "out of sparks" message → show the get-more button.
+  sparksExhausted?: boolean;
+  // This reply is an error message (not a real answer): kept out of the chat memory.
+  failed?: boolean;
 }
 
 export default function AiMentorScreen() {
-  const [messages, setMessages] = useState<Message[]>([
-    { id: '0', role: 'ai', text: "Hi, I'm Codo 🤖 — CodingKida's AI assistant. Ask me anything about coding!" },
-  ]);
+  const [messages, setMessages] = useState<Message[]>([GREETING]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const listRef = useRef<FlatList>(null);
   // In-app PDF viewer for source documents (so taps stay inside the app).
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const openPdf = (url: string) => setPdfUrl(url);
+
+  // Codo Sparks: the counter in the header. Refreshed whenever this tab opens
+  // (e.g. after buying sparks); a failure just leaves the old number.
+  const [sparks, setSparks] = useState<SparksStatus | null>(null);
+  useFocusEffect(useCallback(() => {
+    sparksApi.get().then(setSparks).catch(() => {});
+  }, []));
 
   // Scroll so a given message's TOP is visible (used for the AI answer so the
   // user reads it from the start, not auto-scrolled past the top).
@@ -45,9 +75,26 @@ export default function AiMentorScreen() {
     });
   };
 
-  const send = async () => {
-    const text = input.trim();
+  // Only the greeting is shown: a fresh chat (starter questions visible, no "New chat" needed).
+  const isFreshChat = messages.length === 1;
+
+  // "New chat": Codo forgets this conversation. Not while an answer is on its way.
+  const newChat = () => {
+    if (loading) return;
+    setMessages([GREETING]);
+    setInput('');
+  };
+
+  // `question` is given by a starter-question tap; otherwise the typed text is sent.
+  const send = async (question?: string) => {
+    const text = (question ?? input).trim();
     if (!text || loading) return;
+    // Chat memory for Codo: recent real messages only (no greeting, placeholder, errors or
+    // "out of sparks" notices).
+    const history = messages
+      .filter((m) => m.id !== GREETING.id && !m.thinking && !m.failed && !m.sparksExhausted)
+      .slice(-HISTORY_TURNS)
+      .map((m) => ({ role: m.role === 'user' ? 'user' as const : 'codo' as const, text: m.text }));
     setInput('');
     const userMsg: Message = { id: Date.now().toString(), role: 'user', text };
     const thinkingMsg: Message = { id: 'thinking', role: 'ai', text: 'Codo is thinking…', thinking: true };
@@ -74,14 +121,24 @@ export default function AiMentorScreen() {
     };
 
     try {
-      const res = await aiMentorApi.ask(text, undefined, 'general');
+      const res = await aiMentorApi.ask(text, undefined, 'general', history);
+      if (res.sparks) setSparks(res.sparks);
       finish({
-        text: res.answer ?? 'No response.',
+        // Out of sparks: the app shows its own wording (the server's text points to the website).
+        text: res.sparksExhausted
+          ? sparksExhaustedText(res.code, res.sparks?.dailyFree)
+          : res.answer ?? 'No response.',
         source: res.source,
         sources: res.sources,
+        sparksExhausted: !!res.sparksExhausted,
       });
-    } catch {
-      finish({ text: '⏳ AI is busy. Please try again.' });
+    } catch (e) {
+      // Same wording as the website: Codo's own message (busy / slow / technical
+      // problem), or "no connection" when the server could not be reached.
+      // A failed answer is not charged; the server sends the wallet back.
+      const wallet = (e as { data?: { sparks?: SparksStatus } })?.data?.sparks;
+      if (wallet) setSparks(wallet);
+      finish({ text: codoErrorText(e), failed: true });
     } finally {
       setLoading(false);
     }
@@ -89,7 +146,19 @@ export default function AiMentorScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <Text style={styles.title}>🤖 Codo — AI Mentor</Text>
+      <View style={styles.titleRow}>
+        <Text style={styles.title}>🤖 Codo — AI Mentor</Text>
+        {sparks && (
+          <TouchableOpacity style={styles.sparksPill} onPress={() => router.push('/sparks' as any)}>
+            <Text style={styles.sparksPillText}>🎁 {sparks.freeLeftToday} free · ⚡ {sparks.balance}</Text>
+          </TouchableOpacity>
+        )}
+        {!isFreshChat && (
+          <TouchableOpacity style={[styles.newChatBtn, loading && styles.sendBtnDisabled]} onPress={newChat} disabled={loading}>
+            <Text style={styles.newChatText}>✨ New chat</Text>
+          </TouchableOpacity>
+        )}
+      </View>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }} keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}>
         <FlatList
           ref={listRef}
@@ -97,6 +166,15 @@ export default function AiMentorScreen() {
           keyExtractor={(m) => m.id}
           contentContainerStyle={styles.messages}
           showsVerticalScrollIndicator={false}
+          ListFooterComponent={isFreshChat ? (
+            <View style={styles.quickWrap}>
+              {QUICK_QUESTIONS.map((q) => (
+                <TouchableOpacity key={q} style={styles.quickChip} onPress={() => send(q)} disabled={loading}>
+                  <Text style={styles.quickText}>→ {q}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          ) : null}
           onScrollToIndexFailed={(info) => {
             // Item not measured yet — wait a tick, then retry (best-effort).
             setTimeout(() => {
@@ -117,7 +195,7 @@ export default function AiMentorScreen() {
                     source={item.source}
                     sources={item.sources}
                     audio={item.audio}
-                    autoPlay
+                    autoPlay={!item.sparksExhausted /* like the website: no voice for the "out of sparks" notice */}
                     onOpenPdf={openPdf}
                   />
                 </View>
@@ -140,9 +218,9 @@ export default function AiMentorScreen() {
             value={input}
             onChangeText={setInput}
             multiline
-            onSubmitEditing={send}
+            onSubmitEditing={() => send()}
           />
-          <TouchableOpacity style={[styles.sendBtn, loading && styles.sendBtnDisabled]} onPress={send} disabled={loading}>
+          <TouchableOpacity style={[styles.sendBtn, loading && styles.sendBtnDisabled]} onPress={() => send()} disabled={loading}>
             <Text style={styles.sendText}>Send</Text>
           </TouchableOpacity>
         </View>
@@ -162,7 +240,24 @@ export default function AiMentorScreen() {
 // previous light palette made some text invisible against the Codo card.
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
-  title: { color: Colors.white, fontSize: Typography.xl, fontWeight: FontWeight.extrabold, padding: Spacing.xl, paddingBottom: Spacing.md },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.sm, padding: Spacing.xl, paddingBottom: Spacing.md },
+  title: { flexShrink: 1, color: Colors.white, fontSize: Typography.xl, fontWeight: FontWeight.extrabold },
+  sparksPill: {
+    backgroundColor: 'rgba(251,191,36,0.12)', borderWidth: 1, borderColor: 'rgba(251,191,36,0.4)',
+    borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: 6,
+  },
+  sparksPillText: { color: '#fcd34d', fontSize: Typography.xs, fontWeight: FontWeight.bold },
+  newChatBtn: {
+    backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: Colors.border,
+    borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: 6,
+  },
+  newChatText: { color: Colors.text, fontSize: Typography.xs, fontWeight: FontWeight.bold },
+  quickWrap: { gap: Spacing.sm, marginTop: Spacing.lg },
+  quickChip: {
+    backgroundColor: 'rgba(108,71,255,0.12)', borderWidth: 1, borderColor: 'rgba(108,71,255,0.35)',
+    borderRadius: Radius.md, paddingHorizontal: Spacing.lg, paddingVertical: Spacing.md,
+  },
+  quickText: { color: Colors.text, fontSize: Typography.sm, fontWeight: FontWeight.medium },
   messages: { padding: Spacing.xl, gap: Spacing.md, paddingBottom: Spacing.xxxl },
   aiCardWrap: { maxWidth: '92%', alignSelf: 'flex-start' },
   bubble: { maxWidth: '85%', borderRadius: Radius.md, padding: Spacing.md, borderWidth: 1 },

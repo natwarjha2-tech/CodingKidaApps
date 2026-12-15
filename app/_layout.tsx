@@ -357,9 +357,11 @@ export default function RootLayout() {
             <Stack.Screen name="offline-player" options={{ animation: 'slide_from_bottom' }} />
             <Stack.Screen name="change-password" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="delete-account" options={{ animation: 'slide_from_right' }} />
+            <Stack.Screen name="sparks" options={{ animation: 'slide_from_right' }} />
+            <Stack.Screen name="homework" options={{ animation: 'slide_from_right' }} />
+            <Stack.Screen name="hidden-users" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="edit-profile" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="parent-consent" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
-            <Stack.Screen name="payment-done" options={{ animation: 'none' }} />
             <Stack.Screen name="weekly-challenge" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="leaderboard" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="watchlist" options={{ animation: 'slide_from_right' }} />

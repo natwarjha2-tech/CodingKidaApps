@@ -38,7 +38,7 @@ const faqItems: FAQItem[] = [
 // 3 quick-help cards (mirror desktop) — each opens WhatsApp with a topic prefill.
 const QUICK_HELP = [
   { emoji: '📘', title: 'Course Help', sub: 'Enrollment & learning', tint: 'rgba(139,92,246,0.12)', border: 'rgba(139,92,246,0.25)', topic: 'I need help with a course (enrollment / learning).' },
-  { emoji: '💳', title: 'Payment Help', sub: 'Orders & payments', tint: 'rgba(236,72,153,0.12)', border: 'rgba(236,72,153,0.25)', topic: 'I need help with a payment / order.' },
+  { emoji: '👤', title: 'Account Help', sub: 'Login & course access', tint: 'rgba(236,72,153,0.12)', border: 'rgba(236,72,153,0.25)', topic: 'I need help with my account / course access.' },
   { emoji: '🔧', title: 'Technical Help', sub: 'App & technical issues', tint: 'rgba(245,158,11,0.12)', border: 'rgba(245,158,11,0.25)', topic: 'I have a technical / app issue.' },
 ];
 
@@ -85,7 +85,7 @@ export default function HelpSupportScreen() {
             </View>
           </View>
           <Text style={styles.chatDesc}>
-            Need help with courses, payments, or technical issues? Our support team is ready to assist you on WhatsApp.
+            Need help with courses, your account, or technical issues? Our support team is ready to assist you on WhatsApp.
           </Text>
           <TouchableOpacity style={styles.chatBtn} onPress={() => openWhatsApp()} activeOpacity={0.85}>
             <Text style={styles.chatBtnText}>💬 Chat with Us</Text>

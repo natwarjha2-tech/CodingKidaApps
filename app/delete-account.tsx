@@ -102,8 +102,8 @@ export default function DeleteAccountScreen() {
             <Text style={styles.point}>• You are signed out of all your devices straight away.</Text>
             <Text style={styles.point}>• Your account is permanently deleted after 30 days. Sign in again before then to restore it.</Text>
             <Text style={styles.point}>• We delete your profile, email, phone, parent details, photo, notifications, chat messages and saved code.</Text>
-            <Text style={styles.point}>• Your progress, coins, badges, certificates and purchased courses can't be recovered. Purchases are not refunded.</Text>
-            <Text style={styles.point}>• Payment records are kept only where the law requires, without your name or email.</Text>
+            <Text style={styles.point}>• Your progress, coins, badges, certificates and the courses on your account can't be recovered.</Text>
+            <Text style={styles.point}>• Records the law asks us to keep are kept without your name or email.</Text>
 
             {step === 'intro' ? (
               <>

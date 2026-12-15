@@ -6,7 +6,12 @@ import { sparksApi, type SparksStatus } from '@/api';
 import { serverMessage } from '@/utils/apiErrors';
 import { Colors } from '@/theme';
 
-const TX_ICON: Record<string, string> = { PURCHASE: '🛒', BONUS: '🎁', REFUND: '↩️' };
+const TX_ICON: Record<string, string> = { PURCHASE: '➕', BONUS: '🎁', REFUND: '↩️' };
+
+// Sparks bought on the website are saved as "Bought N sparks (price)". The app sells nothing
+// (Google Play Payments policy), so it shows only how many sparks were added.
+const txText = (t: { type: string; sparks: number; reason: string }) =>
+  t.type === 'PURCHASE' ? `${t.sparks} sparks added` : t.reason;
 
 const formatWhen = (iso: string) =>
   new Date(iso).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
@@ -100,7 +105,7 @@ export default function SparksScreen() {
                 <View key={t.id} style={styles.txRow}>
                   <Text style={styles.txIcon}>{TX_ICON[t.type] ?? '💬'}</Text>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.txReason} numberOfLines={1}>{t.reason}</Text>
+                    <Text style={styles.txReason} numberOfLines={1}>{txText(t)}</Text>
                     <Text style={styles.txDate}>{formatWhen(t.createdAt)}</Text>
                   </View>
                   <Text style={[styles.txAmount, t.sparks > 0 && styles.txPlus]}>

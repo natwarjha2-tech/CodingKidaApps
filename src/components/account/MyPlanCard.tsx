@@ -25,12 +25,12 @@ export function MyPlanCard() {
   return (
     <View style={styles.wrap}>
       <View style={[styles.card, active ? styles.cardActive : styles.cardInactive]}>
-        <Text style={styles.kicker}>CURRENT PLAN</Text>
-        <Text style={styles.title}>{active ? '✅ Active' : 'No active plan'}</Text>
+        {/* No payment dates or "plan" wording: the app sells nothing (Google Play Payments policy). */}
+        <Text style={styles.kicker}>MY ACCESS</Text>
+        <Text style={styles.title}>{active ? '✅ Active' : 'No active courses'}</Text>
         <Text style={styles.meta}>
           {s.coursesEnrolled} course{s.coursesEnrolled === 1 ? '' : 's'}
           {s.memberSince ? ` · member since ${fmt(s.memberSince)}` : ''}
-          {s.lastPaymentDate ? ` · last payment ${fmt(s.lastPaymentDate)}` : ''}
         </Text>
       </View>
 

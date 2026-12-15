@@ -8,7 +8,7 @@ import { useDashboard, useCoins, useWeeklyStreakCount } from '@/hooks';
 import { achievementsApi, weeklyStreakApi, coinsApi, coursesApi } from '@/api';
 import { AttendanceService } from '@/services';
 import { localDayKey } from '@/services/attendance.service';
-import { formatCoinTx } from '@/utils/coinTx.util';
+import { coinReasonText, formatCoinTx } from '@/utils/coinTx.util';
 import { useAuthStore } from '@/store';
 import { scoreGet, currentStreak } from '@/components/coding/playgroundStore';
 import { ParentReportCard } from '@/components/report/ParentReportCard';
@@ -985,7 +985,7 @@ export default function MyReportScreen() {
                       {dayActivity.coins.map((c, i) => (
                         <DayRow
                           key={`c${i}`}
-                          main={c.reason}
+                          main={coinReasonText(c.type, c.reason)}
                           sub={[c.course, c.module].filter(Boolean).join(' · ')}
                           extra={[c.lesson, fmtClock(c.at)].filter(Boolean).join(' · ')}
                           right={`${c.type === 'EARNED' ? '+' : '-'}${c.coins}`}

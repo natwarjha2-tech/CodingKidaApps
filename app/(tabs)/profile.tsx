@@ -213,7 +213,7 @@ export default function ProfileScreen() {
       case 'Hidden users':
         router.push('/hidden-users' as any);
         break;
-      case 'My Purchases':
+      case 'Course History':
         router.push('/my-purchases');
         break;
       case 'CK Mall':
@@ -244,7 +244,7 @@ export default function ProfileScreen() {
     { emoji: '📈', label: 'Student Progress', color: Colors.success },
     { emoji: '📝', label: 'Homework', color: Colors.warning },
     { emoji: '🙈', label: 'Hidden users', color: Colors.muted },
-    { emoji: '🛒', label: 'My Purchases', color: Colors.warning },
+    { emoji: '📚', label: 'Course History', color: Colors.warning },
     { emoji: '🏪', label: 'CK Mall', color: Colors.coin },
     { emoji: '🎁', label: 'Refer & Earn', color: Colors.success },
     { emoji: '🔒', label: 'Change Password', color: Colors.purple },

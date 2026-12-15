@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/api';
+import { coinReasonText } from '@/utils/coinTx.util';
 import { Colors } from '@/theme';
 
 interface CoinTx { id: string; type: 'EARNED' | 'SPENT'; coins: number; reason?: string; createdAt: string }
@@ -231,7 +232,7 @@ export default function CKMallScreen() {
                           <Text style={{ fontSize: 16 }}>{earned ? '🪙' : '🎁'}</Text>
                         </View>
                         <View style={{ flex: 1, minWidth: 0 }}>
-                          <Text style={styles.historyTitle} numberOfLines={1}>{tx.reason || (earned ? 'Coins earned' : 'Coins spent')}</Text>
+                          <Text style={styles.historyTitle} numberOfLines={1}>{coinReasonText(tx.type, tx.reason)}</Text>
                           <Text style={styles.historyMeta}>{when}</Text>
                         </View>
                         <Text style={[styles.historyAmt, { color: earned ? Colors.success : Colors.danger }]}>

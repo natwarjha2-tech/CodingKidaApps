@@ -19,6 +19,7 @@ import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { apiClient } from '@/api';
+import { hasPaymentWording } from '@/utils/paymentWording';
 
 // ═══════════════════════════════════════════════════════
 // CONSTANTS
@@ -37,7 +38,11 @@ const NOTIF_CACHE_KEY = 'ck_notif_cache';
 export const HIDDEN_NOTIF_TYPES: readonly string[] = ['payment_failed', 'coupon_redeemed', 'coins_spent', 'custom'];
 
 const isHiddenType = (type: unknown): boolean => typeof type === 'string' && HIDDEN_NOTIF_TYPES.includes(type);
-const visibleNotifs = (items: NotifItem[]): NotifItem[] => items.filter((n) => !isHiddenType(n.type));
+// Older "coins earned" notices were written with purchase wording (e.g. a referral reward);
+// they are left out too. Only that type is checked, so no other notice can be hidden by mistake.
+const isHiddenNotif = (n: NotifItem): boolean =>
+  isHiddenType(n.type) || (n.type === 'coins_earned' && hasPaymentWording(`${n.title ?? ''} ${n.body ?? ''}`));
+const visibleNotifs = (items: NotifItem[]): NotifItem[] => items.filter((n) => !isHiddenNotif(n));
 
 // ═══════════════════════════════════════════════════════
 // FOREGROUND NOTIFICATION BEHAVIOR

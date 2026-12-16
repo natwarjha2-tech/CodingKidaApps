@@ -1,8 +1,10 @@
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Modal } from 'react-native';
+import { useEffect, useState } from 'react';
+import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Modal, ActivityIndicator } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { coinsApi } from '@/api';
 import { useAuthStore } from '@/store';
 import { formatCoinTx } from '@/utils/coinTx.util';
+import type { CoinTransaction } from '@/types';
 import { Colors, Spacing, Typography, FontWeight, Radius } from '@/theme';
 
 interface CoinsModalProps {
@@ -20,8 +22,29 @@ export function CoinsModal({ visible, onClose }: CoinsModalProps) {
     staleTime: 1000 * 60 * 2,
   });
 
+  // "Load more": older pages are kept here and start again whenever the first page changes.
+  const [older, setOlder] = useState<CoinTransaction[]>([]);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [moreError, setMoreError] = useState(false);
+  useEffect(() => { setOlder([]); setCursor(data?.nextCursor ?? null); setMoreError(false); }, [data]);
+
+  const loadMore = async () => {
+    if (!cursor || loadingMore) return;
+    setLoadingMore(true); setMoreError(false);
+    try {
+      const page = await coinsApi.page(cursor);
+      setOlder((o) => [...o, ...(page.transactions ?? [])]);
+      setCursor(page.nextCursor ?? null);
+    } catch {
+      setMoreError(true);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
   const totalCoins = data?.totalCoins ?? 0;
-  const transactions = data?.transactions ?? [];
+  const transactions = [...(data?.transactions ?? []), ...older];
 
   // Show date + time (not just time) so users know WHEN a coin was credited.
   // e.g. "12 Sep, 12:30 PM"
@@ -66,7 +89,7 @@ export function CoinsModal({ visible, onClose }: CoinsModalProps) {
               transactions.map((tx, i) => {
                 const disp = formatCoinTx(tx);
                 return (
-                  <View key={i} style={styles.txItem}>
+                  <View key={tx.id ?? `${tx.createdAt}-${i}`} style={styles.txItem}>
                     <View style={{ flex: 1 }}>
                       <Text style={styles.txReason} numberOfLines={2}>{disp.title}</Text>
                       {disp.subtitle ? (
@@ -83,6 +106,13 @@ export function CoinsModal({ visible, onClose }: CoinsModalProps) {
                   </View>
                 );
               })
+            )}
+            {!!cursor && (
+              <TouchableOpacity style={styles.moreBtn} onPress={loadMore} disabled={loadingMore}>
+                {loadingMore
+                  ? <ActivityIndicator size="small" color={Colors.coin} />
+                  : <Text style={styles.moreText}>{moreError ? 'Could not load. Tap to try again' : 'Load more'}</Text>}
+              </TouchableOpacity>
             )}
           </ScrollView>
 
@@ -157,7 +187,16 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.sm,
   },
   transactions: {
-    maxHeight: 200,
+    maxHeight: 320,
+  },
+  moreBtn: {
+    alignItems: 'center',
+    paddingVertical: Spacing.md,
+  },
+  moreText: {
+    color: Colors.coin,
+    fontSize: Typography.sm,
+    fontWeight: FontWeight.semibold,
   },
   emptyText: {
     color: Colors.muted,

@@ -3,11 +3,11 @@ import { View, Text, FlatList, TextInput, TouchableOpacity, StyleSheet, Image, S
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
-import { useCourses, useCoins, useRefreshAll } from '@/hooks';
+import { useCourses, useCoins, useRefreshAll, useEnrolledCourseIds } from '@/hooks';
 import { coursesApi } from '@/api';
 import { CoinsModal } from '@/components/common/CoinsModal';
 import { getUnreadCount } from '@/services/notification.service';
-import { formatCourseDuration, courseLessonCount, courseStudents } from '@/utils/course.util';
+import { formatCourseDuration, courseLessonCount, courseStudents, courseAccessBadge } from '@/utils/course.util';
 
 // Light theme palette (UI only — consistent with Dashboard)
 const L = {
@@ -57,6 +57,7 @@ export default function CoursesScreen() {
 
   const { data: allData } = useCourses('All', '');
   const { data: coinsData } = useCoins();
+  const enrolledIds = useEnrolledCourseIds();
   const totalCoins = coinsData?.totalCoins ?? 0;
   const [coinsModalVisible, setCoinsModalVisible] = useState(false);
   const [notifUnread, setNotifUnread] = useState(0);
@@ -243,17 +244,16 @@ export default function CoursesScreen() {
 
                   <View style={styles.cardFooter}>
                     <Text style={styles.rating}>⭐ {item.rating || '4.5'}</Text>
-                    <View style={[
-                      styles.priceBadge,
-                      { backgroundColor: item.isFree ? L.greenSoft : L.purpleSoft }
-                    ]}>
-                      <Text style={[
-                        styles.priceText,
-                        { color: item.isFree ? L.green : L.purple }
-                      ]}>
-                        {item.isFree ? 'Free' : 'Pro'}
-                      </Text>
-                    </View>
+                    {(() => {
+                      const badge = courseAccessBadge(item, enrolledIds);
+                      if (!badge) return null;
+                      const free = badge === 'Free';
+                      return (
+                        <View style={[styles.priceBadge, { backgroundColor: free ? L.greenSoft : L.purpleSoft }]}>
+                          <Text style={[styles.priceText, { color: free ? L.green : L.purple }]}>{badge}</Text>
+                        </View>
+                      );
+                    })()}
                   </View>
                 </View>
               </TouchableOpacity>

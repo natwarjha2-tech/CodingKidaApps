@@ -36,6 +36,11 @@ export const lessonLeaderboardApi = {
 export const coinsApi = {
   get: () =>
     apiClient.get<CoinsData>('/api/coins').then((r) => r.data),
+  /** An older page of the coin history ("Load more"): rows created before `before`. */
+  page: (before: string, limit = 30) =>
+    apiClient
+      .get<CoinsData>(`/api/coins?limit=${limit}&before=${encodeURIComponent(before)}`)
+      .then((r) => r.data),
 };
 
 export const achievementsApi = {

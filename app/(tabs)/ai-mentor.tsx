@@ -11,6 +11,7 @@ import { CodoAnswerCard } from '@/components/lesson/CodoHelp';
 import { codoErrorText } from '@/utils/apiErrors';
 import { sparksExhaustedText } from '@/utils/accessMessages';
 import { PdfViewer } from '@/components/lesson/PdfViewer';
+import { usePlaybackActive } from '@/hooks';
 
 // Codo remembers the chat: the last few messages go with each question (same limit as
 // the website and the server), so a short follow-up like "yes" continues the topic.
@@ -40,7 +41,7 @@ interface Message {
   sources?: AiSource[];
   audio?: string | null;
   thinking?: boolean;
-  // Codo Sparks: this reply is the "out of sparks" message → show the get-more button.
+  // Codo Sparks: this reply is the "out of sparks" message (no voice, not kept in the chat memory).
   sparksExhausted?: boolean;
   // This reply is an error message (not a real answer): kept out of the chat memory.
   failed?: boolean;
@@ -54,6 +55,8 @@ export default function AiMentorScreen() {
   // In-app PDF viewer for source documents (so taps stay inside the app).
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const openPdf = (url: string) => setPdfUrl(url);
+  // Codo's voice stops as soon as the student leaves this tab.
+  usePlaybackActive();
 
   // Codo Sparks: the counter in the header. Refreshed whenever this tab opens
   // (e.g. after buying sparks); a failure just leaves the old number.
@@ -145,21 +148,32 @@ export default function AiMentorScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    // The tab bar already keeps clear of the phone's bottom bar, so only the top edge needs a safe area.
+    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
       <View style={styles.titleRow}>
-        <Text style={styles.title}>🤖 Codo — AI Mentor</Text>
-        {sparks && (
-          <TouchableOpacity style={styles.sparksPill} onPress={() => router.push('/sparks' as any)}>
-            <Text style={styles.sparksPillText}>🎁 {sparks.freeLeftToday} free · ⚡ {sparks.balance}</Text>
-          </TouchableOpacity>
-        )}
-        {!isFreshChat && (
-          <TouchableOpacity style={[styles.newChatBtn, loading && styles.sendBtnDisabled]} onPress={newChat} disabled={loading}>
-            <Text style={styles.newChatText}>✨ New chat</Text>
-          </TouchableOpacity>
-        )}
+        <Text style={styles.title} numberOfLines={1}>🤖 Codo — AI Mentor</Text>
+        <View style={styles.titleActions}>
+          {sparks && (
+            <TouchableOpacity style={styles.sparksPill} onPress={() => router.push('/sparks' as any)}>
+              <Text style={styles.sparksPillText} numberOfLines={1}>🎁 {sparks.freeLeftToday} free · ⚡ {sparks.balance}</Text>
+            </TouchableOpacity>
+          )}
+          {!isFreshChat && (
+            <TouchableOpacity style={[styles.newChatBtn, loading && styles.sendBtnDisabled]} onPress={newChat} disabled={loading}>
+              <Text style={styles.newChatText}>✨ New chat</Text>
+            </TouchableOpacity>
+          )}
+        </View>
       </View>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }} keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}>
+      {/* Android already resizes the screen for the keyboard (app.json softwareKeyboardLayoutMode
+          "resize") and the tab bar hides while typing, so moving the view again there pushed the
+          input box under the tab bar. Only iOS needs the keyboard padding. */}
+      <KeyboardAvoidingView
+        enabled={Platform.OS === 'ios'}
+        behavior="padding"
+        style={{ flex: 1 }}
+        keyboardVerticalOffset={90}
+      >
         <FlatList
           ref={listRef}
           data={messages}
@@ -240,8 +254,13 @@ export default function AiMentorScreen() {
 // previous light palette made some text invisible against the Codo card.
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
-  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.sm, padding: Spacing.xl, paddingBottom: Spacing.md },
+  // Title and buttons wrap onto two lines on a narrow phone instead of squeezing each other.
+  titleRow: {
+    flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between',
+    gap: Spacing.sm, paddingHorizontal: Spacing.xl, paddingTop: Spacing.lg, paddingBottom: Spacing.md,
+  },
   title: { flexShrink: 1, color: Colors.white, fontSize: Typography.xl, fontWeight: FontWeight.extrabold },
+  titleActions: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, marginLeft: 'auto' },
   sparksPill: {
     backgroundColor: 'rgba(251,191,36,0.12)', borderWidth: 1, borderColor: 'rgba(251,191,36,0.4)',
     borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: 6,

@@ -4,13 +4,12 @@ import { studentApi, type DayActivity } from '@/api/student.api';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useDashboard, useCoins, useWeeklyStreakCount } from '@/hooks';
+import { useDashboard, useCoins, useWeeklyStreakCount, useCodingScore } from '@/hooks';
 import { achievementsApi, weeklyStreakApi, coinsApi, coursesApi } from '@/api';
 import { AttendanceService } from '@/services';
 import { localDayKey } from '@/services/attendance.service';
 import { coinReasonText, formatCoinTx } from '@/utils/coinTx.util';
 import { useAuthStore } from '@/store';
-import { scoreGet, currentStreak } from '@/components/coding/playgroundStore';
 import { ParentReportCard } from '@/components/report/ParentReportCard';
 import { currentWeekLabel } from '@/utils/weeklyReport.util';
 import { Colors } from '@/theme';
@@ -455,15 +454,14 @@ export default function MyReportScreen() {
     return { icon, title, text, thisWeekDays, nextGoal, missionText, missionSub, missionProgress };
   }, [calendarDays]);
 
-  // ── Weekly report for parents (WhatsApp). Code Arena numbers live on this phone. ──
-  const userId = useAuthStore((s) => s.user?.id);
+  // ── Weekly report for parents (WhatsApp). Code Arena numbers come from the server. ──
   const authName = useAuthStore((s) => s.user?.name);
-  const [arena, setArena] = useState<{ points: number; solved: number; streak: number } | null>(null);
-  useEffect(() => {
-    scoreGet(userId)
-      .then((d) => setArena({ points: d.totalPoints, solved: d.solvedProblems.length, streak: currentStreak(d.submissionCalendar) }))
-      .catch(() => {});
-  }, [userId]);
+  // Code Arena numbers from the server (same on every device).
+  const { data: codingScore } = useCodingScore();
+  const arena = useMemo(
+    () => (codingScore ? { points: codingScore.codingPoints ?? 0, solved: codingScore.solved?.length ?? 0 } : null),
+    [codingScore],
+  );
 
   const parentReport = useMemo(() => ({
     weekLabel: currentWeekLabel(),

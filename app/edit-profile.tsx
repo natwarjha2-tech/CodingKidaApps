@@ -29,6 +29,9 @@ export default function EditProfileScreen() {
   // send the field only when the student changed it.
   const [reportConsent, setReportConsent] = useState(false);
   const [initialConsent, setInitialConsent] = useState(false);
+  // The parent verified the SAVED parent email (parent check) → the report also goes there.
+  const [savedEmail, setSavedEmail] = useState('');
+  const [emailVerified, setEmailVerified] = useState(false);
   // Parent WhatsApp verification (one-time code)
   const [savedContact, setSavedContact] = useState('');
   const [verif, setVerif] = useState<{ verified: boolean; phoneLast4: string | null; testMode: boolean }>({ verified: false, phoneLast4: null, testMode: false });
@@ -56,11 +59,17 @@ export default function EditProfileScreen() {
       setParentName(s.parentName || '');
       setParentEmail(s.parentEmail || '');
       setParentContact(s.parentContact || '');
-      const ext = s as { parentReportConsent?: boolean; parentVerification?: { verified: boolean; phoneLast4: string | null; testMode: boolean } };
+      const ext = s as {
+        parentReportConsent?: boolean;
+        parentVerification?: { verified: boolean; phoneLast4: string | null; testMode: boolean };
+        parentEmailVerified?: boolean; // older backends don't send it → treated as not verified
+      };
       const c = !!ext.parentReportConsent;
       setReportConsent(c);
       setInitialConsent(c);
       setSavedContact(s.parentContact || '');
+      setSavedEmail(s.parentEmail || '');
+      setEmailVerified(!!ext.parentEmailVerified);
       if (ext.parentVerification) setVerif(ext.parentVerification);
     } catch {} finally {
       setLoading(false);
@@ -115,6 +124,9 @@ export default function EditProfileScreen() {
   const savedNumber = normalizeWhatsAppNumber(savedContact);
   const numberSaved = !!typedNumber && typedNumber === savedNumber; // the server verifies the SAVED number
   const showVerified = verif.verified && numberSaved;
+  // Typed email still equals the saved, verified one (editing it asks for a new check).
+  const showEmailVerified = emailVerified && parentEmail.trim().toLowerCase() === savedEmail.trim().toLowerCase();
+  const canSwitchReport = showVerified || showEmailVerified;
 
   const sendCode = async () => {
     setVerifBusy('send');
@@ -226,29 +238,34 @@ export default function EditProfileScreen() {
               <Text style={styles.label}>Parent Contact Number</Text>
               <TextInput style={inputStyle()} placeholder="+91 9876543210" placeholderTextColor={Colors.muted} value={parentContact} onChangeText={setParentContact} keyboardType="phone-pad" editable={!viewOnly} />
             </View>
-            {/* Weekly report to the parent on WhatsApp — only for a VERIFIED number */}
+            {/* Weekly report to the parent: by email once the parent email OR WhatsApp is verified,
+                and on WhatsApp only for a VERIFIED number. */}
             <View style={styles.consentBox}>
-              <Text style={styles.consentTitle}>💬 Weekly report to my parent on WhatsApp</Text>
-              {showVerified ? (
+              <Text style={styles.consentTitle}>📊 Weekly report to my parent</Text>
+              {canSwitchReport && (
                 <>
-                  <Text style={styles.okText}>✅ Parent’s WhatsApp verified (•••• {verif.phoneLast4})</Text>
+                  {showEmailVerified && <Text style={styles.okText}>✅ Parent’s email verified</Text>}
+                  {showVerified && <Text style={styles.okText}>✅ Parent’s WhatsApp verified (•••• {verif.phoneLast4})</Text>}
                   <View style={styles.consentRow}>
                     <Text style={[styles.hint, { flex: 1, marginTop: 0 }]}>
-                      Send one short message a week with my progress. Your parent can reply STOP any time to stop it.
+                      {`Send my progress once a week to my parent’s ${
+                        showVerified && showEmailVerified ? 'email and WhatsApp' : showVerified ? 'WhatsApp' : 'email'
+                      }. Your parent can stop it any time.`}
                     </Text>
                     <Switch value={reportConsent} onValueChange={setReportConsent} disabled={viewOnly} trackColor={{ true: Colors.primary }} />
                   </View>
                 </>
-              ) : viewOnly ? (
-                <Text style={styles.hint}>Not verified yet. Open Edit Profile to verify your parent’s WhatsApp number.</Text>
+              )}
+              {showVerified ? null : viewOnly ? (
+                <Text style={styles.hint}>WhatsApp not verified yet. Open Edit Profile to verify your parent’s WhatsApp number.</Text>
               ) : !typedNumber ? (
-                <Text style={styles.hint}>Enter your parent’s WhatsApp number above, save, and then verify it to send them your weekly report.</Text>
+                <Text style={styles.hint}>Enter your parent’s WhatsApp number above, save, and then verify it to {canSwitchReport ? 'also get' : 'send them'} your weekly report on WhatsApp.</Text>
               ) : !numberSaved ? (
                 <Text style={styles.hint}>Tap Save at the top first. Then come back here to verify this number.</Text>
               ) : (
                 <>
                   <Text style={styles.hint}>
-                    We will WhatsApp a 6-digit code to your parent. When they read it out and you type it here, the weekly report is switched on.
+                    We will WhatsApp a 6-digit code to your parent. When they read it out and you type it here, the weekly report is also sent on WhatsApp.
                   </Text>
                   {codeSent && (
                     <View style={styles.codeRow}>

@@ -5,8 +5,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQueryClient, useQuery } from '@tanstack/react-query';
 import * as FileSystem from 'expo-file-system/legacy';
 import { useCourseStore, useAuthStore } from '@/store';
-import { useQuiz, useExercise, useCoins, useScreenProtection, useChatBlocks } from '@/hooks';
-import { quizApi, exerciseApi, homeworkApi, progressApi, weeklyStreakApi, mediaApi, lessonApi, feedbackApi, leaderboardApi, coursesApi, lessonChatApi, lessonHelpApi, codoScriptsApi, cloudFrontCookieHeader, type LessonReviewsData, type LessonChatMessage } from '@/api';
+import { useQuiz, useExercise, useCoins, useScreenProtection, useChatBlocks, usePlaybackActive } from '@/hooks';
+import { quizApi, exerciseApi, progressApi, weeklyStreakApi, mediaApi, lessonApi, feedbackApi, leaderboardApi, coursesApi, lessonChatApi, lessonHelpApi, codoScriptsApi, cloudFrontCookieHeader, type LessonReviewsData, type LessonChatMessage } from '@/api';
 import { StorageService, DownloadService, XPService, XP_REWARDS, seedHelpCache, stopCodoVoice } from '@/services';
 import { userScopedKey } from '@/services/storage.service';
 import type { ApiError } from '@/api/client';
@@ -17,7 +17,6 @@ import { LiveIcon } from '@/components/live/LiveIcons';
 import { CoinRewardToast } from '@/components/common/CoinRewardToast';
 import { CodoHelpButton, CodoAnswerCard } from '@/components/lesson/CodoHelp';
 import { CodoPromptModal } from '@/components/lesson/CodoPromptModal';
-import { HomeworkList } from '@/components/lesson/HomeworkList';
 import { LessonLeaderboardModal } from '@/components/lesson/LessonLeaderboardModal';
 import { getWatchlist, setWatchlist } from '@/utils/watchlist.util';
 import { serverMessage } from '@/utils/apiErrors';
@@ -28,7 +27,7 @@ import { Colors, Spacing, Typography, FontWeight, Radius } from '@/theme';
 
 // 'asknow' is the lesson Q&A tab (desktop calls it "AskNow"). Renamed from the
 // earlier 'doubts' key so the tab, deep-link, and empty-state all read "AskNow".
-type Tab = 'notes' | 'quiz' | 'exercise' | 'homework' | 'streak' | 'rate' | 'asknow';
+type Tab = 'notes' | 'quiz' | 'exercise' | 'streak' | 'rate' | 'asknow';
 
 // The signed "play" data cache (45-min TTL) now lives in a shared util module
 // (@/utils/playCache.util) so the global Refresh can clear it. See getPlayCache /
@@ -58,6 +57,9 @@ export default function LessonScreen() {
   const { id, tab, resume } = useLocalSearchParams<{ id: string; tab?: string; resume?: string }>();
   // #1107: no screenshots / screen recording of paid lesson content.
   useScreenProtection('lesson');
+  // False while another page is open on top (e.g. the code editor) or the app is in
+  // the background: the video pauses and Codo's voice stops.
+  const playbackActive = usePlaybackActive();
   const { activeCourse, activeLesson, activeModule, lessonContext } = useCourseStore();
   const setActiveLesson = useCourseStore((s) => s.setActiveLesson);
   const xpUserId = useAuthStore((s) => s.user?.id);
@@ -99,17 +101,6 @@ export default function LessonScreen() {
   const { blockedIds, block: hideUser } = useChatBlocks();
   const [menuTarget, setMenuTarget] = useState<MenuTarget | null>(null);
   const [reportedIds, setReportedIds] = useState<Set<string>>(() => new Set());
-  // Homework the teacher set for this lesson. The 🏠 Homework tab shows only when there is some.
-  const { data: homework = [], isFetching: homeworkFetching } = useQuery({
-    queryKey: ['homework', lessonId],
-    queryFn: () => homeworkApi.getByLesson(String(lessonId)).then((r) => r.homeworks ?? []),
-    enabled: !!lessonId,
-    staleTime: 1000 * 60 * 5,
-  });
-  // Moving to a lesson without homework while its tab is open: go back to the first tab.
-  useEffect(() => {
-    if (activeTab === 'homework' && !homeworkFetching && homework.length === 0) setActiveTab('notes');
-  }, [activeTab, homework.length, homeworkFetching]);
   const [lessonCompleted, setLessonCompleted] = useState(false);
   const navigation = useNavigation();
 
@@ -1283,7 +1274,6 @@ export default function LessonScreen() {
     { key: 'notes', label: '📊 PPT' },
     { key: 'quiz', label: '🧠 Quiz' },
     { key: 'exercise', label: '💻 Exercise' },
-    ...(homework.length > 0 ? [{ key: 'homework' as Tab, label: '🏠 Homework' }] : []),
     ...(streak ? [{ key: 'streak' as Tab, label: '🔥 Streak' }] : []),
     { key: 'asknow', label: '💬 AskNow' },
     { key: 'rate', label: '⭐ Rate' },
@@ -1425,8 +1415,9 @@ export default function LessonScreen() {
           // flight (hlsAuthResolved=false means we're deliberately holding the
           // source to avoid the wasted MP4 load).
           loading={!playData || !hlsAuthResolved}
-          // Pause while the full-screen quiz is open; resumes when it closes.
-          paused={quizExpanded || lessonBoardOpen}
+          // Pause while the full-screen quiz / leaderboard is open, another page is on
+          // top, or the app is in the background; resumes when that ends.
+          paused={quizExpanded || lessonBoardOpen || !playbackActive}
           // One row under the video: likes / views | Quality | save / download / coins.
           leading={(
             <>
@@ -1678,15 +1669,6 @@ export default function LessonScreen() {
                 )}
               </View>
             )}
-          </View>
-        )}
-
-        {/* Homework Tab — practice set by the teacher (same text as the website) */}
-        {activeTab === 'homework' && homework.length > 0 && (
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>📝 Homework</Text>
-            <Text style={styles.emptyText}>Practise these at home. Use the Code Editor to try your answers.</Text>
-            <HomeworkList items={homework} numbered />
           </View>
         )}
 

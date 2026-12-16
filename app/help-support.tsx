@@ -26,13 +26,50 @@ function openPhone() {
 
 interface FAQItem { question: string; answer: string }
 
+// Answers follow the app's real rules (coins, points, XP, downloads...). Keep them in step when a rule changes.
 const faqItems: FAQItem[] = [
-  { question: 'Where can I see my courses?', answer: 'Open your dashboard and tap Enrolled Courses. Your courses and the date your access ends are listed there. If a course is missing, write to us from Help & Support.' },
-  { question: 'How do I earn coins?', answer: 'You earn coins in several ways:\n\n🧠 Lesson quizzes (by rank, first attempt):\n• Rank #1 → 🥇 Quiz Gold + 10 coins\n• Rank #2 → 🥈 Quiz Silver + 7 coins\n• Rank #3–10 → 🥉 Quiz Bronze + 5 coins\n\n💻 Coding exercises (by who solves first):\n• 1st → 🥇 Coding Gold + 10 coins\n• 2nd → 🥈 Coding Silver + 7 coins\n• 3rd–10th → 🥉 Coding Bronze + 5 coins\n\n🔥 Weekly Coding Challenge (once a week):\n• 1st → 🏆 Weekly Champion + 15 coins\n• 2nd–3rd → 🎖️ Weekly Finalist + 10 coins\n• Everyone else who solves it → ✅ Weekly Solver + 5 coins\n\n🎁 Refer & Earn: your friend gets 50 coins when they apply your referral code, and you get 50 coins once their first course is added to their account.\n\n💡 Redeem: use your coins in CK Mall for rewards.' },
-  { question: 'What is XP and how do levels work?', answer: 'XP are learning points. You earn them by learning:\n\n🎬 Watch a lesson video to the end → +10 XP\n✅ Answer a quiz question correctly → +5 XP\n🧠 Finish a lesson quiz → +20 XP\n💻 Solve a coding exercise → +30 XP\n🔥 Solve the weekly challenge → +50 XP\n\nEvery 100 XP = 1 level up: Starter → Explorer → Builder → Coder → Pro Coder → Champion → Master → Legend.\nEach thing counts once, so watching the same video again does not add XP.' },
-  { question: 'Can I download lessons for offline use?', answer: 'Yes — open a lesson and tap Download. Downloads expire after 30 days.' },
-  { question: 'How do I track my progress?', answer: 'Open My Report or Student Progress from your Profile to see detailed progress.' },
-  { question: 'What are achievements?', answer: 'Badges you win: 🥇 Gold, 🥈 Silver or 🥉 Bronze for quizzes and coding exercises, and 🏆 Champion, 🎖️ Finalist or ✅ Solver for the weekly coding challenge.' },
+  // ── Code Editor (most asked) ──
+  { question: '⌨️ How does input work in the Code Editor?', answer: 'Input is not typed while the program runs. Give all the input BEFORE you tap Run:\n\n1. Open "Custom Input" (above the output).\n2. Type every value your program reads, in the same order, one value per line. Example: for a program that reads two numbers, type\n   5\n   7\n3. Tap ▶ Run. The program reads the values from the box.\n\nIf your program asks for input and the box is empty, it gets nothing and may show an error or a wrong answer. "Use Sample" fills the box with the sample input of the problem.\n\nOn Submit your own input is not used: your code is checked with the problem\'s test cases (some are hidden).' },
+  { question: '▶ What is the difference between Run and Submit?', answer: 'Run: runs your code once with the input in the Custom Input box and shows the output. Nothing is saved and no reward is given.\n\nSubmit: checks your code against every test case of the problem. If all pass, the problem is solved and (the first time) you get points, coins and XP.' },
+  { question: '⏱ What are "Execution Time" and "Memory Used"?', answer: 'They show how long your program took and how much memory it used in that run, measured by the server that runs the code. On Submit they show the slowest test case and the highest memory of that submit (they are never added up). They can change a little on every run, even for the same code.' },
+  { question: '❌ Why does my code fail when the output looks right?', answer: 'The output must match exactly: same numbers, words, spaces and new lines. Check for extra spaces, missing new lines, or extra text like "Enter a number:". Also check the hidden test cases: try small, large and edge values.' },
+  { question: '💾 Is my code saved?', answer: 'Yes. Your code is saved on this phone for each problem and language while you type, and it comes back when you open the problem again.' },
+
+  // ── Code Arena, points and coins ──
+  { question: '🚀 What is Code Arena?', answer: 'Code Arena is the practice zone: coding challenges you can solve any time (Challenges tab), your own practice problems (My Own tab), and your score (Scoreboard tab).' },
+  { question: '⭐ How do coding points work?', answer: 'Every coding problem you solve for the first time gives points by difficulty:\n\n🟢 Easy → 2 points\n🟡 Medium → 4 points\n🔴 Hard → 8 points\n\nThis is the same for Code Arena challenges and for coding exercises in lessons. Each problem counts once. Your Total Points are saved on our server, so they are the same on every phone and on the website.' },
+  { question: '🪙 How do I earn coins?', answer: '💻 Coding (Code Arena and lesson coding exercises): first solve of a problem = 2 × its points → Easy 4 · Medium 8 · Hard 16 coins.\n\n🧠 Lesson quizzes (by rank, first attempt):\n• Rank #1 → 🥇 Quiz Gold + 10 coins\n• Rank #2 → 🥈 Quiz Silver + 7 coins\n• Rank #3–10 → 🥉 Quiz Bronze + 5 coins\n\n🔥 Weekly Coding Challenge (once a week):\n• 1st → 🏆 Weekly Champion + 15 coins\n• 2nd–3rd → 🎖️ Weekly Finalist + 10 coins\n• Everyone else who solves it → ✅ Weekly Solver + 5 coins\n\n🎁 Refer & Earn: your friend gets 50 coins when they apply your referral code, and you get 50 coins once their first course is added to their account.\n\n💡 Use your coins in CK Mall.' },
+  { question: '⭐ Do "My Own" problems give points or coins?', answer: 'No. Problems you create yourself are only on your phone, so they are for practice and give no points, coins or rank.' },
+  { question: '📜 Where can I see my coins?', answer: 'Tap the 🪙 coin pill at the top of Home, Courses or Profile. "Recent Rewards" lists every coin you earned or used, with where it came from. Tap "Load more" to see older rewards.' },
+
+  // ── Weekly challenge and achievements ──
+  { question: '🔥 What is the Weekly Coding Challenge?', answer: 'One coding problem for everyone each week (Monday to Sunday, India time). Solve it once to get a medal, coins and 50 XP. The earlier you solve it, the better your medal. A new challenge starts every Monday.' },
+  { question: '🏅 What are achievements?', answer: 'Badges you win: 🥇 Gold, 🥈 Silver or 🥉 Bronze for lesson quizzes, and 🏆 Champion, 🎖️ Finalist or ✅ Solver for the weekly coding challenge (with the week number and the date you solved it). See them all in My Achievements.' },
+  { question: '🏆 How does the leaderboard work?', answer: 'Course leaderboard: students of a course are ranked by their learning score (quiz accuracy, coding exercises passed and lessons watched). Weekly leaderboard: students who solved this week\'s challenge, first solver first. Names show as first name + last initial.' },
+
+  // ── XP and progress ──
+  { question: '⚡ What is XP and how do levels work?', answer: 'XP are learning points. You earn them by learning:\n\n🎬 Watch a lesson video to the end → +10 XP\n✅ Answer a quiz question correctly → +5 XP\n🧠 Finish a lesson quiz → +20 XP\n💻 Solve a coding exercise → +30 XP\n🔥 Solve the weekly challenge → +50 XP\n\nEvery 100 XP = 1 level up: Starter → Explorer → Builder → Coder → Pro Coder → Champion → Master → Legend.\nEach thing counts once, so watching the same video again does not add XP.' },
+  { question: '📈 How do I track my progress?', answer: 'Open My Report or Student Progress from your Profile. You see your learning score, lessons completed, quiz accuracy, exercises passed and your learning time.' },
+
+  // ── Courses and lessons ──
+  { question: '📚 Where can I see my courses?', answer: 'Open your dashboard and tap Enrolled Courses. Your courses and the date your access ends are listed there. If a course is missing, write to us from Help & Support.' },
+  { question: '🔒 Why is a lesson locked?', answer: 'Free lessons are open for everyone. The other lessons open when the course is on your account. If you think a course should be on your account, write to us from Help & Support.' },
+  { question: '📥 Can I download lessons for offline use?', answer: 'Yes. Open a lesson and tap Download. You can download up to 3 videos a day, and a download stays on your phone for 30 days.' },
+  { question: '🎓 How do I get a certificate?', answer: 'Finish all the lessons of a course, then pass its final test. Your certificate is ready right away, and you can view, download or share it.' },
+  { question: '📹 How do live classes work?', answer: 'Open Live Classes to see the classes of your courses. Join when a class starts. You can keep your camera off. Classes may be recorded for the students of that course.' },
+
+  // ── Codo AI ──
+  { question: '🤖 What is Codo?', answer: 'Codo is CodingKida\'s AI helper. Ask it about coding or your lesson in the AI tab. It remembers the last few messages of the chat, so you can ask follow-up questions. Tap "New chat" to start fresh. AI answers can be wrong, so check with your lessons too.' },
+  { question: '⚡ What are Codo Sparks?', answer: 'Every day you get some free questions for Codo. After them, each question uses 1 spark. Free questions come back every night at 12 (India time). See your sparks and history on the Codo Sparks screen.' },
+
+  // ── Chat safety ──
+  { question: '💬 What are the chat rules?', answer: 'Be kind to everyone. Never share your phone number, address, photos or social media, and never ask anyone for theirs. Our team can turn off chat for students who break these rules.' },
+  { question: '🚩 How do I report or hide a message?', answer: 'Tap ⋮ next to the message. "Report" sends it to our team with a reason; we review every report within 24 hours. "Hide" hides that student\'s messages only for you; they are not told. You can show them again from Profile → Hidden users.' },
+
+  // ── Account ──
+  { question: '🔑 I forgot my password. What do I do?', answer: 'On the login screen tap "Forgot password" and follow the steps. A code is sent to your email.' },
+  { question: '👨‍👩‍👧 Why does my parent need to verify?', answer: 'If you are under 18, a parent or guardian confirms your account with a code. Parents can also switch chat off and get weekly progress reports.' },
+  { question: '🗑 How do I delete my account?', answer: 'Profile → Delete Account. Your account is deleted after 30 days; sign in again before then to keep it. You can also download a copy of your data first.' },
 ];
 
 // 3 quick-help cards (mirror desktop) — each opens WhatsApp with a topic prefill.

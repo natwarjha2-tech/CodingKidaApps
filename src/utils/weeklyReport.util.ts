@@ -17,7 +17,7 @@ export interface WeeklyReportInput {
   coins: number;
   achievements: number;
   courses: { title: string; percent: number; done: number; total: number }[];
-  codeArena?: { points: number; solved: number; streak: number } | null;
+  codeArena?: { points: number; solved: number } | null;
   /** One friendly line, e.g. "You're on a roll!" */
   motivation?: string;
 }

@@ -115,6 +115,16 @@ export function plainForSpeech(text: string): string {
     .trim();
 }
 
+// Listen buttons subscribe here so a stop from outside (page left, app sent to
+// the background, another answer started) resets their "■ Stop" label. A stopped
+// player never sends its "finished" event, so the button cannot learn it otherwise.
+const _stopListeners = new Set<() => void>();
+/** Run `fn` whenever Codo voice is stopped. Returns the unsubscribe function. */
+export function onCodoVoiceStop(fn: () => void): () => void {
+  _stopListeners.add(fn);
+  return () => { _stopListeners.delete(fn); };
+}
+
 /** Stop any currently playing Codo audio AND cancel any in-flight chain. */
 export function stopCodoVoice(): void {
   _playToken++;
@@ -125,6 +135,7 @@ export function stopCodoVoice(): void {
     try { p.pause?.(); } catch {}
     try { p.remove?.(); } catch {}
   }
+  _stopListeners.forEach((fn) => { try { fn(); } catch {} });
 }
 
 /** Seed the per-text cache (e.g. when the server pre-computed the audio). */

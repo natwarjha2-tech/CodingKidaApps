@@ -53,6 +53,7 @@ export interface StudentProfile {
 }
 
 export interface CoinTransaction {
+  id?: string;
   type: 'EARNED' | 'SPENT';
   coins: number;
   reason: string;
@@ -68,6 +69,8 @@ export interface CoinsData {
   success: boolean;
   totalCoins: number;
   transactions: CoinTransaction[];
+  /** ISO date to pass as `before` for the next (older) page; null/absent = no more. */
+  nextCursor?: string | null;
 }
 
 export interface Achievement {

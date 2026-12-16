@@ -100,11 +100,3 @@ export interface Exercise {
   timeComplexity?: string | null;
   spaceComplexity?: string | null;
 }
-
-export interface Homework {
-  id: string;
-  title: string;
-  description: string;
-  difficulty: string;
-  order: number;
-}

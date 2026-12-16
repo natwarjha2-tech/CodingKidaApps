@@ -100,8 +100,9 @@ export default function AchievementsScreen() {
                   </Text>
                 ) : null}
                 <Text style={styles.metaLine}>
-                  {achievement.instructor ? `Instructor: ${achievement.instructor} · ` : ''}
-                  {formatDate(achievement.earnedAt || achievement.createdAt)}
+                  {achievement.instructor
+                    ? `Instructor: ${achievement.instructor} · ${formatDate(achievement.earnedAt || achievement.createdAt)}`
+                    : `Earned on ${formatDate(achievement.earnedAt || achievement.createdAt)}`}
                 </Text>
               </View>
             </View>

@@ -6,7 +6,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/store';
 import { useCourseStore } from '@/store';
-import { useDashboard, useCoins, useCourses, usePrefetchDashboard, useRefreshAll, usePrefetchNotifications, useXP } from '@/hooks';
+import { useDashboard, useCoins, useCourses, usePrefetchDashboard, useRefreshAll, usePrefetchNotifications, useXP, useEnrolledCourseIds } from '@/hooks';
+import { courseAccessBadge } from '@/utils/course.util';
 import { achievementsApi, weeklyCodingApi } from '@/api';
 import { CoinsModal } from '@/components/common/CoinsModal';
 import { CodeArenaCard } from '@/components/common/CodeArenaCard';
@@ -47,6 +48,7 @@ function subjectVisual(title: string): { icon: string; bg: string; ink: string; 
 export default function DashboardScreen() {
   const user = useAuthStore((s) => s.user);
   const { data, isLoading, refetch, isRefetching } = useDashboard();
+  const enrolledIds = useEnrolledCourseIds();
   const { data: coinsData } = useCoins();
   const { data: allCoursesData } = useCourses('All', '');
   const [coinsModalVisible, setCoinsModalVisible] = useState(false);
@@ -507,11 +509,16 @@ export default function DashboardScreen() {
                   {course.subtitle || `Learn ${course.title} from basics to advanced concepts`}
                 </Text>
                 <View style={styles.recBottom}>
-                  <View style={[styles.priceBadge, { backgroundColor: course.isFree ? L.greenSoft : L.purpleSoft }]}>
-                    <Text style={[styles.priceText, { color: course.isFree ? L.green : L.purple }]}>
-                      {course.isFree ? 'Free' : 'Pro'}
-                    </Text>
-                  </View>
+                  {(() => {
+                    const badge = courseAccessBadge(course, enrolledIds);
+                    if (!badge) return <View />;
+                    const free = badge === 'Free';
+                    return (
+                      <View style={[styles.priceBadge, { backgroundColor: free ? L.greenSoft : L.purpleSoft }]}>
+                        <Text style={[styles.priceText, { color: free ? L.green : L.purple }]}>{badge}</Text>
+                      </View>
+                    );
+                  })()}
                   <Text style={styles.recChevron}>›</Text>
                 </View>
               </TouchableOpacity>

@@ -207,9 +207,6 @@ export default function ProfileScreen() {
       case 'Student Progress':
         router.push('/student-progress');
         break;
-      case 'Homework':
-        router.push('/homework' as any);
-        break;
       case 'Hidden users':
         router.push('/hidden-users' as any);
         break;
@@ -242,7 +239,6 @@ export default function ProfileScreen() {
   const menuItems: { emoji: string; label: string; color: string; count?: number }[] = [
     { emoji: '📊', label: 'My Report', color: Colors.primary },
     { emoji: '📈', label: 'Student Progress', color: Colors.success },
-    { emoji: '📝', label: 'Homework', color: Colors.warning },
     { emoji: '🙈', label: 'Hidden users', color: Colors.muted },
     { emoji: '📚', label: 'Course History', color: Colors.warning },
     { emoji: '🏪', label: 'CK Mall', color: Colors.coin },

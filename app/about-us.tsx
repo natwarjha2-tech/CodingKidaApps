@@ -1,5 +1,6 @@
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity, Linking } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity, Linking, Image } from 'react-native';
 import { router } from 'expo-router';
+import Constants from 'expo-constants';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 import { useCourses, useSupportContact } from '@/hooks';
@@ -12,8 +13,11 @@ function formatCount(n: number): string {
   return String(n) + '+';
 }
 
+// The version of the installed app ("version" in app.json, fixed into each build). It changes only
+// when a new build is installed (a Play Store update), never by a code push alone.
+const appVersion = Constants.expoConfig?.version ?? null;
+
 export default function AboutUsScreen() {
-  const appVersion = '1.0.0';
   const support = useSupportContact(); // live support email (backend-configurable)
 
   const contactSupport = () => {
@@ -66,12 +70,25 @@ export default function AboutUsScreen() {
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-        {/* App Info Card */}
+        {/* App Info Card: logo, name, what the app offers, and the installed app version */}
         <View style={styles.appCard}>
-          <Text style={styles.appLogo}>{'</>'}</Text>
+          <View style={[styles.glow, styles.glowA]} />
+          <View style={[styles.glow, styles.glowB]} />
+          <View style={styles.logoRing}>
+            <Image source={require('../assets/icon.png')} style={styles.logo} resizeMode="contain" accessibilityLabel="CodingKida logo" />
+          </View>
           <Text style={styles.appName}>CodingKida</Text>
           <Text style={styles.appTagline}>Learn to Code, Build the Future</Text>
-          <Text style={styles.appVersion}>Version {appVersion}</Text>
+          <View style={styles.featureRow}>
+            <Text style={styles.featureChip}>🎬 Video lessons</Text>
+            <Text style={styles.featureChip}>💻 Code Arena</Text>
+            <Text style={styles.featureChip}>🤖 Codo AI</Text>
+          </View>
+          {!!appVersion && (
+            <View style={styles.versionPill}>
+              <Text style={styles.versionText}>App Version {appVersion}</Text>
+            </View>
+          )}
         </View>
 
         {/* Dynamic Stats (courses / students / rating) — mirrors desktop */}
@@ -154,14 +171,32 @@ const styles = StyleSheet.create({
   headerTitle: { color: '#fff', fontSize: 16, fontWeight: '700' },
   content: { padding: 16 },
   appCard: {
-    backgroundColor: Colors.card2, borderRadius: 20, padding: 28,
-    alignItems: 'center', marginBottom: 20,
-    borderWidth: 1, borderColor: 'rgba(108,71,255,0.2)',
+    backgroundColor: 'rgba(108,71,255,0.14)', borderRadius: 24, paddingVertical: 28, paddingHorizontal: 20,
+    alignItems: 'center', marginBottom: 20, overflow: 'hidden',
+    borderWidth: 1, borderColor: 'rgba(167,139,250,0.35)',
   },
-  appLogo: { fontSize: 36, fontWeight: '800', color: Colors.primary, marginBottom: 10 },
-  appName: { fontSize: 24, fontWeight: '800', color: '#fff', marginBottom: 6 },
-  appTagline: { fontSize: 13, color: Colors.muted, marginBottom: 12 },
-  appVersion: { fontSize: 12, color: Colors.purple, fontWeight: '600', backgroundColor: Colors.primaryLight, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 20, overflow: 'hidden' },
+  // Soft decorative circles behind the logo (no image or gradient library needed).
+  glow: { position: 'absolute', borderRadius: 999 },
+  glowA: { width: 220, height: 220, top: -110, right: -60, backgroundColor: 'rgba(167,139,250,0.18)' },
+  glowB: { width: 160, height: 160, bottom: -80, left: -50, backgroundColor: 'rgba(236,72,153,0.12)' },
+  logoRing: {
+    width: 96, height: 96, borderRadius: 48, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center',
+    borderWidth: 3, borderColor: 'rgba(167,139,250,0.7)', marginBottom: 14,
+    shadowColor: '#7c3aed', shadowOpacity: 0.45, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 8,
+  },
+  logo: { width: 80, height: 80, borderRadius: 40 },
+  appName: { fontSize: 26, fontWeight: '900', color: '#fff', letterSpacing: 0.3, marginBottom: 4 },
+  appTagline: { fontSize: 13, color: '#c4b5fd', fontWeight: '600', marginBottom: 14, textAlign: 'center' },
+  featureRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6, marginBottom: 14 },
+  featureChip: {
+    color: '#fff', fontSize: 11.5, fontWeight: '700', backgroundColor: 'rgba(255,255,255,0.10)',
+    borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5, overflow: 'hidden',
+  },
+  versionPill: {
+    backgroundColor: 'rgba(15,15,26,0.55)', borderWidth: 1, borderColor: 'rgba(167,139,250,0.4)',
+    borderRadius: 20, paddingHorizontal: 12, paddingVertical: 5,
+  },
+  versionText: { fontSize: 12, color: '#ddd6fe', fontWeight: '700' },
 
   // Dynamic stats row (2×2 grid — wraps cleanly on all screen sizes)
   statsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 20 },

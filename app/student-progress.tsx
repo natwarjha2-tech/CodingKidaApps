@@ -24,6 +24,14 @@ function perfLabel(score: number): string {
   return 'Just Beginning';
 }
 
+function scoreHint(score: number): string {
+  if (score >= 90) return "Amazing work! You're at the top of your game.";
+  if (score >= 75) return 'Great job! Keep this pace going.';
+  if (score >= 50) return "Good progress! A few more quizzes and exercises will lift your score.";
+  if (score > 0) return 'Nice start! Complete quizzes and exercises to grow your score.';
+  return 'Take a quiz or solve an exercise to start your score.';
+}
+
 export default function StudentProgressScreen() {
   const [expandedCourse, setExpandedCourse] = useState<string | null>(null);
   const [showRatingDetail, setShowRatingDetail] = useState(false);
@@ -100,7 +108,7 @@ export default function StudentProgressScreen() {
                 <View style={styles.learningScoreTrack}>
                   <View style={[styles.learningScoreFill, { width: `${Math.max(0, Math.min(100, data.overallScore ?? 0))}%` as any }]} />
                 </View>
-                <Text style={styles.learningScoreHint}>Keep going! You're doing great.</Text>
+                <Text style={styles.learningScoreHint}>{scoreHint(data.overallScore || 0)}</Text>
               </View>
               <View style={styles.perfPill}>
                 <Text style={styles.perfPillText}>{perfLabel(data.overallScore || 0)}</Text>
@@ -212,11 +220,6 @@ export default function StudentProgressScreen() {
                               {lesson.exercise.total > 0 && (
                                 <Text style={[styles.badge, { backgroundColor: lesson.exercise.passed > 0 ? 'rgba(34,197,94,0.15)' : 'rgba(239,68,68,0.15)', color: lesson.exercise.passed > 0 ? '#4ade80' : '#f87171' }]}>
                                   Ex: {lesson.exercise.passed}/{lesson.exercise.total}
-                                </Text>
-                              )}
-                              {lesson.homeworkCount > 0 && (
-                                <Text style={[styles.badge, { backgroundColor: 'rgba(236,72,153,0.15)', color: '#ec4899' }]}>
-                                  HW: {lesson.homeworkCount}
                                 </Text>
                               )}
                               {(lesson.achievements || []).map((a: any, i: number) => (

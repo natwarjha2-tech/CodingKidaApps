@@ -5,9 +5,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 import { useDashboard } from '@/hooks';
 import { leaderboardApi, weeklyCodingApi } from '@/api';
+import { RankBoard } from '@/components/leaderboard/RankBoard';
 import { Colors } from '@/theme';
 
-const rankMedals: Record<number, string> = { 1: '🥇', 2: '🥈', 3: '🥉' };
 /** Pill id for the Weekly Coding Challenge board (not a course). */
 const WEEKLY = '__weekly__';
 
@@ -103,40 +103,24 @@ export default function LeaderboardScreen() {
             <View style={styles.emptyState}>
               <Text style={styles.emptyEmoji}>💻</Text>
               <Text style={styles.emptyTitle}>Nobody has solved it yet</Text>
-              <Text style={styles.emptyText}>Solve this week's coding challenge to be first and win 10 coins!</Text>
+              <Text style={styles.emptyText}>Solve this week's coding challenge first to become the Weekly Champion and win 15 coins!</Text>
               <TouchableOpacity style={styles.weeklyBtn} onPress={() => router.push('/weekly-challenge' as never)}>
                 <Text style={styles.weeklyBtnText}>Open Weekly Challenge</Text>
               </TouchableOpacity>
             </View>
           ) : (
             <>
-              {weekly.data.currentUserRank && (
-                <View style={styles.currentUserCard}>
-                  <Text style={styles.currentUserLabel}>Your Rank this week</Text>
-                  <View style={styles.currentUserRow}>
-                    <Text style={styles.currentUserRank}>#{weekly.data.currentUserRank.rank}</Text>
-                    <Text style={styles.currentUserScore}>of {weekly.data.totalSolvers}</Text>
-                  </View>
-                </View>
-              )}
               <Text style={styles.weeklyHint}>First to solve ranks first · weeks = challenges solved in total</Text>
-              {weekly.data.leaderboard.map((entry) => (
-                <View
-                  key={entry.rank}
-                  style={[styles.leaderboardRow, entry.rank <= 3 && styles.leaderboardRowTop3, entry.isCurrentUser && styles.leaderboardRowYou]}
-                >
-                  <View style={styles.rankWrap}>
-                    {entry.rank <= 3 ? <Text style={styles.rankMedal}>{rankMedals[entry.rank]}</Text> : <Text style={styles.rankNumber}>{entry.rank}</Text>}
-                  </View>
-                  <View style={styles.entryInfo}>
-                    <View style={styles.nameRow}>
-                      <Text style={styles.entryName} numberOfLines={1}>{entry.name || 'Student'}</Text>
-                      {entry.isCurrentUser && <View style={styles.youBadge}><Text style={styles.youBadgeText}>You</Text></View>}
-                    </View>
-                  </View>
-                  <Text style={styles.entryScore}>{entry.weeksSolved} wk{entry.weeksSolved === 1 ? '' : 's'}</Text>
-                </View>
-              ))}
+              <RankBoard
+                entries={weekly.data.leaderboard.map((entry) => ({
+                  key: `w-${entry.rank}`,
+                  rank: entry.rank,
+                  name: entry.name || 'Student',
+                  value: `${entry.weeksSolved} wk${entry.weeksSolved === 1 ? '' : 's'}`,
+                  isCurrentUser: entry.isCurrentUser,
+                }))}
+                me={weekly.data.currentUserRank ? { rank: weekly.data.currentUserRank.rank, total: weekly.data.totalSolvers } : null}
+              />
               <TouchableOpacity style={[styles.weeklyBtn, { alignSelf: 'center', marginTop: 12 }]} onPress={() => router.push('/weekly-challenge' as never)}>
                 <Text style={styles.weeklyBtnText}>Open this week's challenge</Text>
               </TouchableOpacity>
@@ -164,64 +148,23 @@ export default function LeaderboardScreen() {
             <Text style={styles.weeklyHint}>
               All students in this course, ranked by learning score (quizzes + coding exercises, same as Student Progress).
             </Text>
-            {/* Current User Rank Highlight */}
-            {currentUserRank && (
-              <View style={styles.currentUserCard}>
-                <Text style={styles.currentUserLabel}>Your Rank</Text>
-                <View style={styles.currentUserRow}>
-                  <Text style={styles.currentUserRank}>#{currentUserRank.rank}</Text>
-                  <Text style={styles.currentUserScore}>
-                    {currentUserRank.scorePercent ?? currentUserRank.score ?? 0}%
-                  </Text>
-                </View>
-              </View>
-            )}
-
-            {/* Leaderboard List */}
-            {leaderboard.map((entry, index) => {
-              const rank = entry.rank ?? index + 1;
-              const isTop3 = rank <= 3;
-              const isCurrentUser = entry.isCurrentUser;
-
-              return (
-                <View
-                  key={entry.userId || index}
-                  style={[
-                    styles.leaderboardRow,
-                    isTop3 && styles.leaderboardRowTop3,
-                    isCurrentUser && styles.leaderboardRowYou,
-                  ]}
-                >
-                  <View style={styles.rankWrap}>
-                    {isTop3 ? (
-                      <Text style={styles.rankMedal}>{rankMedals[rank]}</Text>
-                    ) : (
-                      <Text style={styles.rankNumber}>{rank}</Text>
-                    )}
-                  </View>
-                  <View style={styles.entryInfo}>
-                    <View style={styles.nameRow}>
-                      <Text style={styles.entryName} numberOfLines={1}>
-                        {entry.name || 'Student'}
-                      </Text>
-                      {isCurrentUser && (
-                        <View style={styles.youBadge}>
-                          <Text style={styles.youBadgeText}>You</Text>
-                        </View>
-                      )}
-                    </View>
-                    {entry.quizAccuracy !== undefined && (
-                      <Text style={styles.entryMeta} numberOfLines={1}>
-                        📘 Quiz {entry.quizAccuracy}% · 💻 Exercises {entry.exerciseRate ?? 0}% · 🎬 {entry.progressPercent ?? 0}% watched
-                      </Text>
-                    )}
-                  </View>
-                  <Text style={styles.entryScore}>
-                    {entry.scorePercent ?? entry.score ?? 0}%
-                  </Text>
-                </View>
-              );
-            })}
+            <RankBoard
+              entries={leaderboard.map((entry, index) => ({
+                key: String(entry.userId || `c-${index}`),
+                rank: entry.rank ?? index + 1,
+                name: entry.name || 'Student',
+                value: `${entry.scorePercent ?? entry.score ?? 0}%`,
+                detail: entry.quizAccuracy !== undefined
+                  ? `📘 ${entry.quizAccuracy}% · 💻 ${entry.exerciseRate ?? 0}% · 🎬 ${entry.progressPercent ?? 0}%`
+                  : undefined,
+                isCurrentUser: !!entry.isCurrentUser,
+              }))}
+              me={currentUserRank ? {
+                rank: currentUserRank.rank,
+                total: currentUserRank.totalStudents ?? data?.totalStudents ?? leaderboard.length,
+                value: `score ${currentUserRank.scorePercent ?? currentUserRank.score ?? 0}%`,
+              } : null}
+            />
           </>
         )}
 

@@ -1,7 +1,7 @@
 export { useAuth } from './useAuth';
-export { useDashboard } from './useDashboard';
+export { useDashboard, useEnrolledCourseIds } from './useDashboard';
 export { useCourses, useCourseDetail } from './useCourses';
-export { useQuiz, useExercise, useHomework } from './useLesson';
+export { useQuiz, useExercise } from './useLesson';
 export { useCoins } from './useCoins';
 export { useWeeklyStreakCount, useWeeklyStreakSummary } from './useWeeklyStreak';
 export { usePrefetchDashboard } from './usePrefetchDashboard';
@@ -12,3 +12,5 @@ export { useSupportContact } from './useSupportContact';
 export { useRefreshAll } from './useRefreshAll';
 export { useScreenProtection } from './useScreenProtection';
 export { useChatBlocks } from './useChatBlocks';
+export { useCodingScore } from './useCodingScore';
+export { usePlaybackActive } from './usePlaybackActive';

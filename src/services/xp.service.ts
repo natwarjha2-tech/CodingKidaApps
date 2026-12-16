@@ -22,7 +22,6 @@ export const XP_REWARDS = {
   quizCorrect: 5,
   quizComplete: 20,
   exerciseComplete: 30,
-  homeworkComplete: 40,
   courseComplete: 100,
   dailyLearning: 10,
 } as const;

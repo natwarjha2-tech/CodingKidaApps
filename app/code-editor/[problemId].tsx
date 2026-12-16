@@ -7,7 +7,7 @@
  *  - AI ▾ : Hints · Algorithm · Optimal Solution · Next Step · Analyze
  *    (heuristics over the preloaded best solution — no AI call per tap)
  *  - Run → /api/code/run (+ complexity), Submit → every test case via /api/code/run
- *  - Score + 7-day streak + problem leaderboard rank on first accepted solve
+ *  - Points + coins (server, by difficulty) and the problem's solve rank on the first accepted solve
  *  - Local submission history, C/Java compile-check underline
  *
  * Code runs on the SERVER — the phone only edits text. /api/code/run is rate
@@ -21,7 +21,7 @@ import {
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/store';
 import {
   codeApi, playgroundApi, type PlaygroundProblem, type BestSolution, type CodeRunResult,
@@ -34,15 +34,16 @@ import {
   getLangSolution, extractHints, detectAlgorithm, nextStepLine, analyzeMistake, formatCode, camelFileName,
 } from '@/components/coding/playgroundAi';
 import {
-  loadPgCode, savePgCode, loadMyProblems, loadHistory, addHistory, scoreAward, type PgSubmission,
+  loadPgCode, savePgCode, loadMyProblems, loadHistory, addHistory, type PgSubmission,
 } from '@/components/coding/playgroundStore';
+import { RunStats, formatMemoryKb, formatSeconds, submitStats } from '@/components/coding/RunStats';
 import { Colors } from '@/theme';
 
 type Pane = 'problem' | 'code' | 'output' | 'history';
 type OutTab = 'output' | 'results';
 type ExtraProblem = PlaygroundProblem & { bestSolution?: BestSolution; courseId?: string; lessonId?: string };
 
-interface TcResult { n: number; passed: boolean; hidden: boolean; input: string; expected: string; actual: string; status: string; time?: string | null }
+interface TcResult { n: number; passed: boolean; hidden: boolean; input: string; expected: string; actual: string; status: string; time?: string | null; memory?: number | null }
 type RunView =
   | { kind: 'idle' } | { kind: 'busy'; text: string } | { kind: 'error'; text: string }
   | { kind: 'run'; data: CodeRunResult; tc?: string; sc?: string };
@@ -89,6 +90,7 @@ async function pool<T, R>(items: T[], limit: number, fn: (item: T, i: number) =>
 export default function CodeEditorProblemScreen() {
   const { problemId } = useLocalSearchParams<{ problemId: string }>();
   const userId = useAuthStore((s) => s.user?.id);
+  const queryClient = useQueryClient();
 
   // ── Problem ────────────────────────────────────────────────────────────────
   const { data: listData, isLoading: listLoading } = useQuery({
@@ -312,7 +314,8 @@ export default function CodeEditorProblemScreen() {
         const ok = !!r && !!r.success && r.status === 'accepted' && actual.trim() === (t.expectedOutput ?? '').trim();
         return {
           n: i + 1, passed: ok, hidden: !!t.isHidden, input: t.input, expected: t.expectedOutput ?? '',
-          actual: r ? (actual || r.compile_output || r.stderr || '') : 'Could not run', status: r?.status || 'error', time: r?.time ?? null,
+          actual: r ? (actual || r.compile_output || r.stderr || '') : 'Could not run', status: r?.status || 'error',
+          time: r?.time ?? null, memory: r?.memory ?? null,
         };
       });
       const passed = results.filter((r) => r.passed).length;
@@ -323,26 +326,21 @@ export default function CodeEditorProblemScreen() {
         at: new Date().toISOString(), language: lang, status: passed === total ? 'accepted' : 'failed', passed, total,
       }));
 
-      if (passed === total) {
-        const award = await scoreAward(userId, problem.id, problem.title, (problem.difficulty || 'easy').toLowerCase(), lang);
-        if (award.awarded) showToast(`🎉 +${award.points} points | +${award.coins} coins earned!`);
-        if (award.streakBonus) setTimeout(() => showToast('🔥 7-Day Streak Complete! +10 bonus coins awarded!'), award.awarded ? 4200 : 0);
-
+      // "My Own" problems are only on this phone: no points, no coins, no leaderboard.
+      if (passed === total && !problem.id.startsWith('my-')) {
         // Course exercise: also record on the server so Student Progress counts it.
         if (problem.category === 'Course Exercise' && problem.courseId) {
           codeApi.submit({ exerciseId: problem.id, source_code: code, language_id: langObj.judge0Id, courseId: problem.courseId }).catch(() => {});
         }
-        // Per-problem leaderboard (custom problems aren't on the server).
-        if (!problem.id.startsWith('my-')) {
-          playgroundApi.leaderboardPost({
-            problemId: problem.id, problemTitle: problem.title, qualityTag: 'green',
-            lessonId: problem.lessonId, courseId: problem.courseId,
-          }).then((d) => {
-            if (d?.success && !d.alreadyRanked && d.rank) {
-              setSubmitView((v) => (v.kind === 'result' && v.results === results ? { ...v, rank: d.rank, coinsAwarded: d.coinsAwarded } : v));
-            }
-          }).catch(() => {});
-        }
+        // The server gives the points + coins by difficulty (first solve only) and the solve rank.
+        playgroundApi.scoreEarn(problem.id).then((d) => {
+          if (!d?.success || !d.pointsAwarded) return;
+          showToast(`🎉 +${d.pointsAwarded} points | +${d.coinsAwarded ?? 0} coins earned!`);
+          setSubmitView((v) => (v.kind === 'result' && v.results === results ? { ...v, rank: d.rank ?? undefined, coinsAwarded: d.coinsAwarded } : v));
+          queryClient.invalidateQueries({ queryKey: ['coding-badges'] });
+          queryClient.invalidateQueries({ queryKey: ['coins'] });
+          queryClient.invalidateQueries({ queryKey: ['notifications'] });
+        }).catch(() => {});
       }
     } catch (e) {
       const msg = (e as Error)?.message || '';
@@ -350,7 +348,7 @@ export default function CodeEditorProblemScreen() {
     } finally {
       setSubmitting(false);
     }
-  }, [problem, userId, lang, langObj.judge0Id, flushSave, showToast]);
+  }, [problem, userId, lang, langObj.judge0Id, flushSave, showToast, queryClient]);
 
   // ── AI actions ─────────────────────────────────────────────────────────────
   const notLoaded = (title: string) => setAiPanel({
@@ -490,12 +488,16 @@ export default function CodeEditorProblemScreen() {
     if (runView.kind === 'error') return <Text style={styles.errText}>⚠ {runView.text}</Text>;
     const d = runView.data;
     const stats = (
-      <View style={styles.stats}>
-        {!!d.time && <Text style={styles.statText}>⏱ {Number(d.time).toFixed(3)}s</Text>}
-        {!!d.memory && <Text style={styles.statText}>💾 {d.memory >= 1024 ? (d.memory / 1024).toFixed(2) + ' MB' : d.memory + ' KB'}</Text>}
-        {!!runView.tc && <Text style={[styles.statText, { color: '#22c55e' }]}>TC {runView.tc}</Text>}
-        {!!runView.sc && <Text style={[styles.statText, { color: '#60a5fa' }]}>SC {runView.sc}</Text>}
-      </View>
+      <RunStats
+        time={formatSeconds(d.time)}
+        memory={formatMemoryKb(d.memory)}
+        extra={(runView.tc || runView.sc) ? (
+          <>
+            {!!runView.tc && <Text style={[styles.statText, { color: '#22c55e' }]}>TC {runView.tc}</Text>}
+            {!!runView.sc && <Text style={[styles.statText, { color: '#60a5fa' }]}>SC {runView.sc}</Text>}
+          </>
+        ) : undefined}
+      />
     );
     if (d.status === 'compilation_error') return (<><Banner text="Compilation Error" color={Colors.danger} /><Pre text={d.compile_output || d.stderr || ''} error />{stats}</>);
     if (d.status === 'runtime_error') return (<><Banner text="Runtime Error" color={Colors.danger} /><Pre text={d.stderr || d.stdout || ''} error />{stats}</>);
@@ -545,6 +547,7 @@ export default function CodeEditorProblemScreen() {
             )}
           </View>
         ))}
+        <RunStats {...submitStats(results)} />
         {!!submitView.rank && (
           <View style={styles.rankBox}>
             <Text style={styles.rankLabel}>🏆 Rank #{submitView.rank}</Text>

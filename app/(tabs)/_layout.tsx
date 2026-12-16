@@ -58,6 +58,8 @@ export default function TabsLayout() {
         options={{
           tabBarIcon: ({ focused }) => <TabIcon emoji="🤖" label="AI" focused={focused} />,
           tabBarLabel: () => null,
+          // While typing to Codo the tab bar steps aside, so the message box sits right above the keyboard.
+          tabBarHideOnKeyboard: true,
         }}
       />
       <Tabs.Screen

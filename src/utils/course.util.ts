@@ -4,6 +4,15 @@
 import type { Course, CourseDetail } from '@/types';
 
 /**
+ * The small badge on a course card: "Free" for a free course, "Enrolled" for one on the student's
+ * account, otherwise none. The app sells nothing, so there is no "Pro" / paid label anywhere.
+ */
+export function courseAccessBadge(course: { id: string; isFree?: boolean }, enrolledIds: ReadonlySet<string>): 'Free' | 'Enrolled' | null {
+  if (enrolledIds.has(course.id)) return 'Enrolled';
+  return course.isFree ? 'Free' : null;
+}
+
+/**
  * Format a duration in SECONDS to a readable label (mirrors desktop
  * formatCourseDuration). Returns '' for zero/invalid so callers can hide the
  * chip gracefully (never fabricated).

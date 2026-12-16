@@ -74,7 +74,7 @@ export const studentApi = {
       .post<{ success: boolean; verified: boolean }>('/api/student/consent/email/confirm', { code })
       .then((r) => r.data),
 
-  /** Courses, modules and lessons with the student's progress (also tells which lessons have homework). */
+  /** Courses, modules and lessons with the student's progress. */
   getProgress: () =>
     apiClient.get<any>('/api/student/progress').then((r) => r.data),
 

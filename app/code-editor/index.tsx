@@ -15,10 +15,9 @@ import { useQuery } from '@tanstack/react-query';
 import { playgroundApi, type PlaygroundProblem, type LeaderboardEntry } from '@/api';
 import { useAuthStore } from '@/store';
 import { CODING_LANGUAGES, getDefaultStarter, type CodingLangId } from '@/components/coding/codingLanguages';
-import {
-  loadMyProblems, saveMyProblems, scoreGet, currentStreak, dayKey, type ScoreData,
-} from '@/components/coding/playgroundStore';
-import { codingBadgesApi, type CodingCoinRow, type CodingSubmissionRow } from '@/api/xp.api';
+import { loadMyProblems, saveMyProblems } from '@/components/coding/playgroundStore';
+import type { CodingScore } from '@/api/xp.api';
+import { useCodingScore } from '@/hooks';
 import { Colors } from '@/theme';
 
 type Tab = 'all' | 'my' | 'score';
@@ -33,7 +32,6 @@ export default function CodeEditorHome() {
   const [level, setLevel] = useState('All Levels');
   const [catOpen, setCatOpen] = useState(false);
   const [myProblems, setMyProblems] = useState<PlaygroundProblem[]>([]);
-  const [score, setScore] = useState<ScoreData | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [lb, setLb] = useState<{ title: string; loading: boolean; error?: boolean; list: LeaderboardEntry[]; total: number } | null>(null);
 
@@ -47,20 +45,16 @@ export default function CodeEditorHome() {
     [data, problems]
   );
 
-  // Reload local data whenever the screen is focused (e.g. back from a solved problem).
-  // Coins and submissions from the server (exercises, weekly challenge, Code Arena).
-  const { data: serverCoding, refetch: refetchServerCoding } = useQuery({
-    queryKey: ['coding-badges', userId],
-    queryFn: () => codingBadgesApi.get(),
-    enabled: !!userId,
-    staleTime: 15_000,
-  });
+  // Coding Score from the server (points, coins, solved problems, submissions): same on every device.
+  const { data: serverCoding, isError: scoreError, refetch: refetchServerCoding } = useCodingScore();
 
+  const solvedIds = useMemo(() => new Set((serverCoding?.solved ?? []).map((s) => s.problemId)), [serverCoding]);
+
+  // Reload whenever the screen is focused (e.g. back from a solved problem).
   useFocusEffect(useCallback(() => {
     loadMyProblems(userId).then(setMyProblems);
-    scoreGet(userId).then(setScore);
     if (userId) refetchServerCoding();
-  }, [userId]));
+  }, [userId, refetchServerCoding]));
 
   const source = tab === 'my' ? myProblems : problems;
   const filtered = useMemo(() => source.filter((p) => {
@@ -139,7 +133,7 @@ export default function CodeEditorHome() {
       )}
 
       {tab === 'score' ? (
-        <ScoreTab data={score} server={serverCoding} onRank={showLeaderboard} />
+        <ScoreTab server={serverCoding} error={scoreError} onRetry={() => refetchServerCoding()} onRank={showLeaderboard} />
       ) : tab === 'all' && isLoading ? (
         <View style={styles.centerFill}><ActivityIndicator color={Colors.primary} size="large" /></View>
       ) : tab === 'all' && isError && problems.length === 0 ? (
@@ -167,7 +161,7 @@ export default function CodeEditorHome() {
           renderItem={({ item }) => {
             const d = (item.difficulty || 'medium').toLowerCase();
             const c = DIFF_COLORS[d] || '#f59e0b';
-            const solved = !!score?.solvedProblems.some((s) => s.problemId === item.id);
+            const solved = solvedIds.has(item.id);
             return (
               <TouchableOpacity style={styles.card} onPress={() => open(item)} activeOpacity={0.8}>
                 <View style={{ flex: 1 }}>
@@ -242,55 +236,56 @@ export default function CodeEditorHome() {
   );
 }
 
-// ── Coding Score tab ─────────────────────────────────────────────────────────
-function ScoreTab({ data, server, onRank }: {
-  data: ScoreData | null;
-  server?: { codingCoins: number; history?: CodingCoinRow[]; submissions?: CodingSubmissionRow[] };
+// ── Coding Score tab (all numbers from the server) ───────────────────────────
+const localDay = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+
+function ScoreTab({ server, error, onRetry, onRank }: {
+  server?: CodingScore;
+  error: boolean;
+  onRetry: () => void;
   onRank: (id: string, title: string) => void;
 }) {
-  if (!data) return <View style={styles.centerFill}><ActivityIndicator color={Colors.primary} /></View>;
-  const history = server?.history ?? [];
-  const submissions = server?.submissions ?? [];
-  const bySource = (src: CodingCoinRow['source']) => history.filter((h) => h.source === src).reduce((s, h) => s + h.coins, 0);
-  const streak = currentStreak(data.submissionCalendar);
-  const progress = Math.min(streak, 7);
-  const totalSubs = Object.values(data.submissionCalendar).reduce((s, v) => s + v, 0);
+  if (!server) {
+    return (
+      <View style={styles.centerFill}>
+        {error ? (
+          <>
+            <Text style={styles.muted}>Could not load your score.</Text>
+            <TouchableOpacity onPress={onRetry} style={styles.retry}><Text style={styles.retryText}>Retry</Text></TouchableOpacity>
+          </>
+        ) : <ActivityIndicator color={Colors.primary} />}
+      </View>
+    );
+  }
+  const history = server.history ?? [];
+  const submissions = server.submissions ?? [];
+  const solved = server.solved ?? [];
+  const points = server.pointsBySource ?? { arena: 0, exercise: 0 };
+  const weeklyCoins = history.filter((h) => h.source === 'weekly').reduce((s, h) => s + h.coins, 0);
+  const year = new Date().getFullYear();
+  const solvedThisYear = solved.filter((s) => new Date(s.at).getFullYear() === year).length;
+  const perDay = new Map<string, number>();
+  for (const s of solved) { const k = localDay(new Date(s.at)); perDay.set(k, (perDay.get(k) ?? 0) + 1); }
   const cells: { key: string; count: number }[] = [];
   for (let d = 48; d >= 0; d--) {
     const dt = new Date(); dt.setDate(dt.getDate() - d);
-    const k = dayKey(dt);
-    cells.push({ key: k, count: data.submissionCalendar[k] || 0 });
+    const k = localDay(dt);
+    cells.push({ key: k, count: perDay.get(k) ?? 0 });
   }
-  const solved = [...data.solvedProblems].sort((a, b) => new Date(b.solvedAt).getTime() - new Date(a.solvedAt).getTime());
 
   return (
     <ScrollView contentContainerStyle={{ padding: 12, paddingBottom: 40 }}>
       <View style={styles.scoreCard}>
-        <Text style={styles.scoreNum}>{data.totalPoints}</Text>
+        <Text style={styles.scoreNum}>{server.codingPoints ?? 0}</Text>
         <Text style={styles.scoreLbl}>Total Points</Text>
-        <Text style={styles.scoreCoins}>🪙 {server ? server.codingCoins : data.totalCoins} coins earned from coding</Text>
-        {server && (
-          <Text style={styles.scoreSplit}>
-            Exercises {bySource('exercise')} · Weekly {bySource('weekly')} · Code Arena {bySource('arena')}
-          </Text>
-        )}
-      </View>
-
-      <View style={styles.streakCard}>
-        <View style={styles.rowBetween}>
-          <Text style={styles.streakTitle}>🔥 Current Streak: {streak} day{streak !== 1 ? 's' : ''}</Text>
-          {streak >= 7
-            ? <Text style={styles.streakOn}>✅ Streak Active!</Text>
-            : <Text style={styles.muted}>{7 - progress} more to bonus</Text>}
-        </View>
-        <View style={styles.segRow}>
-          {Array.from({ length: 7 }).map((_, i) => <View key={i} style={[styles.seg, i < progress && styles.segOn]} />)}
-        </View>
-        <Text style={[styles.muted, { marginTop: 6, fontSize: 11 }]}>Complete 7 consecutive days → +10 bonus coins 🪙</Text>
+        <Text style={styles.scoreCoins}>🪙 {server.codingCoins} coins earned from coding</Text>
+        <Text style={styles.scoreSplit}>
+          Code Arena {points.arena} pts · Exercises {points.exercise} pts{weeklyCoins > 0 ? ` · Weekly ${weeklyCoins} coins` : ''}
+        </Text>
       </View>
 
       <View style={styles.heatCard}>
-        <Text style={styles.heatTitle}>{totalSubs} Submissions in {new Date().getFullYear()}</Text>
+        <Text style={styles.heatTitle}>{solvedThisYear} problem{solvedThisYear === 1 ? '' : 's'} solved in {year}</Text>
         <View style={styles.heat}>
           {cells.map((c) => (
             <View key={c.key} style={[styles.heatCell, { backgroundColor: `rgba(34,197,94,${c.count === 0 ? 0.1 : c.count === 1 ? 0.4 : c.count === 2 ? 0.6 : 0.9})` }]} />
@@ -319,8 +314,8 @@ function ScoreTab({ data, server, onRank }: {
                 <View style={[styles.rowBetween, { marginTop: 6 }]}>
                   <Text style={styles.solvedMeta} numberOfLines={1}>
                     <Text style={{ color: '#a78bfa' }}>+{s.points}pts  </Text>
-                    <Text style={{ color: '#fbbf24' }}>+{s.coins}🪙  </Text>
-                    {(s.language || '').toUpperCase()}  {new Date(s.solvedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                    <Text style={{ color: '#fbbf24' }}>+{s.points * 2}🪙  </Text>
+                    {s.kind === 'arena' ? 'Code Arena' : 'Exercise'}  {fmtDate(s.at)}
                   </Text>
                   <TouchableOpacity style={styles.rankBtn} onPress={() => onRank(s.problemId, s.title)}>
                     <Text style={styles.rankBtnText}>🏆 Rank</Text>
@@ -496,12 +491,6 @@ const styles = StyleSheet.create({
   scoreLbl: { color: '#a78bfa', fontSize: 12, fontWeight: '600', marginBottom: 8 },
   scoreSplit: { color: Colors.muted, fontSize: 11.5, fontWeight: '600', marginTop: 6, textAlign: 'center' },
   scoreCoins: { color: '#fbbf24', fontSize: 15, fontWeight: '700' },
-  streakCard: { padding: 14, borderRadius: 12, backgroundColor: 'rgba(245,158,11,0.06)', borderWidth: 1, borderColor: 'rgba(245,158,11,0.15)', marginBottom: 12 },
-  streakTitle: { color: '#fbbf24', fontSize: 13, fontWeight: '700' },
-  streakOn: { color: '#22c55e', fontSize: 11, fontWeight: '700' },
-  segRow: { flexDirection: 'row', gap: 4, marginTop: 8 },
-  seg: { flex: 1, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.08)' },
-  segOn: { backgroundColor: '#fbbf24' },
   heatCard: { padding: 12, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: Colors.border, marginBottom: 12 },
   heatTitle: { color: '#fff', fontSize: 13, fontWeight: '700', marginBottom: 10 },
   heat: { flexDirection: 'row', flexWrap: 'wrap', gap: 3 },

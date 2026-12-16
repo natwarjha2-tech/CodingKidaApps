@@ -23,7 +23,7 @@ import { Colors, Spacing, Typography, FontWeight, Radius } from '@/theme';
 import { lessonHelpApi, mediaApi, type AiSource, type LessonHelpData } from '@/api';
 import {
   toggleCodoVoice, speakCodo, seedVoiceCache, getHelpCache, stopCodoVoice, isVoiceAvailable,
-  loadCodoScripts, codoScriptText, speakCodoSolution,
+  loadCodoScripts, codoScriptText, speakCodoSolution, onCodoVoiceStop,
 } from '@/services';
 
 const CODO_IMG = require('../../../assets/codo.jpg');
@@ -172,6 +172,10 @@ export function CodoListenButton({
 }) {
   const [playing, setPlaying] = useState(false);
   const accent = color || Colors.purple;
+
+  // Voice stopped from outside (page left, app in background, another answer
+  // started) → show "Listen" again. A new play sets it back to "Stop" right after.
+  React.useEffect(() => onCodoVoiceStop(() => setPlaying(false)), []);
 
   React.useEffect(() => {
     if (!text) return;

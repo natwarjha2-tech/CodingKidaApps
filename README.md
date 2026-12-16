@@ -55,7 +55,6 @@ CodingKidaApps/
 │   │   ├── student.api.ts
 │   │   ├── quiz.api.ts
 │   │   ├── exercise.api.ts
-│   │   ├── homework.api.ts
 │   │   └── misc.api.ts     # Leaderboard, Coins, AI, Streak, Media, Progress
 │   ├── components/         # Reusable UI components
 │   │   ├── common/
@@ -107,7 +106,6 @@ CodingKidaApps/
 ### Learning
 - Multi-question quiz with sequential flow
 - Coding exercises with AI evaluation
-- Homework problems
 - Weekly streak challenges (7th lesson multiples)
 - AI Mentor (lesson-specific + general)
 

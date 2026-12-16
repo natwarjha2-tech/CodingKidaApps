@@ -43,15 +43,17 @@ export interface CodeSubmitResult {
   passed_tests?: number;
   results?: CodeTestCaseResult[];
   submission_id?: string;
-  time?: string | null;   // e.g. "1.234s"
-  memory?: string | null; // e.g. "12 MB"
+  time?: string | null;   // slowest test case, e.g. "0.012s" (older servers: sum of all test cases)
+  memory?: string | null; // highest test case, e.g. "2.43 MB"
   message?: string;
-  /** Coins given for the first solve (0 if already solved before or rank > 50). */
+  /** Coins for the first solve, by difficulty (0 if it was solved before). */
   coinsAwarded?: number;
+  /** Coding points for the first solve: easy 2 · medium 4 · hard 8 (0 if solved before). */
+  pointsAwarded?: number;
   /** Solve rank among all students (first solve only). */
   rank?: number | null;
   alreadyRewarded?: boolean;
-  /** 🥇 Coding Gold / 🥈 Silver / 🥉 Bronze for the first 10 solvers. */
+  /** Weekly challenge only: 🏆 Champion / 🎖️ Finalist / ✅ Solver. Always null for exercises. */
   medal?: { key: string; label: string; icon: string } | null;
   /** XP for the first solve (+30). */
   xpEarned?: number;
@@ -141,12 +143,13 @@ export const playgroundApi = {
       )
       .then((r) => r.data),
 
-  scoreEarn: (body: { problemId: string; problemTitle: string; difficulty: string; points: number; coins: number }) =>
-    apiClient.post('/api/coding-score/earn', body).then((r) => r.data),
-
-  leaderboardPost: (body: { problemId: string; problemTitle: string; qualityTag: string; lessonId?: string; courseId?: string }) =>
+  /** A Code Arena problem was solved: the server gives points + coins by difficulty (once per problem). */
+  scoreEarn: (problemId: string) =>
     apiClient
-      .post<{ success: boolean; rank?: number; coinsAwarded?: number; alreadyRanked?: boolean }>('/api/coding-problems/leaderboard', body)
+      .post<{
+        success: boolean; alreadyEarned?: boolean; coinsAwarded?: number; pointsAwarded?: number;
+        rank?: number | null; message?: string;
+      }>('/api/coding-score/earn', { problemId })
       .then((r) => r.data),
 
   leaderboardGet: (problemId: string) =>

@@ -40,6 +40,7 @@ import {
   CODING_LANGUAGES, getLanguage, getDefaultStarter, isDefaultOrEmpty, loadSavedCode, saveCode,
   THEME_KEY, FONT_KEY, type CodingLangId,
 } from '@/components/coding/codingLanguages';
+import { RunStats, formatMemoryKb, formatSeconds, submitStats } from '@/components/coding/RunStats';
 import { Colors } from '@/theme';
 
 type Pane = 'problem' | 'code' | 'output' | 'history';
@@ -371,13 +372,12 @@ export default function CodingEditorScreen() {
           queryClient.invalidateQueries({ queryKey: ['coding-badges'] }); queryClient.invalidateQueries({ queryKey: ['achievements'] });
           if (data.alreadyRewarded) {
             Alert.alert('Solved ✅', 'All tests passed. You already got the reward for this exercise.');
-          } else if (data.medal) {
+          } else if (data.pointsAwarded || data.coinsAwarded || data.xpEarned) {
+            // Points + coins by difficulty (every student, first solve only) + XP.
             Alert.alert(
-              `${data.medal.icon} ${data.medal.label}!`,
-              `You are #${data.rank ?? '-'} to solve this exercise.\n+${data.coinsAwarded ?? 0} coins · +${data.xpEarned ?? 30} XP 🎉`,
+              'Solved ✅',
+              `All tests passed! +${data.pointsAwarded ?? 0} points · +${data.coinsAwarded ?? 0} coins · +${data.xpEarned ?? 0} XP 🎉`,
             );
-          } else if (data.xpEarned) {
-            Alert.alert('Solved ✅', `All tests passed! +${data.xpEarned} XP 🎉\n(The first 10 students to solve it also win a medal and coins.)`);
           }
         }
         fetchRank();
@@ -424,12 +424,7 @@ export default function CodingEditorScreen() {
     if (runView.kind === 'busy') return <BusyLine text={runView.text} />;
     if (runView.kind === 'error') return <Text style={styles.errText}>⚠ {runView.text}</Text>;
     const d = runView.data;
-    const stats = (d.time || d.memory) ? (
-      <View style={styles.stats}>
-        {!!d.time && <Text style={styles.statText}>⏱ {d.time}s</Text>}
-        {!!d.memory && <Text style={styles.statText}>💾 {(d.memory / 1024).toFixed(2)} MB</Text>}
-      </View>
-    ) : null;
+    const stats = <RunStats time={formatSeconds(d.time)} memory={formatMemoryKb(d.memory)} />;
     if (d.status === 'compilation_error' && d.compile_output) {
       return (<><Banner text="Compilation Error" color={Colors.danger} /><Pre text={d.compile_output} error />{stats}</>);
     }
@@ -483,12 +478,7 @@ export default function CodingEditorScreen() {
             {!tc.passed && tc.is_hidden && <Text style={styles.tcLabel}>Hidden test case</Text>}
           </View>
         ))}
-        {(d.time || d.memory) && (
-          <View style={styles.stats}>
-            {!!d.time && <Text style={styles.statText}>⏱ Total: {d.time}</Text>}
-            {!!d.memory && <Text style={styles.statText}>💾 Peak: {d.memory}</Text>}
-          </View>
-        )}
+        <RunStats {...submitStats(d.results ?? [])} />
         {rank && (
           <View style={styles.rankBox}>
             {rank === 'none' ? (
@@ -732,8 +722,8 @@ export default function CodingEditorScreen() {
                   <Text style={[styles.histStatus, { color: l.color }]}>{l.text}</Text>
                   <Text style={styles.histMeta}>
                     {(s.language || 'unknown').toUpperCase()}
-                    {s.executionTime ? `  ·  ⏱ ${s.executionTime}ms` : ''}
-                    {s.memoryUsed ? `  ·  💾 ${Math.round(s.memoryUsed / 1024)} MB` : ''}
+                    {s.executionTime ? `  ·  ⏱ ${s.executionTime} ms` : ''}
+                    {formatMemoryKb(s.memoryUsed) ? `  ·  💾 ${formatMemoryKb(s.memoryUsed)}` : ''}
                     {`  ·  ${timeAgo(s.createdAt)}`}
                   </Text>
                 </View>

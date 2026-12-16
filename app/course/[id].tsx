@@ -240,7 +240,7 @@ export default function CourseDetailScreen() {
                       styles.lessonBadgeText,
                       { color: isCompleted ? Colors.success : lesson.isFree ? Colors.success : Colors.purple },
                     ]}>
-                      {isCompleted ? 'Completed' : lesson.isFree ? 'Free' : course.isEnrolled ? 'Enrolled' : 'Pro'}
+                      {isCompleted ? 'Completed' : lesson.isFree ? 'Free' : course.isEnrolled ? 'Enrolled' : '🔒'}
                     </Text>
                   </View>
                 </TouchableOpacity>

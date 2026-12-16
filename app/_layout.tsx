@@ -10,7 +10,7 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import * as Notifications from 'expo-notifications';
 import { useAuthStore } from '@/store';
-import { AuthService, AttendanceService } from '@/services';
+import { AuthService, AttendanceService, stopCodoVoice } from '@/services';
 import { isRememberMeValid, isSessionValid, refreshSession, StorageService, USER_KEY } from '@/services/storage.service';
 import { studentApi, apiClient, authApi } from '@/api';
 import { setSignedOutHandler, setConsentRequiredHandler } from '@/api/client';
@@ -281,6 +281,8 @@ function AuthInitializer() {
     AttendanceService.recordStart();
     const sub = AppState.addEventListener('change', (nextState) => {
       if (appState.current === 'active' && nextState.match(/inactive|background/)) {
+        // App sent to the background: Codo stops talking on every screen (not resumed).
+        stopCodoVoice();
         AttendanceService.recordEnd();
         // Persist query cache to disk when app goes to background
         const user = useAuthStore.getState().user;
@@ -358,7 +360,6 @@ export default function RootLayout() {
             <Stack.Screen name="change-password" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="delete-account" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="sparks" options={{ animation: 'slide_from_right' }} />
-            <Stack.Screen name="homework" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="hidden-users" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="edit-profile" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="parent-consent" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />

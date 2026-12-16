@@ -11,7 +11,6 @@ export { finalTestApi } from './finalTest.api';
 export type { FinalTestAttemptSummary, FinalTestAttemptReview } from './finalTest.api';
 export type { FinalTestStatus, FinalTestStart, FinalTestResult, FinalTestQuestion, FinalTestReviewItem, FinalTestCertificate } from './finalTest.api';
 export type { CodeRunResult, CodeSubmitResult, CodeTestCaseResult, SampleTestCase, CodeSubmission } from './code.api';
-export { homeworkApi } from './homework.api';
 export { downloadsApi } from './downloads.api';
 export { accountApi } from './account.api';
 export { sparksApi } from './sparks.api';

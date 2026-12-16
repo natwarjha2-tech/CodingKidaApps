@@ -11,6 +11,7 @@ export {
   speakCodo,
   toggleCodoVoice,
   stopCodoVoice,
+  onCodoVoiceStop,
   isSpeaking,
   isVoiceAvailable,
   plainForSpeech,

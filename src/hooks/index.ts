@@ -14,3 +14,5 @@ export { useScreenProtection } from './useScreenProtection';
 export { useChatBlocks } from './useChatBlocks';
 export { useCodingScore } from './useCodingScore';
 export { usePlaybackActive } from './usePlaybackActive';
+export { useOpenLesson } from './useOpenLesson';
+export { useKeyboardTracking } from './useKeyboardTracking';

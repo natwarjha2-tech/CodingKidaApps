@@ -8,12 +8,24 @@ import { useDashboard, useCoins, useWeeklyStreakCount, useCodingScore } from '@/
 import { achievementsApi, weeklyStreakApi, coinsApi, coursesApi } from '@/api';
 import { AttendanceService } from '@/services';
 import { localDayKey } from '@/services/attendance.service';
-import { coinReasonText, formatCoinTx } from '@/utils/coinTx.util';
+import { coinReasonText } from '@/utils/coinTx.util';
+import { achievementCard, coinCard, medalIcon } from '@/utils/activityCard.util';
+import { ActivityCard, activityWhen } from '@/components/common/ActivityCard';
 import { useAuthStore } from '@/store';
 import { ParentReportCard } from '@/components/report/ParentReportCard';
 import { currentWeekLabel } from '@/utils/weeklyReport.util';
 import { Colors } from '@/theme';
-import type { Achievement, CourseDetail } from '@/types';
+import type { Achievement, CoinTransaction, CourseDetail } from '@/types';
+
+/** One achievement as the shared card (same look as My Achievements). */
+function AchievementItem({ achievement }: { achievement: Achievement }) {
+  return (
+    <ActivityCard
+      card={achievementCard(achievement)}
+      when={`Earned on ${activityWhen(achievement.earnedAt || achievement.createdAt, false)}`}
+    />
+  );
+}
 
 const badgeEmoji: Record<string, string> = {
   'super-master': '🥇',
@@ -26,21 +38,6 @@ const badgeLabel: Record<string, string> = {
   master: 'Quiz Silver',
   pro: 'Quiz Bronze',
 };
-
-function formatDate(dateStr?: string): string {
-  if (!dateStr) return '';
-  const d = new Date(dateStr);
-  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-}
-
-// Coin-reward timestamp: show date + time (not just time) so users know WHEN
-// a coin was credited. e.g. "12 Sep, 12:30 PM"
-function formatTime(dateStr: string): string {
-  const d = new Date(dateStr);
-  const date = d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-  const time = d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true });
-  return `${date}, ${time}`;
-}
 
 // Gentle daily coding goal for the day-detail progress meter (mirrors desktop CK_DAY_GOAL_MINS).
 const DAY_GOAL_MINS = 20;
@@ -459,7 +456,7 @@ export default function MyReportScreen() {
   // Code Arena numbers from the server (same on every device).
   const { data: codingScore } = useCodingScore();
   const arena = useMemo(
-    () => (codingScore ? { points: codingScore.codingPoints ?? 0, solved: codingScore.solved?.length ?? 0 } : null),
+    () => (codingScore ? { coins: codingScore.codingCoins ?? 0, solved: codingScore.solved?.length ?? 0 } : null),
     [codingScore],
   );
 
@@ -680,35 +677,7 @@ export default function MyReportScreen() {
 
                 {/* Show only LAST achievement (most recent) */}
                 {!selectedBadgeType && achievements.length > 0 && (
-                  <View style={styles.achievementCard}>
-                    <View style={styles.achievementInfo}>
-                      <Text style={styles.achievementTitle}>{achievements[0].title}</Text>
-                      {achievements[0].courseTitle && (
-                        <Text style={styles.achievementMeta}>
-                          {[achievements[0].courseTitle, achievements[0].moduleTitle, achievements[0].lessonTitle]
-                            .filter(Boolean)
-                            .join(' · ')}
-                        </Text>
-                      )}
-                      <View style={styles.achievementStatsRow}>
-                        {achievements[0].score != null && (
-                          <View style={styles.achievementStatBadge}>
-                            <Text style={styles.achievementStatText}>Score: {achievements[0].score}</Text>
-                          </View>
-                        )}
-                        {achievements[0].rank != null && (
-                          <View style={[styles.achievementStatBadge, { backgroundColor: Colors.warningLight }]}>
-                            <Text style={[styles.achievementStatText, { color: Colors.warning }]}>
-                              Rank #{achievements[0].rank}
-                            </Text>
-                          </View>
-                        )}
-                      </View>
-                      <Text style={styles.achievementDate}>
-                        {formatDate(achievements[0].earnedAt || achievements[0].createdAt)}
-                      </Text>
-                    </View>
-                  </View>
+                  <AchievementItem achievement={achievements[0]} />
                 )}
 
                 {/* Filtered badge details (when badge card tapped) */}
@@ -721,35 +690,7 @@ export default function MyReportScreen() {
                       <Text style={styles.badgeDetailEmpty}>No {badgeLabel[selectedBadgeType]} badges earned yet.</Text>
                     ) : (
                       filteredAchievements.slice(0, 3).map((achievement) => (
-                        <View key={achievement.id} style={styles.achievementCard}>
-                          <View style={styles.achievementInfo}>
-                            <Text style={styles.achievementTitle}>{achievement.title}</Text>
-                            {achievement.courseTitle && (
-                              <Text style={styles.achievementMeta}>
-                                {[achievement.courseTitle, achievement.moduleTitle, achievement.lessonTitle]
-                                  .filter(Boolean)
-                                  .join(' · ')}
-                              </Text>
-                            )}
-                            <View style={styles.achievementStatsRow}>
-                              {achievement.score != null && (
-                                <View style={styles.achievementStatBadge}>
-                                  <Text style={styles.achievementStatText}>Score: {achievement.score}</Text>
-                                </View>
-                              )}
-                              {achievement.rank != null && (
-                                <View style={[styles.achievementStatBadge, { backgroundColor: Colors.warningLight }]}>
-                                  <Text style={[styles.achievementStatText, { color: Colors.warning }]}>
-                                    Rank #{achievement.rank}
-                                  </Text>
-                                </View>
-                              )}
-                            </View>
-                            <Text style={styles.achievementDate}>
-                              {formatDate(achievement.earnedAt || achievement.createdAt)}
-                            </Text>
-                          </View>
-                        </View>
+                        <AchievementItem key={achievement.id} achievement={achievement} />
                       ))
                     )}
                   </View>
@@ -776,26 +717,9 @@ export default function MyReportScreen() {
                     <Text style={styles.emptyText}>No rewards yet. Solve quizzes and coding exercises to earn coins!</Text>
                   </View>
                 ) : (
-                  transactions.map((tx: any, i: number) => {
-                    const disp = formatCoinTx(tx);
-                    return (
-                      <View key={i} style={styles.txItem}>
-                        <View style={{ flex: 1 }}>
-                          <Text style={styles.txReason} numberOfLines={2}>{disp.title}</Text>
-                          {disp.subtitle ? (
-                            <Text style={styles.txSub} numberOfLines={2}>{disp.subtitle}</Text>
-                          ) : null}
-                        </View>
-                        <Text style={[
-                          styles.txCoins,
-                          { color: tx.type === 'EARNED' ? Colors.success : Colors.danger },
-                        ]}>
-                          {tx.type === 'EARNED' ? '+' : '-'}{tx.coins}
-                        </Text>
-                        <Text style={styles.txTime}>{formatTime(tx.createdAt)}</Text>
-                      </View>
-                    );
-                  })
+                  transactions.map((tx: CoinTransaction, i: number) => (
+                    <ActivityCard key={tx.id ?? i} card={coinCard(tx)} when={activityWhen(tx.createdAt)} />
+                  ))
                 )}
               </>
             )}
@@ -979,20 +903,22 @@ export default function MyReportScreen() {
                         />
                       ))}
                     </DaySection>
-                    <DaySection title="🪙 Coins and badges" empty="No coins or badges" count={dayActivity.coins.length + dayActivity.badges.length}>
+                    <DaySection title="🪙 Coins" empty="No coins earned" count={dayActivity.coins.length}>
                       {dayActivity.coins.map((c, i) => (
                         <DayRow
                           key={`c${i}`}
-                          main={coinReasonText(c.type, c.reason)}
+                          main={coinReasonText(c.type, c.text || c.reason)}
                           sub={[c.course, c.module].filter(Boolean).join(' · ')}
                           extra={[c.lesson, fmtClock(c.at)].filter(Boolean).join(' · ')}
                           right={`${c.type === 'EARNED' ? '+' : '-'}${c.coins}`}
                         />
                       ))}
+                    </DaySection>
+                    <DaySection title="🏅 Badges" empty="No badges earned" count={dayActivity.badges.length}>
                       {dayActivity.badges.map((b, i) => (
                         <DayRow
                           key={`b${i}`}
-                          main={`🏅 ${b.title}`}
+                          main={`${medalIcon(b.badgeType)} ${b.title}`}
                           sub={[b.course, b.module].filter(Boolean).join(' · ')}
                           extra={`${b.lesson} · ${fmtClock(b.at)}`}
                           right=""
@@ -1238,27 +1164,6 @@ const styles = StyleSheet.create({
   badgeDetailTitle: { color: '#fff', fontSize: 14, fontWeight: '700', marginBottom: 12 },
   badgeDetailEmpty: { color: Colors.muted, fontSize: 13, marginBottom: 12 },
 
-  achievementCard: {
-    backgroundColor: Colors.card2,
-    borderRadius: 14,
-    padding: 14,
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  achievementInfo: {},
-  achievementTitle: { color: '#fff', fontSize: 13, fontWeight: '700', marginBottom: 4 },
-  achievementMeta: { color: Colors.muted, fontSize: 12, marginBottom: 8 },
-  achievementStatsRow: { flexDirection: 'row', gap: 8, marginBottom: 6 },
-  achievementStatBadge: {
-    backgroundColor: Colors.primaryLight,
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-  },
-  achievementStatText: { color: Colors.primary, fontSize: 11, fontWeight: '600' },
-  achievementDate: { color: Colors.muted, fontSize: 11 },
-
   // Weekly Streak
   streakSummary: {
     alignItems: 'center',
@@ -1313,22 +1218,6 @@ const styles = StyleSheet.create({
   coinsSummaryValue: { fontSize: 32, fontWeight: '800', color: '#fbbf24', marginBottom: 4 },
   coinsSummaryLabel: { fontSize: 14, color: Colors.muted, marginBottom: 8 },
   coinsFooter: { fontSize: 12, color: Colors.success, fontWeight: '500' },
-
-  txItem: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    backgroundColor: Colors.card2,
-    borderRadius: 12,
-    padding: 12,
-    marginBottom: 8,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    gap: 8,
-  },
-  txReason: { color: '#fff', fontSize: 13, fontWeight: '600' },
-  txSub: { color: Colors.muted, fontSize: 11, marginTop: 2, lineHeight: 15 },
-  txCoins: { fontSize: 14, fontWeight: '700' },
-  txTime: { color: Colors.muted, fontSize: 11, width: 42 },
 
   // Course Cards
   courseCard: {

@@ -48,8 +48,6 @@ export interface CodeSubmitResult {
   message?: string;
   /** Coins for the first solve, by difficulty (0 if it was solved before). */
   coinsAwarded?: number;
-  /** Coding points for the first solve: easy 2 · medium 4 · hard 8 (0 if solved before). */
-  pointsAwarded?: number;
   /** Solve rank among all students (first solve only). */
   rank?: number | null;
   alreadyRewarded?: boolean;
@@ -143,11 +141,11 @@ export const playgroundApi = {
       )
       .then((r) => r.data),
 
-  /** A Code Arena problem was solved: the server gives points + coins by difficulty (once per problem). */
+  /** A Code Arena problem was solved: the server gives coins by difficulty (once per problem). */
   scoreEarn: (problemId: string) =>
     apiClient
       .post<{
-        success: boolean; alreadyEarned?: boolean; coinsAwarded?: number; pointsAwarded?: number;
+        success: boolean; alreadyEarned?: boolean; coinsAwarded?: number;
         rank?: number | null; message?: string;
       }>('/api/coding-score/earn', { problemId })
       .then((r) => r.data),

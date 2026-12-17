@@ -1,8 +1,9 @@
 import { useState, useRef, useCallback } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity,
-  FlatList, StyleSheet, KeyboardAvoidingView, Platform,
+  FlatList, StyleSheet,
 } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { aiMentorApi, sparksApi, type AiSource, type SparksStatus } from '@/api';
@@ -11,21 +12,11 @@ import { CodoAnswerCard } from '@/components/lesson/CodoHelp';
 import { codoErrorText } from '@/utils/apiErrors';
 import { sparksExhaustedText } from '@/utils/accessMessages';
 import { PdfViewer } from '@/components/lesson/PdfViewer';
-import { usePlaybackActive } from '@/hooks';
+import { useKeyboardTracking, usePlaybackActive } from '@/hooks';
 
 // Codo remembers the chat: the last few messages go with each question (same limit as
 // the website and the server), so a short follow-up like "yes" continues the topic.
 const HISTORY_TURNS = 8;
-
-// Same starter questions as the website's Codo page.
-const QUICK_QUESTIONS = [
-  'What is a for loop?',
-  'How does recursion work?',
-  'What is an array?',
-  'Explain OOP in simple words',
-  'What is Big-O notation?',
-  "What's the difference between Python and Java?",
-];
 
 const GREETING: Message = {
   id: '0', role: 'ai', text: "Hi, I'm Codo 🤖 — CodingKida's AI assistant. Ask me anything about coding!",
@@ -57,6 +48,8 @@ export default function AiMentorScreen() {
   const openPdf = (url: string) => setPdfUrl(url);
   // Codo's voice stops as soon as the student leaves this tab.
   usePlaybackActive();
+  // The input box sits right above the keyboard (Android and iOS) while this tab is open.
+  useKeyboardTracking();
 
   // Codo Sparks: the counter in the header. Refreshed whenever this tab opens
   // (e.g. after buying sparks); a failure just leaves the old number.
@@ -78,7 +71,7 @@ export default function AiMentorScreen() {
     });
   };
 
-  // Only the greeting is shown: a fresh chat (starter questions visible, no "New chat" needed).
+  // Only the greeting is shown: a fresh chat (no "New chat" needed).
   const isFreshChat = messages.length === 1;
 
   // "New chat": Codo forgets this conversation. Not while an answer is on its way.
@@ -88,9 +81,8 @@ export default function AiMentorScreen() {
     setInput('');
   };
 
-  // `question` is given by a starter-question tap; otherwise the typed text is sent.
-  const send = async (question?: string) => {
-    const text = (question ?? input).trim();
+  const send = async () => {
+    const text = input.trim();
     if (!text || loading) return;
     // Chat memory for Codo: recent real messages only (no greeting, placeholder, errors or
     // "out of sparks" notices).
@@ -165,30 +157,18 @@ export default function AiMentorScreen() {
           )}
         </View>
       </View>
-      {/* Android already resizes the screen for the keyboard (app.json softwareKeyboardLayoutMode
-          "resize") and the tab bar hides while typing, so moving the view again there pushed the
-          input box under the tab bar. Only iOS needs the keyboard padding. */}
-      <KeyboardAvoidingView
-        enabled={Platform.OS === 'ios'}
-        behavior="padding"
-        style={{ flex: 1 }}
-        keyboardVerticalOffset={90}
-      >
+      {/* The app is edge-to-edge, so Android no longer resizes the window for the keyboard.
+          This KeyboardAvoidingView (react-native-keyboard-controller) measures the real keyboard
+          and its own place on screen (automaticOffset), and measures again when the tab bar hides
+          while typing, so the input box always sits right above the keyboard. */}
+      <KeyboardAvoidingView behavior="padding" automaticOffset style={{ flex: 1 }}>
         <FlatList
           ref={listRef}
           data={messages}
           keyExtractor={(m) => m.id}
           contentContainerStyle={styles.messages}
           showsVerticalScrollIndicator={false}
-          ListFooterComponent={isFreshChat ? (
-            <View style={styles.quickWrap}>
-              {QUICK_QUESTIONS.map((q) => (
-                <TouchableOpacity key={q} style={styles.quickChip} onPress={() => send(q)} disabled={loading}>
-                  <Text style={styles.quickText}>→ {q}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          ) : null}
+          keyboardShouldPersistTaps="handled"
           onScrollToIndexFailed={(info) => {
             // Item not measured yet — wait a tick, then retry (best-effort).
             setTimeout(() => {
@@ -271,12 +251,6 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: 6,
   },
   newChatText: { color: Colors.text, fontSize: Typography.xs, fontWeight: FontWeight.bold },
-  quickWrap: { gap: Spacing.sm, marginTop: Spacing.lg },
-  quickChip: {
-    backgroundColor: 'rgba(108,71,255,0.12)', borderWidth: 1, borderColor: 'rgba(108,71,255,0.35)',
-    borderRadius: Radius.md, paddingHorizontal: Spacing.lg, paddingVertical: Spacing.md,
-  },
-  quickText: { color: Colors.text, fontSize: Typography.sm, fontWeight: FontWeight.medium },
   messages: { padding: Spacing.xl, gap: Spacing.md, paddingBottom: Spacing.xxxl },
   aiCardWrap: { maxWidth: '92%', alignSelf: 'flex-start' },
   bubble: { maxWidth: '85%', borderRadius: Radius.md, padding: Spacing.md, borderWidth: 1 },

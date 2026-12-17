@@ -15,7 +15,30 @@ export interface BoardEntry {
   value: string;
   /** Small line under the name, e.g. "📘 Quiz 80% · 💻 Exercises 50%". */
   detail?: string;
+  /** Labelled parts of the score (icon + short name + value). Shown instead of `detail`. */
+  stats?: BoardStat[];
   isCurrentUser?: boolean;
+}
+
+export interface BoardStat {
+  icon: string;
+  label: string;
+  value: string;
+}
+
+/** "📘 Quiz 80%" chips: one per line on the podium, wrapping chips in the list. */
+function Stats({ stats, stacked }: { stats: BoardStat[]; stacked?: boolean }) {
+  return (
+    <View style={stacked ? s.statsStacked : s.statsRow}>
+      {stats.map((st) => (
+        <View key={st.label} style={s.statChip}>
+          <Text style={s.statText} numberOfLines={1}>
+            {st.icon} {st.label} <Text style={s.statValue}>{st.value}</Text>
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
 }
 
 export interface BoardMe {
@@ -63,7 +86,9 @@ function Podium({ entries }: { entries: BoardEntry[] }) {
               {e.isCurrentUser ? 'You 🎉' : e.name}
             </Text>
             <Text style={s.podiumValue}>{e.value}</Text>
-            {!!e.detail && <Text style={s.podiumDetail} numberOfLines={2}>{e.detail}</Text>}
+            {e.stats?.length
+              ? <Stats stats={e.stats} stacked />
+              : !!e.detail && <Text style={s.podiumDetail} numberOfLines={2}>{e.detail}</Text>}
             <View style={[s.block, { height: p.height, backgroundColor: p.block, borderColor: p.blockBorder }]}>
               <Text style={s.blockRank}>{e.rank}</Text>
             </View>
@@ -106,7 +131,9 @@ export function RankBoard({ entries, me }: { entries: BoardEntry[]; me?: BoardMe
           <Avatar name={e.name} size={34} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={s.rowName} numberOfLines={1}>{e.name}{e.isCurrentUser ? ' (You)' : ''}</Text>
-            {!!e.detail && <Text style={s.rowDetail} numberOfLines={1}>{e.detail}</Text>}
+            {e.stats?.length
+              ? <Stats stats={e.stats} />
+              : !!e.detail && <Text style={s.rowDetail} numberOfLines={1}>{e.detail}</Text>}
           </View>
           <View style={s.valuePill}><Text style={s.valueText}>{e.value}</Text></View>
         </View>
@@ -155,6 +182,11 @@ const s = StyleSheet.create({
   rowRank: { width: 30, textAlign: 'center', color: 'rgba(255,255,255,0.55)', fontSize: 12, fontWeight: '900' },
   rowName: { color: '#fff', fontSize: 14, fontWeight: '700' },
   rowDetail: { color: Colors.muted, fontSize: 11, marginTop: 1 },
+  statsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 4 },
+  statsStacked: { alignItems: 'center', gap: 3, marginTop: 4, maxWidth: '100%' },
+  statChip: { backgroundColor: 'rgba(255,255,255,0.07)', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2, maxWidth: '100%' },
+  statText: { color: '#cbd5e1', fontSize: 10.5, fontWeight: '700' },
+  statValue: { color: '#fff', fontWeight: '900' },
   valuePill: { backgroundColor: 'rgba(251,191,36,0.12)', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 3 },
   valueText: { color: '#fcd34d', fontSize: 12, fontWeight: '800' },
 });

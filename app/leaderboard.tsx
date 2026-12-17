@@ -103,7 +103,7 @@ export default function LeaderboardScreen() {
             <View style={styles.emptyState}>
               <Text style={styles.emptyEmoji}>💻</Text>
               <Text style={styles.emptyTitle}>Nobody has solved it yet</Text>
-              <Text style={styles.emptyText}>Solve this week's coding challenge first to become the Weekly Champion and win 15 coins!</Text>
+              <Text style={styles.emptyText}>Be the first to solve this week's coding challenge and win 15 coins!</Text>
               <TouchableOpacity style={styles.weeklyBtn} onPress={() => router.push('/weekly-challenge' as never)}>
                 <Text style={styles.weeklyBtnText}>Open Weekly Challenge</Text>
               </TouchableOpacity>
@@ -145,24 +145,30 @@ export default function LeaderboardScreen() {
           </View>
         ) : (
           <>
-            <Text style={styles.weeklyHint}>
-              All students in this course, ranked by learning score (quizzes + coding exercises, same as Student Progress).
-            </Text>
+            <View style={styles.scoreNote}>
+              <Text style={styles.scoreNoteText}>
+                ℹ️ <Text style={styles.scoreNoteBold}>Total %</Text> = (📘 Quiz % + 💻 Exercise % + 🎬 Watch %) ÷ 3. Higher total = better rank.
+              </Text>
+            </View>
             <RankBoard
               entries={leaderboard.map((entry, index) => ({
                 key: String(entry.userId || `c-${index}`),
                 rank: entry.rank ?? index + 1,
                 name: entry.name || 'Student',
                 value: `${entry.scorePercent ?? entry.score ?? 0}%`,
-                detail: entry.quizAccuracy !== undefined
-                  ? `📘 ${entry.quizAccuracy}% · 💻 ${entry.exerciseRate ?? 0}% · 🎬 ${entry.progressPercent ?? 0}%`
+                stats: entry.quizAccuracy !== undefined
+                  ? [
+                    { icon: '📘', label: 'Quiz', value: `${entry.quizAccuracy}%` },
+                    { icon: '💻', label: 'Exercise', value: `${entry.exerciseRate ?? 0}%` },
+                    { icon: '🎬', label: 'Watch', value: `${entry.progressPercent ?? 0}%` },
+                  ]
                   : undefined,
                 isCurrentUser: !!entry.isCurrentUser,
               }))}
               me={currentUserRank ? {
                 rank: currentUserRank.rank,
                 total: currentUserRank.totalStudents ?? data?.totalStudents ?? leaderboard.length,
-                value: `score ${currentUserRank.scorePercent ?? currentUserRank.score ?? 0}%`,
+                value: `Total ${currentUserRank.scorePercent ?? currentUserRank.score ?? 0}%`,
               } : null}
             />
           </>
@@ -266,6 +272,12 @@ const styles = StyleSheet.create({
   youBadgeText: { color: '#fff', fontSize: 10, fontWeight: '700' },
   entryScore: { color: Colors.success, fontSize: 14, fontWeight: '700' },
   weeklyHint: { color: Colors.muted, fontSize: 11.5, marginBottom: 10 },
+  scoreNote: {
+    marginBottom: 12, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12,
+    backgroundColor: 'rgba(124,58,237,0.12)', borderWidth: 1, borderColor: 'rgba(167,139,250,0.3)',
+  },
+  scoreNoteText: { color: '#ddd6fe', fontSize: 11.5, lineHeight: 16 },
+  scoreNoteBold: { color: '#fff', fontWeight: '800' },
   weeklyBtn: { marginTop: 16, backgroundColor: Colors.primary, borderRadius: 12, paddingHorizontal: 18, paddingVertical: 11 },
   weeklyBtnText: { color: '#fff', fontSize: 13.5, fontWeight: '800' },
 });

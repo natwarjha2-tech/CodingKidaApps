@@ -4,10 +4,12 @@ import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/api';
-import { coinReasonText } from '@/utils/coinTx.util';
+import { coinCard } from '@/utils/activityCard.util';
+import { ActivityCard, activityWhen } from '@/components/common/ActivityCard';
+import type { CoinTransaction } from '@/types';
 import { Colors } from '@/theme';
 
-interface CoinTx { id: string; type: 'EARNED' | 'SPENT'; coins: number; reason?: string; createdAt: string }
+type CoinTx = CoinTransaction;
 
 /** Offer types the app lets a student redeem. Empty on purpose until the server grants them (see the filter below). */
 const REDEEMABLE_OFFER_TYPES: readonly string[] = [];
@@ -216,31 +218,9 @@ export default function CKMallScreen() {
               ) : (
                 <View style={styles.historyList}>
                   {/* Coin transactions — most recent first */}
-                  {transactions.map((tx) => {
-                    const earned = tx.type === 'EARNED';
-                    // Show WHEN it happened — date + time (redeemed/earned at).
-                    let when = '';
-                    try {
-                      const d = new Date(tx.createdAt);
-                      const date = d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-                      const time = d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true });
-                      when = `${date}, ${time}`;
-                    } catch {}
-                    return (
-                      <View key={tx.id} style={styles.historyItem}>
-                        <View style={[styles.historyIcon, { backgroundColor: earned ? 'rgba(34,197,94,0.12)' : 'rgba(239,68,68,0.12)' }]}>
-                          <Text style={{ fontSize: 16 }}>{earned ? '🪙' : '🎁'}</Text>
-                        </View>
-                        <View style={{ flex: 1, minWidth: 0 }}>
-                          <Text style={styles.historyTitle} numberOfLines={1}>{coinReasonText(tx.type, tx.reason)}</Text>
-                          <Text style={styles.historyMeta}>{when}</Text>
-                        </View>
-                        <Text style={[styles.historyAmt, { color: earned ? Colors.success : Colors.danger }]}>
-                          {earned ? '+' : '-'}{tx.coins}
-                        </Text>
-                      </View>
-                    );
-                  })}
+                  {transactions.map((tx, i) => (
+                    <ActivityCard key={tx.id ?? i} card={coinCard(tx)} when={activityWhen(tx.createdAt)} />
+                  ))}
                 </View>
               )}
             </View>
@@ -290,17 +270,7 @@ const styles = StyleSheet.create({
     borderStyle: 'dashed', borderRadius: 14, padding: 22, alignItems: 'center',
   },
   historyEmptyText: { color: Colors.muted, fontSize: 13, textAlign: 'center' },
-  historyList: { gap: 10 },
-  historyItem: {
-    flexDirection: 'row', alignItems: 'center', gap: 14,
-    backgroundColor: Colors.card2, borderWidth: 1, borderColor: Colors.border,
-    borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12,
-  },
-  historyItemActive: { borderColor: 'rgba(34,197,94,0.35)' },
-  historyIcon: { width: 40, height: 40, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  historyTitle: { color: '#fff', fontSize: 13.5, fontWeight: '700' },
-  historyMeta: { color: Colors.muted, fontSize: 11, marginTop: 2 },
-  historyAmt: { fontSize: 15, fontWeight: '800' },
+  historyList: { gap: 4 },
   historyBadge: {
     backgroundColor: 'rgba(34,197,94,0.15)', borderWidth: 1, borderColor: 'rgba(34,197,94,0.35)',
     borderRadius: 20, paddingHorizontal: 12, paddingVertical: 4,

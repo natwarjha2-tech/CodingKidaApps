@@ -52,6 +52,29 @@ export interface StudentProfile {
   parentContact?: string;
 }
 
+/**
+ * One card for everything the student earned or did (server: app/lib/activity-card.ts).
+ * Every list draws it with <ActivityCard>, so all screens look the same.
+ * Older servers don't send it: the screens then build a simple card from the other fields.
+ */
+export type ActivityKind = 'exercise' | 'arena' | 'quiz' | 'weekly' | 'referral' | 'mall' | 'reward';
+export interface ActivityStep { icon: string; label: string }
+/** "Label: value" line under the path (Awarded to, Instructor, Quiz score). */
+export interface ActivityDetail { label: string; value: string }
+export interface ActivityCardData {
+  kind: ActivityKind;
+  icon: string;
+  title: string;
+  /** e.g. "EXERCISE · MEDIUM", "QUIZ · RANK #1" */
+  tag: string;
+  /** 📚 Course › 📦 Module › 🎬 Lesson, or 🏟️ Code Arena › 🎯 Easy, or 🔥 Weekly Challenge › 📅 Week… */
+  path: ActivityStep[];
+  /** Optional on purpose: a server from before this field doesn't send it. */
+  details?: ActivityDetail[];
+  /** Coins earned (+) or used (−); 0 = none. */
+  coins: number;
+}
+
 export interface CoinTransaction {
   id?: string;
   type: 'EARNED' | 'SPENT';
@@ -63,6 +86,7 @@ export interface CoinTransaction {
   courseTitle?: string | null;
   moduleTitle?: string | null;
   lessonTitle?: string | null;
+  card?: ActivityCardData | null;
 }
 
 export interface CoinsData {
@@ -89,4 +113,5 @@ export interface Achievement {
   instructor?: string;
   earnedAt?: string;
   createdAt: string;
+  card?: ActivityCardData | null;
 }

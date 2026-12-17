@@ -28,9 +28,9 @@ import { PermissionsAndroid } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   KeyboardAvoidingView as KCKeyboardAvoidingView,
-  useKeyboardController,
   useKeyboardState,
 } from 'react-native-keyboard-controller';
+import { useKeyboardTracking } from '@/hooks';
 import {
   startMeeting, stopMeeting, mute, unmute, startLocalVideo, stopLocalVideo,
   setVideoBackground, listAudioDevices, chooseAudioDevice,
@@ -256,11 +256,7 @@ export default function LiveRoomScreen() {
 
   // Enable precise keyboard tracking only while the live room is open (the rest
   // of the app keeps its existing keyboard behaviour).
-  const { setEnabled: setKeyboardControllerEnabled } = useKeyboardController();
-  useEffect(() => {
-    setKeyboardControllerEnabled(true);
-    return () => setKeyboardControllerEnabled(false);
-  }, [setKeyboardControllerEnabled]);
+  useKeyboardTracking();
   const kbOpen = useKeyboardState((s) => s.isVisible);
 
   const [state, setState] = useState<RoomState>('joining');

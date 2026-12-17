@@ -3,10 +3,10 @@ import { View, Text, ScrollView, StyleSheet, TouchableOpacity, RefreshControl, I
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useAuthStore } from '@/store';
 import { useCourseStore } from '@/store';
-import { useDashboard, useCoins, useCourses, usePrefetchDashboard, useRefreshAll, usePrefetchNotifications, useXP, useEnrolledCourseIds } from '@/hooks';
+import { useDashboard, useCoins, useCourses, usePrefetchDashboard, useRefreshAll, usePrefetchNotifications, useXP, useEnrolledCourseIds, useOpenLesson } from '@/hooks';
 import { courseAccessBadge } from '@/utils/course.util';
 import { achievementsApi, weeklyCodingApi } from '@/api';
 import { CoinsModal } from '@/components/common/CoinsModal';
@@ -16,7 +16,7 @@ import { Colors } from '@/theme';
 import type { Achievement } from '@/types';
 import { getUnreadCount } from '@/services/notification.service';
 import { getLastLesson, type LastLesson } from '@/utils/lastLesson.util';
-import { coursesApi } from '@/api';
+import { medalIcon } from '@/utils/activityCard.util';
 
 // Real subject logos (transparent PNGs in assets/logos). Loaded safely — a
 // missing file falls back to the emoji tile below, never crashes.
@@ -54,10 +54,8 @@ export default function DashboardScreen() {
   const [coinsModalVisible, setCoinsModalVisible] = useState(false);
   const [notifUnread, setNotifUnread] = useState(0);
   const [xpHowOpen, setXpHowOpen] = useState(false);
-  const queryClient = useQueryClient();
   const lessonContext = useCourseStore((s) => s.lessonContext);
-  const setActiveLesson = useCourseStore((s) => s.setActiveLesson);
-  const setActiveCourse = useCourseStore((s) => s.setActiveCourse);
+  const openLesson = useOpenLesson();
   // Persisted last lesson (survives app restart, 15-day window) — used as a
   // fallback when the in-memory lessonContext is gone.
   const [persistedLesson, setPersistedLesson] = useState<LastLesson | null>(null);
@@ -183,17 +181,6 @@ export default function DashboardScreen() {
       })[0]
     : null;
 
-  const badgeEmoji: Record<string, string> = {
-    'super-master': '🥇',
-    master: '🥈',
-    pro: '🥉',
-    'coding-gold': '🥇',
-    'coding-silver': '🥈',
-    'coding-bronze': '🥉',
-    'weekly-champion': '🏆',
-    'weekly-finalist': '🎖️',
-    'weekly-solver': '✅',
-  };
 
   // Open the Continue-Learning target. If the in-memory lesson context is set
   // (current session), the lesson screen already has the active lesson → open
@@ -210,25 +197,7 @@ export default function DashboardScreen() {
       if (courseId) router.push(`/course/${courseId}`);
       return;
     }
-    try {
-      const res = await queryClient.fetchQuery({
-        queryKey: ['course', courseId],
-        queryFn: () => coursesApi.getById(courseId),
-        staleTime: 1000 * 60 * 2,
-      });
-      const course = res?.course;
-      const mod = course?.modules?.find((m) => m.lessons?.some((l) => l.id === lessonId));
-      const lesson = mod?.lessons?.find((l) => l.id === lessonId);
-      if (course && mod && lesson) {
-        setActiveCourse(course);
-        setActiveLesson(lesson, mod, course.id, course.title);
-        router.push(`/lesson/${lessonId}?resume=1`);
-      } else {
-        router.push(`/course/${courseId}`);
-      }
-    } catch {
-      router.push(`/course/${courseId}`);
-    }
+    await openLesson(courseId, lessonId, '?resume=1');
   };
 
   return (
@@ -383,7 +352,7 @@ export default function DashboardScreen() {
             <View style={styles.statBlob} />
             <View style={styles.statTop}>
               <View style={styles.statIconWrap}>
-                <Text style={styles.statEmoji}>{latestBadge ? (badgeEmoji[latestBadge.badgeType] || '🏅') : '🏆'}</Text>
+                <Text style={styles.statEmoji}>{latestBadge ? medalIcon(latestBadge.badgeType) : '🏆'}</Text>
               </View>
               <Text style={styles.statValue}>{achievements.length}</Text>
             </View>

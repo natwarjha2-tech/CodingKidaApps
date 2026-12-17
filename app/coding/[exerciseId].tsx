@@ -372,11 +372,11 @@ export default function CodingEditorScreen() {
           queryClient.invalidateQueries({ queryKey: ['coding-badges'] }); queryClient.invalidateQueries({ queryKey: ['achievements'] });
           if (data.alreadyRewarded) {
             Alert.alert('Solved ✅', 'All tests passed. You already got the reward for this exercise.');
-          } else if (data.pointsAwarded || data.coinsAwarded || data.xpEarned) {
-            // Points + coins by difficulty (every student, first solve only) + XP.
+          } else if (data.coinsAwarded || data.xpEarned) {
+            // Coins by difficulty (every student, first solve only) + XP.
             Alert.alert(
               'Solved ✅',
-              `All tests passed! +${data.pointsAwarded ?? 0} points · +${data.coinsAwarded ?? 0} coins · +${data.xpEarned ?? 0} XP 🎉`,
+              `All tests passed! +${data.coinsAwarded ?? 0} coins · +${data.xpEarned ?? 0} XP 🎉`,
             );
           }
         }

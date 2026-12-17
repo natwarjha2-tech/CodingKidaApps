@@ -7,7 +7,7 @@
  *  - AI ▾ : Hints · Algorithm · Optimal Solution · Next Step · Analyze
  *    (heuristics over the preloaded best solution — no AI call per tap)
  *  - Run → /api/code/run (+ complexity), Submit → every test case via /api/code/run
- *  - Points + coins (server, by difficulty) and the problem's solve rank on the first accepted solve
+ *  - Coins (server, by difficulty) and the problem's solve rank on the first accepted solve
  *  - Local submission history, C/Java compile-check underline
  *
  * Code runs on the SERVER — the phone only edits text. /api/code/run is rate
@@ -326,16 +326,16 @@ export default function CodeEditorProblemScreen() {
         at: new Date().toISOString(), language: lang, status: passed === total ? 'accepted' : 'failed', passed, total,
       }));
 
-      // "My Own" problems are only on this phone: no points, no coins, no leaderboard.
+      // "My Own" problems are only on this phone: no coins, no leaderboard.
       if (passed === total && !problem.id.startsWith('my-')) {
         // Course exercise: also record on the server so Student Progress counts it.
         if (problem.category === 'Course Exercise' && problem.courseId) {
           codeApi.submit({ exerciseId: problem.id, source_code: code, language_id: langObj.judge0Id, courseId: problem.courseId }).catch(() => {});
         }
-        // The server gives the points + coins by difficulty (first solve only) and the solve rank.
+        // The server gives the coins by difficulty (first solve only) and the solve rank.
         playgroundApi.scoreEarn(problem.id).then((d) => {
-          if (!d?.success || !d.pointsAwarded) return;
-          showToast(`🎉 +${d.pointsAwarded} points | +${d.coinsAwarded ?? 0} coins earned!`);
+          if (!d?.success || !d.coinsAwarded) return;
+          showToast(`🎉 +${d.coinsAwarded} coins earned!`);
           setSubmitView((v) => (v.kind === 'result' && v.results === results ? { ...v, rank: d.rank ?? undefined, coinsAwarded: d.coinsAwarded } : v));
           queryClient.invalidateQueries({ queryKey: ['coding-badges'] });
           queryClient.invalidateQueries({ queryKey: ['coins'] });

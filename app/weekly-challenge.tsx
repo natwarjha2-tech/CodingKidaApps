@@ -81,10 +81,10 @@ export default function WeeklyChallengeScreen() {
                 </TouchableOpacity>
               )}
               <View style={styles.tiers}>
-                <Text style={styles.tiersHead}>Pass every test case to win a medal:</Text>
-                <Text style={styles.tierLine}>🏆 1st · Weekly Champion · {data.rewards?.champion ?? 15} coins</Text>
-                <Text style={styles.tierLine}>🎖️ 2nd–3rd · Weekly Finalist · {data.rewards?.finalist ?? 10} coins</Text>
-                <Text style={styles.tierLine}>✅ Everyone else · Weekly Solver · {data.rewards?.solver ?? 5} coins</Text>
+                <Text style={styles.tiersHead}>Pass every test case to win coins:</Text>
+                <Text style={styles.tierLine}>🥇 1st to solve · {data.rewards?.champion ?? 15} coins</Text>
+                <Text style={styles.tierLine}>🥈 2nd–3rd to solve · {data.rewards?.finalist ?? 10} coins</Text>
+                <Text style={styles.tierLine}>🪙 Everyone else who solves it · {data.rewards?.solver ?? 5} coins</Text>
                 <Text style={styles.note}>A new challenge comes every Monday.</Text>
               </View>
             </View>

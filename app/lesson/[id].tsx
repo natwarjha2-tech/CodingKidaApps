@@ -17,6 +17,7 @@ import { LiveIcon } from '@/components/live/LiveIcons';
 import { CoinRewardToast } from '@/components/common/CoinRewardToast';
 import { CodoHelpButton, CodoAnswerCard } from '@/components/lesson/CodoHelp';
 import { CodoPromptModal } from '@/components/lesson/CodoPromptModal';
+import { QuizDonePopup } from '@/components/lesson/QuizDonePopup';
 import { LessonLeaderboardModal } from '@/components/lesson/LessonLeaderboardModal';
 import { getWatchlist, setWatchlist } from '@/utils/watchlist.util';
 import { serverMessage } from '@/utils/apiErrors';
@@ -40,6 +41,11 @@ type Tab = 'notes' | 'quiz' | 'exercise' | 'streak' | 'rate' | 'asknow';
 // when they simply revisit it. It resets on app restart — a genuine fresh
 // re-watch to 90% in a new session will prompt again.
 const _codoPromptedLessons = new Set<string>();
+
+/** Quiz end: the score opens by itself this long after a CORRECT last answer (same as website/desktop). */
+const QUIZ_AUTO_SCORE_MS = 2000;
+/** Quiz end: how long the "Quiz complete!" popup shows before Codo's thank-you card. */
+const QUIZ_DONE_POPUP_MS = 2500;
 
 /**
  * Message when an Exercise / Streak answer could not be graded. The server's
@@ -74,7 +80,14 @@ export default function LessonScreen() {
   const [quizSubmitted, setQuizSubmitted] = useState(false);
   const [currentQuizIndex, setCurrentQuizIndex] = useState(0);
   const [quizScore, setQuizScore] = useState({ correct: 0, total: 0 });
+  // quizCompleted = every question answered (saved, counts as attempted).
+  // quizFinished = the student opened their score ("See my score", or 2 s after a correct
+  // last answer) — so the last question shows its result and Codo help first, like the others.
   const [quizCompleted, setQuizCompleted] = useState(false);
+  const [quizFinished, setQuizFinished] = useState(false);
+  const [quizDonePopup, setQuizDonePopup] = useState(false);
+  const [quizCoins, setQuizCoins] = useState(0);
+  const quizScoreTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [quizAttemptedBefore, setQuizAttemptedBefore] = useState(false);
   // Expanded full-screen quiz view (same content, Close returns to inline tab).
   const [quizExpanded, setQuizExpanded] = useState(false);
@@ -504,6 +517,10 @@ export default function LessonScreen() {
     // lesson and wrongly suppresses Codo's quiz nudge. Mirrors the desktop fix.
     setQuizAttemptedBefore(false);
     setQuizCompleted(false);
+    setQuizFinished(false);
+    setQuizDonePopup(false);
+    setQuizCoins(0);
+    if (quizScoreTimerRef.current) { clearTimeout(quizScoreTimerRef.current); quizScoreTimerRef.current = null; }
     quizPromptShownRef.current = false;
     quizThanksShownRef.current = false;
     userScopedKey('ck_quiz_attempted_lessons').then((key) =>
@@ -556,17 +573,28 @@ export default function LessonScreen() {
     }
   }, [activeTab, quizzes.length, quizCompleted]);
 
-  // When the quiz is fully completed, show the result + Codo thank-you briefly,
-  // then AUTO-CLOSE the full-screen quiz and return to the normal lesson screen.
+  // Score opened: "Quiz complete!" popup first, then (after a moment) close the
+  // full-screen quiz and show Codo's thank-you card — never both at once. Once per lesson.
   useEffect(() => {
-    if (quizCompleted && quizExpanded) {
-      const t = setTimeout(() => {
-        stopCodoVoice();
-        setQuizExpanded(false);
-      }, 3500); // ~3.5s so the student sees the score + hears Codo's thanks
-      return () => clearTimeout(t);
-    }
-  }, [quizCompleted, quizExpanded]);
+    if (!quizFinished || quizThanksShownRef.current) return;
+    quizThanksShownRef.current = true;
+    setQuizDonePopup(true);
+    const t = setTimeout(() => {
+      setQuizDonePopup(false);
+      setQuizExpanded(false);
+      setShowQuizThanks(true);
+    }, QUIZ_DONE_POPUP_MS);
+    return () => clearTimeout(t);
+  }, [quizFinished]);
+  // Leaving the screen: drop a pending "show score" timer.
+  useEffect(() => () => { if (quizScoreTimerRef.current) clearTimeout(quizScoreTimerRef.current); }, []);
+
+  // Open the score: stop Codo's help voice so it never overlaps the thank-you.
+  const finishQuiz = useCallback(() => {
+    if (quizScoreTimerRef.current) { clearTimeout(quizScoreTimerRef.current); quizScoreTimerRef.current = null; }
+    stopCodoVoice();
+    setQuizFinished(true);
+  }, []);
   const exercises = exerciseData?.exercises ?? [];
   const streak = streakData?.streak ?? null;
 
@@ -633,13 +661,6 @@ export default function LessonScreen() {
     return sub;
   }, [navigation, lessonId, lessonCompleted, quizCompleted, quizAttemptedBefore, quizzes.length]);
 
-  // When the quiz is completed, show Codo's thank-you (once).
-  useEffect(() => {
-    if (quizCompleted && !quizThanksShownRef.current) {
-      quizThanksShownRef.current = true;
-      setShowQuizThanks(true);
-    }
-  }, [quizCompleted]);
 
   // Shared gate used by the header back arrow (and any explicit leave action).
   // If the lesson is ≥90% watched, has an unattempted quiz, and we haven't
@@ -1171,9 +1192,12 @@ export default function LessonScreen() {
       XPService.awardXP(`quiz-correct:${currentQuiz.id}`, XP_REWARDS.quizCorrect);
     }
 
-    // Check if this is last question
+    // Check if this is last question. The quiz is complete (saved) now; the score opens
+    // when the student taps "See my score" — or by itself after a CORRECT last answer,
+    // so a WRONG last answer still shows Codo's help first (same as website/desktop).
     if (currentQuizIndex === quizzes.length - 1) {
       setQuizCompleted(true);
+      if (isCorrect) quizScoreTimerRef.current = setTimeout(finishQuiz, QUIZ_AUTO_SCORE_MS);
       // Award XP for completing the quiz (once per lesson quiz)
       XPService.awardXP(`quiz-complete:${lessonId}`, XP_REWARDS.quizComplete);
       // Mark lesson quiz as attempted (prevents future coin rewards) — user-scoped
@@ -1200,6 +1224,7 @@ export default function LessonScreen() {
         if (res.coinsAwarded && res.coinsAwarded > 0) {
           queryClient.invalidateQueries({ queryKey: ['coins'] });
           setCoinToast({ coins: res.coinsAwarded, badge: res.badge, rank: res.rank });
+          setQuizCoins((c) => c + (res.coinsAwarded ?? 0)); // shown in the "Quiz complete!" popup
         }
       } catch {}
     }
@@ -1285,7 +1310,7 @@ export default function LessonScreen() {
   const quizBody = quizzes.length > 0 ? (
     <View>
       {/* Previously attempted warning */}
-      {quizAttemptedBefore && !quizCompleted && (
+      {quizAttemptedBefore && !quizFinished && (
         <View style={[styles.result, { backgroundColor: Colors.warningLight, borderColor: Colors.warning, marginBottom: 12, marginTop: 0 }]}>
           <Text style={[styles.resultText, { color: Colors.warning, fontWeight: '800' }]}>
             ⚠️ You attempted this quiz before. Try again only for Practice.
@@ -1294,7 +1319,7 @@ export default function LessonScreen() {
         </View>
       )}
 
-      {quizCompleted ? (
+      {quizFinished ? (
         <View style={[styles.result, styles.resultCorrect, { marginBottom: 16, marginTop: 0 }]}>
           <Text style={[styles.resultText, { fontWeight: '800', fontSize: 15 }]}>
             🎉 You completed this quiz with {quizScore.correct}/{quizzes.length} Correct
@@ -1369,6 +1394,14 @@ export default function LessonScreen() {
                   }}
                 >
                   <Text style={styles.submitBtnText}>Next Question →</Text>
+                </TouchableOpacity>
+              )}
+              {currentQuizIndex === quizzes.length - 1 && (
+                <TouchableOpacity
+                  style={[styles.submitBtn, styles.scoreBtn]}
+                  onPress={finishQuiz}
+                >
+                  <Text style={[styles.submitBtnText, styles.scoreBtnText]}>See my score 🏁</Text>
                 </TouchableOpacity>
               )}
             </View>
@@ -2072,6 +2105,9 @@ export default function LessonScreen() {
         onClose={() => setLessonBoardOpen(false)}
       />
 
+      {/* "Quiz complete!" popup, then (after QUIZ_DONE_POPUP_MS) Codo's thank-you below. */}
+      <QuizDonePopup visible={quizDonePopup} correct={quizScore.correct} total={quizzes.length} coins={quizCoins} />
+
       {/* Codo thank-you after the quiz is completed. Single dismiss button. */}
       <CodoPromptModal
         visible={showQuizThanks}
@@ -2298,6 +2334,9 @@ const styles = StyleSheet.create({
   },
   submitBtnDisabled: { opacity: 0.5 },
   submitBtnText: { color: Colors.white, fontSize: Typography.base, fontWeight: FontWeight.bold },
+  // "See my score 🏁" (same amber → orange button as the website and desktop).
+  scoreBtn: { marginTop: 12, backgroundColor: '#f59e0b' },
+  scoreBtnText: { color: '#431407', fontWeight: FontWeight.extrabold },
   result: { borderRadius: Radius.md, padding: Spacing.md, marginTop: Spacing.md, borderWidth: 1 },
   resultCorrect: { backgroundColor: Colors.successLight, borderColor: Colors.success },
   resultWrong: { backgroundColor: Colors.dangerLight, borderColor: Colors.danger },

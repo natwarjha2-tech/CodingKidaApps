@@ -3,7 +3,8 @@ import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Modal, ActivityIn
 import { useQuery } from '@tanstack/react-query';
 import { coinsApi } from '@/api';
 import { useAuthStore } from '@/store';
-import { formatCoinTx } from '@/utils/coinTx.util';
+import { coinCard } from '@/utils/activityCard.util';
+import { ActivityCard, activityWhen } from './ActivityCard';
 import type { CoinTransaction } from '@/types';
 import { Colors, Spacing, Typography, FontWeight, Radius } from '@/theme';
 
@@ -46,14 +47,6 @@ export function CoinsModal({ visible, onClose }: CoinsModalProps) {
   const totalCoins = data?.totalCoins ?? 0;
   const transactions = [...(data?.transactions ?? []), ...older];
 
-  // Show date + time (not just time) so users know WHEN a coin was credited.
-  // e.g. "12 Sep, 12:30 PM"
-  const formatDate = (dateStr: string) => {
-    const d = new Date(dateStr);
-    const date = d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-    const time = d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true });
-    return `${date}, ${time}`;
-  };
 
   return (
     <Modal
@@ -86,26 +79,9 @@ export function CoinsModal({ visible, onClose }: CoinsModalProps) {
             {transactions.length === 0 ? (
               <Text style={styles.emptyText}>No rewards yet. Complete quizzes to earn coins!</Text>
             ) : (
-              transactions.map((tx, i) => {
-                const disp = formatCoinTx(tx);
-                return (
-                  <View key={tx.id ?? `${tx.createdAt}-${i}`} style={styles.txItem}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.txReason} numberOfLines={2}>{disp.title}</Text>
-                      {disp.subtitle ? (
-                        <Text style={styles.txSub} numberOfLines={2}>{disp.subtitle}</Text>
-                      ) : null}
-                    </View>
-                    <Text style={[
-                      styles.txCoins,
-                      { color: tx.type === 'EARNED' ? Colors.success : Colors.danger },
-                    ]}>
-                      {tx.type === 'EARNED' ? '+' : '-'}{tx.coins}
-                    </Text>
-                    <Text style={styles.txTime}>{formatDate(tx.createdAt)}</Text>
-                  </View>
-                );
-              })
+              transactions.map((tx, i) => (
+                <ActivityCard key={tx.id ?? `${tx.createdAt}-${i}`} card={coinCard(tx)} when={activityWhen(tx.createdAt)} />
+              ))
             )}
             {!!cursor && (
               <TouchableOpacity style={styles.moreBtn} onPress={loadMore} disabled={loadingMore}>
@@ -187,7 +163,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.sm,
   },
   transactions: {
-    maxHeight: 320,
+    maxHeight: 420,
   },
   moreBtn: {
     alignItems: 'center',
@@ -203,35 +179,6 @@ const styles = StyleSheet.create({
     fontSize: Typography.sm,
     textAlign: 'center',
     paddingVertical: Spacing.xl,
-  },
-  txItem: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    paddingVertical: Spacing.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.04)',
-    gap: Spacing.sm,
-  },
-  txReason: {
-    color: Colors.text,
-    fontSize: Typography.sm,
-    fontWeight: FontWeight.semibold,
-  },
-  txSub: {
-    color: Colors.muted,
-    fontSize: Typography.xs,
-    marginTop: 2,
-    lineHeight: 15,
-  },
-  txCoins: {
-    fontSize: Typography.sm,
-    fontWeight: FontWeight.bold,
-  },
-  txTime: {
-    color: Colors.muted,
-    fontSize: Typography.xs,
-    maxWidth: 92,
-    textAlign: 'right',
   },
   footer: {
     marginTop: Spacing.lg,

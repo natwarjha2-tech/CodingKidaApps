@@ -17,7 +17,8 @@ export interface WeeklyReportInput {
   coins: number;
   achievements: number;
   courses: { title: string; percent: number; done: number; total: number }[];
-  codeArena?: { points: number; solved: number } | null;
+  /** Coding problems solved and coins earned from coding (from the server). */
+  codeArena?: { coins: number; solved: number } | null;
   /** One friendly line, e.g. "You're on a roll!" */
   motivation?: string;
 }
@@ -58,8 +59,8 @@ export function buildWeeklyReportMessage(r: WeeklyReportInput): string {
     `🪙 Coins: *${r.coins}*`,
     `🏆 Achievements: *${r.achievements}*`,
   ];
-  if (r.codeArena && (r.codeArena.solved > 0 || r.codeArena.points > 0)) {
-    lines.push(`💻 Code Arena: *${r.codeArena.points} points* · ${r.codeArena.solved} problem${r.codeArena.solved === 1 ? '' : 's'} solved`);
+  if (r.codeArena && (r.codeArena.solved > 0 || r.codeArena.coins > 0)) {
+    lines.push(`💻 Coding: *${r.codeArena.solved} problem${r.codeArena.solved === 1 ? '' : 's'} solved* · ${r.codeArena.coins} coins`);
   }
   if (r.courses.length > 0) {
     lines.push('', '📚 *Course progress*');

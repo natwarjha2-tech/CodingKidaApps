@@ -9,8 +9,9 @@ export interface DayActivity {
   lessons: { title: string; module: string | null; course: string | null; at: string }[];
   quizzes: { lesson: string; module?: string | null; course: string | null; correct: number; total: number; at: string }[];
   exercises: { title: string; lesson: string | null; module?: string | null; course?: string | null; language: string | null; passed: boolean; attempts: number; at: string }[];
-  coins: { type: string; coins: number; reason: string; lesson?: string | null; module?: string | null; course?: string | null; at: string }[];
-  badges: { title: string; lesson: string; module?: string | null; course?: string | null; at: string }[];
+  /** `reason` is the stored reason (has internal ids); `text` is the readable line (older servers: missing). */
+  coins: { type: string; coins: number; reason: string; text?: string; lesson?: string | null; module?: string | null; course?: string | null; at: string }[];
+  badges: { title: string; badgeType?: string; lesson: string; module?: string | null; course?: string | null; at: string }[];
 }
 
 export interface SubscriptionCourse {

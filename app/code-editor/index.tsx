@@ -16,8 +16,9 @@ import { playgroundApi, type PlaygroundProblem, type LeaderboardEntry } from '@/
 import { useAuthStore } from '@/store';
 import { CODING_LANGUAGES, getDefaultStarter, type CodingLangId } from '@/components/coding/codingLanguages';
 import { loadMyProblems, saveMyProblems } from '@/components/coding/playgroundStore';
-import type { CodingScore } from '@/api/xp.api';
+import type { CodingScore, CodingSolvedRow } from '@/api/xp.api';
 import { useCodingScore } from '@/hooks';
+import { ActivityCard, activityWhen } from '@/components/common/ActivityCard';
 import { Colors } from '@/theme';
 
 type Tab = 'all' | 'my' | 'score';
@@ -45,7 +46,7 @@ export default function CodeEditorHome() {
     [data, problems]
   );
 
-  // Coding Score from the server (points, coins, solved problems, submissions): same on every device.
+  // Coding Score from the server (coins, solved problems, submissions): same on every device.
   const { data: serverCoding, isError: scoreError, refetch: refetchServerCoding } = useCodingScore();
 
   const solvedIds = useMemo(() => new Set((serverCoding?.solved ?? []).map((s) => s.problemId)), [serverCoding]);
@@ -237,7 +238,22 @@ export default function CodeEditorHome() {
 }
 
 // ── Coding Score tab (all numbers from the server) ───────────────────────────
-const localDay = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+
+/**
+ * Open a solved problem again for practice: Code Arena problems in the Code Arena editor,
+ * lesson exercises in the lesson's coding screen. Returns null when it can't be opened
+ * (an older server that doesn't send the exercise's lesson).
+ */
+function practiceAction(s: CodingSolvedRow): (() => void) | null {
+  if (s.kind === 'arena') {
+    return () => router.push({ pathname: '/code-editor/[problemId]', params: { problemId: s.problemId } } as never);
+  }
+  if (!s.lessonId) return null;
+  return () => router.push({
+    pathname: '/coding/[exerciseId]',
+    params: { exerciseId: s.problemId, lessonId: s.lessonId, ...(s.courseId ? { courseId: s.courseId } : {}) },
+  } as never);
+}
 
 function ScoreTab({ server, error, onRetry, onRank }: {
   server?: CodingScore;
@@ -260,70 +276,48 @@ function ScoreTab({ server, error, onRetry, onRank }: {
   const history = server.history ?? [];
   const submissions = server.submissions ?? [];
   const solved = server.solved ?? [];
-  const points = server.pointsBySource ?? { arena: 0, exercise: 0 };
-  const weeklyCoins = history.filter((h) => h.source === 'weekly').reduce((s, h) => s + h.coins, 0);
-  const year = new Date().getFullYear();
-  const solvedThisYear = solved.filter((s) => new Date(s.at).getFullYear() === year).length;
-  const perDay = new Map<string, number>();
-  for (const s of solved) { const k = localDay(new Date(s.at)); perDay.set(k, (perDay.get(k) ?? 0) + 1); }
-  const cells: { key: string; count: number }[] = [];
-  for (let d = 48; d >= 0; d--) {
-    const dt = new Date(); dt.setDate(dt.getDate() - d);
-    const k = localDay(dt);
-    cells.push({ key: k, count: perDay.get(k) ?? 0 });
-  }
 
   return (
     <ScrollView contentContainerStyle={{ padding: 12, paddingBottom: 40 }}>
-      <View style={styles.scoreCard}>
-        <Text style={styles.scoreNum}>{server.codingPoints ?? 0}</Text>
-        <Text style={styles.scoreLbl}>Total Points</Text>
-        <Text style={styles.scoreCoins}>🪙 {server.codingCoins} coins earned from coding</Text>
-        <Text style={styles.scoreSplit}>
-          Code Arena {points.arena} pts · Exercises {points.exercise} pts{weeklyCoins > 0 ? ` · Weekly ${weeklyCoins} coins` : ''}
-        </Text>
-      </View>
-
-      <View style={styles.heatCard}>
-        <Text style={styles.heatTitle}>{solvedThisYear} problem{solvedThisYear === 1 ? '' : 's'} solved in {year}</Text>
-        <View style={styles.heat}>
-          {cells.map((c) => (
-            <View key={c.key} style={[styles.heatCell, { backgroundColor: `rgba(34,197,94,${c.count === 0 ? 0.1 : c.count === 1 ? 0.4 : c.count === 2 ? 0.6 : 0.9})` }]} />
-          ))}
+      {/* Coins from coding: Code Arena, lesson coding exercises and the weekly challenge */}
+      <View style={styles.coinHero}>
+        <View style={[styles.coinBlob, styles.coinBlobA]} />
+        <View style={[styles.coinBlob, styles.coinBlobB]} />
+        <View style={styles.coinBadge}><Text style={styles.coinBadgeEmoji}>🪙</Text></View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.coinHeroLabel}>MY CODING COINS</Text>
+          <Text style={styles.coinHeroNum}>{server.codingCoins}</Text>
+          <Text style={styles.coinHeroSub}>
+            {server.codingCoins > 0 ? 'Great coding! Solve more to earn more 🚀' : 'Solve your first problem to earn coins 🚀'}
+          </Text>
         </View>
       </View>
 
       {solved.length === 0 ? (
         <View style={styles.empty}>
-          <Text style={styles.emptyIcon}>📊</Text>
-          <Text style={styles.muted}>No problems solved yet.{'\n'}Start solving to earn points!</Text>
+          <Text style={styles.emptyIcon}>🧩</Text>
+          <Text style={styles.muted}>No problems solved yet.{'\n'}Start solving to earn coins!</Text>
         </View>
       ) : (
         <>
-          <Text style={styles.solvedHead}>Solved Problems ({solved.length})</Text>
-          {solved.map((s) => {
-            const c = DIFF_COLORS[s.difficulty] || '#f59e0b';
-            return (
-              <View key={s.problemId} style={styles.solvedCard}>
-                <View style={styles.rowBetween}>
-                  <Text style={styles.solvedTitle} numberOfLines={1}>✅ {s.title}</Text>
-                  <View style={[styles.diff, { backgroundColor: c + '20', borderColor: c + '40' }]}>
-                    <Text style={[styles.diffText, { color: c }]}>{(s.difficulty || '').toUpperCase()}</Text>
-                  </View>
-                </View>
-                <View style={[styles.rowBetween, { marginTop: 6 }]}>
-                  <Text style={styles.solvedMeta} numberOfLines={1}>
-                    <Text style={{ color: '#a78bfa' }}>+{s.points}pts  </Text>
-                    <Text style={{ color: '#fbbf24' }}>+{s.points * 2}🪙  </Text>
-                    {s.kind === 'arena' ? 'Code Arena' : 'Exercise'}  {fmtDate(s.at)}
-                  </Text>
-                  <TouchableOpacity style={styles.rankBtn} onPress={() => onRank(s.problemId, s.title)}>
-                    <Text style={styles.rankBtnText}>🏆 Rank</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            );
-          })}
+          <Text style={styles.solvedHead}>Solved Problems ({solved.length}) · tap to practise again</Text>
+          {solved.map((s) => (
+            <ActivityCard
+              key={s.problemId}
+              card={s.card ?? {
+                kind: s.kind, icon: '💻', title: s.title,
+                tag: `${s.kind === 'arena' ? 'CODE ARENA' : 'EXERCISE'} · ${(s.difficulty || '').toUpperCase()}`,
+                path: [], coins: 0,
+              }}
+              when={activityWhen(s.at, false)}
+              onPress={practiceAction(s) ?? undefined}
+              footer={(
+                <TouchableOpacity style={styles.rankBtn} onPress={() => onRank(s.problemId, s.title)} hitSlop={6}>
+                  <Text style={styles.rankBtnText}>🏆 Rank</Text>
+                </TouchableOpacity>
+              )}
+            />
+          ))}
         </>
       )}
 
@@ -332,15 +326,11 @@ function ScoreTab({ server, error, onRetry, onRank }: {
       {history.length === 0 ? (
         <Text style={[styles.muted, { marginBottom: 8 }]}>No coding coins yet. Solve an exercise or this week's challenge!</Text>
       ) : history.map((h, i) => (
-        <View key={`${h.at}-${i}`} style={styles.solvedCard}>
-          <View style={styles.rowBetween}>
-            <Text style={styles.solvedTitle} numberOfLines={2}>{h.text}</Text>
-            <Text style={{ color: '#fbbf24', fontSize: 13, fontWeight: '800' }}>+{h.coins} 🪙</Text>
-          </View>
-          <Text style={[styles.solvedMeta, { marginTop: 4 }]}>
-            {h.source === 'weekly' ? 'Weekly Challenge' : h.source === 'exercise' ? 'Lesson exercise' : 'Code Arena'} · {fmtDate(h.at)}
-          </Text>
-        </View>
+        <ActivityCard
+          key={`${h.at}-${i}`}
+          card={h.card ?? { kind: h.source, icon: '💻', title: h.text, tag: '', path: [], coins: h.coins }}
+          when={activityWhen(h.at)}
+        />
       ))}
 
       {/* All coding submissions (lesson exercises + weekly challenge) */}
@@ -486,15 +476,22 @@ const styles = StyleSheet.create({
   lbCoins: { color: '#fbbf24', fontSize: 12, fontWeight: '700' },
 
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  scoreCard: { padding: 18, borderRadius: 14, backgroundColor: 'rgba(108,71,255,0.12)', borderWidth: 1, borderColor: 'rgba(108,71,255,0.2)', alignItems: 'center', marginBottom: 12 },
-  scoreNum: { color: '#fff', fontSize: 34, fontWeight: '800' },
-  scoreLbl: { color: '#a78bfa', fontSize: 12, fontWeight: '600', marginBottom: 8 },
-  scoreSplit: { color: Colors.muted, fontSize: 11.5, fontWeight: '600', marginTop: 6, textAlign: 'center' },
-  scoreCoins: { color: '#fbbf24', fontSize: 15, fontWeight: '700' },
-  heatCard: { padding: 12, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: Colors.border, marginBottom: 12 },
-  heatTitle: { color: '#fff', fontSize: 13, fontWeight: '700', marginBottom: 10 },
-  heat: { flexDirection: 'row', flexWrap: 'wrap', gap: 3 },
-  heatCell: { width: '13%', aspectRatio: 1, borderRadius: 3 },
+  coinHero: {
+    flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18, borderRadius: 22, marginBottom: 14, overflow: 'hidden',
+    backgroundColor: '#5B2EF0', borderWidth: 2, borderColor: 'rgba(251,191,36,0.45)',
+  },
+  coinBlob: { position: 'absolute', borderRadius: 999 },
+  coinBlobA: { width: 140, height: 140, right: -40, top: -50, backgroundColor: 'rgba(251,191,36,0.22)' },
+  coinBlobB: { width: 90, height: 90, left: -30, bottom: -40, backgroundColor: 'rgba(236,72,153,0.25)' },
+  coinBadge: {
+    width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: '#fbbf24', borderWidth: 4, borderColor: '#fde68a', transform: [{ rotate: '-8deg' }],
+  },
+  coinBadgeEmoji: { fontSize: 34 },
+  coinHeroLabel: { color: '#fde68a', fontSize: 11, fontWeight: '900', letterSpacing: 1 },
+  coinHeroNum: { color: '#fff', fontSize: 38, fontWeight: '900', lineHeight: 44 },
+  coinHeroSub: { color: 'rgba(255,255,255,0.88)', fontSize: 12.5, fontWeight: '700', marginTop: 2 },
+
   solvedHead: { color: Colors.muted, fontSize: 12, fontWeight: '700', marginBottom: 8 },
   solvedCard: { padding: 12, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: Colors.border, marginBottom: 8 },
   solvedTitle: { flex: 1, color: '#fff', fontSize: 13, fontWeight: '700' },

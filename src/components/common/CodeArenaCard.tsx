@@ -1,7 +1,7 @@
 /**
  * Dashboard hero card for the Code Arena (practice problems, AI help, score).
  * Bright, game-like look for kids: violet card, floating 💻 tile, feature
- * chips, the student's own points / coins (from the server) and a big "Play now" button.
+ * chips, the student's own coding coins (from the server) and a big "Play now" button.
  */
 import { useCallback, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Animated, Easing } from 'react-native';
@@ -14,7 +14,7 @@ const VIOLET = '#5B2EF0';
 export function CodeArenaCard() {
   const userId = useAuthStore((s) => s.user?.id);
   const float = useRef(new Animated.Value(0)).current;
-  // Points + coins earned from coding (exercises, weekly challenge, Code Arena) — from the server.
+  // Coins earned from coding (exercises, weekly challenge, Code Arena) — from the server.
   const { data: coding, refetch: refetchCoding } = useCodingScore();
 
   // Gentle floating animation on the 💻 tile.
@@ -33,7 +33,6 @@ export function CodeArenaCard() {
   useFocusEffect(useCallback(() => { if (userId) refetchCoding(); }, [userId, refetchCoding]));
 
   const translateY = float.interpolate({ inputRange: [0, 1], outputRange: [0, -6] });
-  const points = coding?.codingPoints ?? 0;
 
   return (
     <TouchableOpacity
@@ -68,9 +67,9 @@ export function CodeArenaCard() {
 
       <View style={s.bottomRow}>
         <View style={s.statsCol}>
-          {coding && (points > 0 || coding.codingCoins > 0 || coding.badges.length > 0) ? (
+          {coding && (coding.codingCoins > 0 || coding.badges.length > 0) ? (
             <Text style={s.stats} numberOfLines={2}>
-              ⭐ {points} points   🪙 {coding.codingCoins} coins from coding{coding.badges.length > 0 ? `   🏅 ${coding.badges.length} medal${coding.badges.length === 1 ? '' : 's'}` : ''}
+              🪙 {coding.codingCoins} coins from coding{coding.badges.length > 0 ? `   🏅 ${coding.badges.length} medal${coding.badges.length === 1 ? '' : 's'}` : ''}
             </Text>
           ) : (
             <Text style={s.stats} numberOfLines={2}>Solve your first challenge and earn 🪙 coins!</Text>

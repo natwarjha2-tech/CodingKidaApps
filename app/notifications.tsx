@@ -8,6 +8,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { Colors } from '@/theme';
 import { CertificateViewer } from '@/components/finalTest/CertificateViewer';
+import { ActivityCard, activityWhen } from '@/components/common/ActivityCard';
 import { useNotifications, patchNotificationsCache, NOTIFICATIONS_QUERY_KEY } from '@/hooks';
 import {
   markNotifAsRead,
@@ -16,10 +17,32 @@ import {
   clearAllNotifs,
   type NotifItem,
 } from '@/services/notification.service';
+import type { ActivityCardData, ActivityKind } from '@/types';
 
 // ═══════════════════════════════════════════════════════
-// HELPERS
+// BUILD AN ActivityCardData FROM A NOTIFICATION
+// (lets us reuse the same achievement card look)
 // ═══════════════════════════════════════════════════════
+
+/** Map notification type → ActivityKind colour scheme */
+function notifKind(type: string): ActivityKind {
+  switch (type) {
+    case 'achievement':
+    case 'leaderboard_winner':
+    case 'weekly_streak':     return 'weekly';
+    case 'course_enrolled':
+    case 'new_course':
+    case 'certificate_earned':
+    case 'new_homework':      return 'exercise';
+    case 'coins_earned':
+    case 'coupon_redeemed':
+    case 'welcome':           return 'reward';
+    case 'coins_spent':       return 'mall';
+    case 'lesson_question':
+    case 'lesson_answer':     return 'arena';
+    default:                  return 'quiz';
+  }
+}
 
 function getIcon(type: string): string {
   switch (type) {
@@ -46,27 +69,69 @@ function getIcon(type: string): string {
   }
 }
 
-function getIconBg(type: string): string {
+/** Human-readable tag line from notification type */
+function notifTag(type: string): string {
   switch (type) {
-    case 'course_enrolled':    return '#14532d';
-    case 'payment_failed':     return '#450a0a';
-    case 'new_course':         return '#2e1065';
-    case 'achievement':        return '#451a03';
-    case 'weekly_streak':      return '#431407';
-    case 'leaderboard_winner': return '#451a03';
-    case 'app_update':         return '#172554';
-    case 'coins_earned':       return '#451a03';
-    case 'coins_spent':        return '#2e1065';
-    case 'badge_lost':         return '#172554';
-    case 'password_changed':   return '#450a0a';
-    case 'new_homework':       return '#14532d';
-    case 'lesson_question':    return '#451a03';
-    case 'lesson_answer':      return '#2e1065';
-    case 'coupon_redeemed':    return '#2e1065';
-    case 'welcome':            return '#2e1065';
-    case 'download_expiring':  return '#431407';
-    default:                   return '#1e1e2e';
+    case 'course_enrolled':    return 'ENROLLED';
+    case 'payment_failed':     return 'PAYMENT';
+    case 'new_course':         return 'NEW COURSE';
+    case 'achievement':        return 'ACHIEVEMENT';
+    case 'certificate_earned': return 'CERTIFICATE';
+    case 'weekly_streak':      return 'STREAK';
+    case 'leaderboard_winner': return 'LEADERBOARD';
+    case 'app_update':         return 'UPDATE';
+    case 'coins_earned':       return 'COINS EARNED';
+    case 'coins_spent':        return 'COINS SPENT';
+    case 'badge_lost':         return 'BADGE';
+    case 'password_changed':   return 'SECURITY';
+    case 'new_homework':       return 'HOMEWORK';
+    case 'lesson_question':    return 'QUESTION';
+    case 'lesson_answer':      return 'ANSWER';
+    case 'coupon_redeemed':    return 'COUPON';
+    case 'welcome':            return 'WELCOME';
+    case 'download_expiring':  return 'DOWNLOAD';
+    default:                   return 'NOTIFICATION';
   }
+}
+
+/** Pull course/module/lesson breadcrumb from notification metadata */
+function notifPath(meta: Record<string, unknown> | null): ActivityCardData['path'] {
+  if (!meta) return [];
+  const steps: ActivityCardData['path'] = [];
+  if (typeof meta.courseTitle === 'string' && meta.courseTitle)
+    steps.push({ icon: '📚', label: meta.courseTitle });
+  if (typeof meta.moduleTitle === 'string' && meta.moduleTitle)
+    steps.push({ icon: '📦', label: meta.moduleTitle });
+  if (typeof meta.lessonTitle === 'string' && meta.lessonTitle)
+    steps.push({ icon: '🎬', label: meta.lessonTitle });
+  return steps;
+}
+
+/** Build an ActivityCardData from any NotifItem */
+function notifToCard(item: NotifItem): ActivityCardData {
+  const meta = item.metadata ?? {};
+  const details: ActivityCardData['details'] = [];
+  if (typeof meta.score === 'number') details.push({ label: 'Score', value: `${meta.score}%` });
+  if (typeof meta.rank === 'number') details.push({ label: 'Rank', value: `#${meta.rank}` });
+  if (typeof meta.coins === 'number' && meta.coins !== 0)
+    details.push({ label: 'Coins', value: `${meta.coins > 0 ? '+' : ''}${meta.coins}` });
+  if (typeof meta.courseName === 'string' && meta.courseName)
+    details.push({ label: 'Course', value: meta.courseName });
+
+  const coins =
+    typeof meta.coins === 'number' ? meta.coins :
+    item.type === 'coins_earned' ? (typeof meta.amount === 'number' ? meta.amount : 0) :
+    item.type === 'coins_spent'  ? (typeof meta.amount === 'number' ? -meta.amount : 0) : 0;
+
+  return {
+    kind: notifKind(item.type),
+    icon: getIcon(item.type),
+    title: item.title,
+    tag: notifTag(item.type),
+    path: notifPath(item.metadata),
+    details: details.length ? details : undefined,
+    coins,
+  };
 }
 
 function timeAgo(iso: string): string {
@@ -79,7 +144,7 @@ function timeAgo(iso: string): string {
 }
 
 // ═══════════════════════════════════════════════════════
-// NOTIFICATION ITEM COMPONENT
+// NOTIFICATION LIST ITEM — same ActivityCard look
 // ═══════════════════════════════════════════════════════
 
 function NotifCard({
@@ -91,25 +156,13 @@ function NotifCard({
   onPress: (item: NotifItem) => void;
   onDelete: (id: string) => void;
 }) {
+  const card = notifToCard(item);
   return (
-    <TouchableOpacity
-      style={[styles.card, !item.read && styles.cardUnread]}
-      onPress={() => onPress(item)}
-      activeOpacity={0.75}
-    >
+    <View style={[styles.cardWrapper, !item.read && styles.cardWrapperUnread]}>
       {/* Unread dot */}
       {!item.read && <View style={styles.unreadDot} />}
 
-      <View style={[styles.iconBox, { backgroundColor: getIconBg(item.type) }]}>
-        <Text style={styles.iconText}>{getIcon(item.type)}</Text>
-      </View>
-
-      <View style={styles.cardContent}>
-        <Text style={styles.cardTitle} numberOfLines={1}>{item.title}</Text>
-        <Text style={styles.cardBody} numberOfLines={2}>{item.body}</Text>
-        <Text style={styles.cardTime}>{timeAgo(item.createdAt)}</Text>
-      </View>
-
+      {/* Delete button */}
       <TouchableOpacity
         style={styles.deleteBtn}
         onPress={() => onDelete(item.id)}
@@ -117,7 +170,69 @@ function NotifCard({
       >
         <Text style={styles.deleteBtnText}>✕</Text>
       </TouchableOpacity>
-    </TouchableOpacity>
+
+      {/* Wrap the card in TouchableOpacity so the whole card is tappable
+          but no "▶ Practise" label appears (that only shows when onPress
+          is passed directly to ActivityCard) */}
+      <TouchableOpacity activeOpacity={0.8} onPress={() => onPress(item)}>
+        <ActivityCard
+          card={card}
+          when={timeAgo(item.createdAt)}
+        />
+      </TouchableOpacity>
+    </View>
+  );
+}
+
+// ═══════════════════════════════════════════════════════
+// DETAIL MODAL — ActivityCard + full body text
+// ═══════════════════════════════════════════════════════
+
+function NotifDetail({
+  item,
+  onClose,
+}: {
+  item: NotifItem;
+  onClose: () => void;
+}) {
+  const card = notifToCard(item);
+  return (
+    <Modal
+      visible
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+    >
+      <TouchableOpacity style={styles.overlay} activeOpacity={1} onPress={onClose}>
+        <TouchableOpacity style={styles.sheet} activeOpacity={1}>
+          {/* Close button */}
+          <TouchableOpacity
+            onPress={onClose}
+            style={styles.closeBtn}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Text style={styles.closeBtnText}>✕</Text>
+          </TouchableOpacity>
+
+          <ScrollView contentContainerStyle={styles.sheetBody} showsVerticalScrollIndicator={false}>
+            {/* Same card design as the list */}
+            <ActivityCard card={card} when={activityWhen(item.createdAt)} />
+
+            {/* Full notification body below the card */}
+            <View style={styles.msgBox}>
+              <Text style={styles.msgText}>{item.body}</Text>
+            </View>
+          </ScrollView>
+
+          {/* Footer */}
+          <View style={styles.sheetFooter}>
+            <TouchableOpacity style={styles.sheetFooterBtn} onPress={onClose}>
+              <Text style={styles.sheetFooterBtnText}>Close</Text>
+            </TouchableOpacity>
+          </View>
+        </TouchableOpacity>
+      </TouchableOpacity>
+    </Modal>
   );
 }
 
@@ -128,38 +243,26 @@ function NotifCard({
 export default function NotificationsScreen() {
   const params = useLocalSearchParams<{ open?: string }>();
   const queryClient = useQueryClient();
-  const [selected, setSelected] = useState<NotifItem | null>(null); // popup detail
+  const [selected, setSelected] = useState<NotifItem | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [cert, setCert] = useState<{ code: string; courseTitle?: string; percent?: number } | null>(null);
 
-  // React Query → instant render from cache, fresh sync in background.
   const { data, isLoading, refetch } = useNotifications();
   const items = data?.items ?? [];
   const unreadCount = data?.unreadCount ?? 0;
-  // Only show the full-screen spinner when there is genuinely nothing to show
-  // yet (first ever load with an empty cache). Otherwise render instantly.
   const loading = isLoading && items.length === 0;
 
   const loadNotifications = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
-    try {
-      await refetch();
-    } finally {
-      setRefreshing(false);
-    }
+    try { await refetch(); } finally { setRefreshing(false); }
   }, [refetch]);
-
-  // ── Handlers ── (optimistic cache patches → instant UI + consistent badge)
 
   const handlePress = useCallback((item: NotifItem) => {
     if (!item.read) {
       patchNotificationsCache(queryClient, (list) => list.map(n => n.id === item.id ? { ...n, read: true } : n));
-      markNotifAsRead(item.id); // fire & forget
+      markNotifAsRead(item.id);
     }
 
-    // Lesson Q&A notifications deep-link into the lesson's Doubts chat tab
-    // (mirrors desktop's "Open Chat"). Resolve the lessonId from metadata first,
-    // then fall back to parsing the action deeplink target ("/lesson/<id>").
     if (item.type === 'lesson_question' || item.type === 'lesson_answer') {
       const meta = (item.metadata || {}) as Record<string, unknown>;
       let lessonId = typeof meta.lessonId === 'string' ? meta.lessonId : '';
@@ -167,13 +270,9 @@ export default function NotificationsScreen() {
         const m = item.action.target.match(/\/lesson\/([^/?#]+)/);
         if (m) lessonId = m[1];
       }
-      if (lessonId) {
-        router.push(`/lesson/${lessonId}?tab=asknow`);
-        return;
-      }
+      if (lessonId) { router.push(`/lesson/${lessonId}?tab=asknow`); return; }
     }
 
-    // Course completed → open the certificate (download / share inside).
     if (item.type === 'certificate_earned') {
       const meta = (item.metadata || {}) as Record<string, unknown>;
       let code = typeof meta.certificateCode === 'string' ? meta.certificateCode : '';
@@ -191,11 +290,9 @@ export default function NotificationsScreen() {
       }
     }
 
-    // Everything else → open detail popup (no navigation)
     setSelected({ ...item, read: true });
   }, [queryClient]);
 
-  // Auto-open a specific notification popup when arriving via push tap (?open=<id>)
   useEffect(() => {
     if (!params.open || items.length === 0) return;
     const match = items.find(n => n.id === params.open);
@@ -204,12 +301,12 @@ export default function NotificationsScreen() {
 
   const handleDelete = useCallback(async (id: string) => {
     patchNotificationsCache(queryClient, (list) => list.filter(n => n.id !== id));
-    deleteNotif(id); // fire & forget
+    deleteNotif(id);
   }, [queryClient]);
 
   const handleMarkAllRead = useCallback(async () => {
     patchNotificationsCache(queryClient, (list) => list.map(n => ({ ...n, read: true })));
-    markAllNotifsAsRead(); // fire & forget
+    markAllNotifsAsRead();
   }, [queryClient]);
 
   const handleClearAll = useCallback(() => {
@@ -218,13 +315,11 @@ export default function NotificationsScreen() {
       {
         text: 'Clear', style: 'destructive', onPress: () => {
           queryClient.setQueryData(NOTIFICATIONS_QUERY_KEY, { items: [], nextCursor: null, unreadCount: 0 });
-          clearAllNotifs(); // fire & forget (also clears the AsyncStorage cache)
+          clearAllNotifs();
         },
       },
     ]);
   }, [queryClient]);
-
-  // ── Render ──
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -276,7 +371,6 @@ export default function NotificationsScreen() {
             />
           }
           contentContainerStyle={styles.list}
-          ItemSeparatorComponent={() => <View style={styles.separator} />}
         />
       )}
 
@@ -287,53 +381,9 @@ export default function NotificationsScreen() {
         info={{ courseTitle: cert?.courseTitle, percent: cert?.percent }}
       />
 
-      {/* Detail Popup Modal — full notification detail + close button */}
-      <Modal
-        visible={selected !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setSelected(null)}
-      >
-        <TouchableOpacity
-          style={styles.modalOverlay}
-          activeOpacity={1}
-          onPress={() => setSelected(null)}
-        >
-          <TouchableOpacity style={styles.modalCard} activeOpacity={1}>
-            {selected && (
-              <>
-                {/* Header: icon + close */}
-                <View style={styles.modalHeader}>
-                  <View style={[styles.modalIconBox, { backgroundColor: getIconBg(selected.type) }]}>
-                    <Text style={styles.modalIconText}>{getIcon(selected.type)}</Text>
-                  </View>
-                  <TouchableOpacity
-                    onPress={() => setSelected(null)}
-                    style={styles.modalCloseBtn}
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                  >
-                    <Text style={styles.modalCloseText}>✕</Text>
-                  </TouchableOpacity>
-                </View>
-
-                {/* Body: title + full message + time */}
-                <ScrollView style={styles.modalBody} contentContainerStyle={styles.modalBodyContent}>
-                  <Text style={styles.modalTitle}>{selected.title}</Text>
-                  <Text style={styles.modalMessage}>{selected.body}</Text>
-                  <Text style={styles.modalTime}>{timeAgo(selected.createdAt)}</Text>
-                </ScrollView>
-
-                {/* Footer: close button */}
-                <View style={styles.modalFooter}>
-                  <TouchableOpacity style={styles.modalFooterBtn} onPress={() => setSelected(null)}>
-                    <Text style={styles.modalFooterBtnText}>Close</Text>
-                  </TouchableOpacity>
-                </View>
-              </>
-            )}
-          </TouchableOpacity>
-        </TouchableOpacity>
-      </Modal>
+      {selected && (
+        <NotifDetail item={selected} onClose={() => setSelected(null)} />
+      )}
     </SafeAreaView>
   );
 }
@@ -346,140 +396,90 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
 
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
+    flexDirection: 'row', alignItems: 'center',
+    paddingHorizontal: 16, paddingVertical: 12,
+    borderBottomWidth: 1, borderBottomColor: Colors.border,
   },
   backBtn: { paddingRight: 12 },
   backBtnText: { color: Colors.purple, fontSize: 14, fontWeight: '600' },
   headerTitle: { flex: 1, color: Colors.text, fontSize: 17, fontWeight: '700' },
   headerActions: { flexDirection: 'row', gap: 8 },
   headerBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
-    backgroundColor: 'rgba(124,58,237,0.12)',
+    paddingHorizontal: 10, paddingVertical: 5,
+    borderRadius: 8, backgroundColor: 'rgba(124,58,237,0.12)',
   },
   headerBtnDanger: { backgroundColor: 'rgba(239,68,68,0.1)' },
   headerBtnText: { color: Colors.purple, fontSize: 12, fontWeight: '600' },
   headerBtnTextDanger: { color: '#ef4444' },
 
-  list: { padding: 12 },
-  separator: { height: 8 },
+  list: { padding: 12, paddingBottom: 24 },
 
-  card: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    padding: 12,
-    borderRadius: 12,
-    backgroundColor: Colors.bg2,
-    borderWidth: 1,
-    borderColor: Colors.border,
+  /* Wrapper lets us position the unread dot and delete button over the ActivityCard */
+  cardWrapper: {
     position: 'relative',
+    marginBottom: 4,
   },
-  cardUnread: {
+  cardWrapperUnread: {
+    borderRadius: 24,
+    borderWidth: 1,
     borderColor: 'rgba(124,58,237,0.35)',
-    backgroundColor: 'rgba(124,58,237,0.06)',
   },
   unreadDot: {
-    position: 'absolute',
-    top: 12,
-    right: 12,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+    position: 'absolute', zIndex: 10,
+    top: 6, right: 6,
+    width: 9, height: 9, borderRadius: 5,
     backgroundColor: Colors.purple,
+    shadowColor: Colors.purple, shadowOpacity: 0.6, shadowRadius: 4,
+    elevation: 4,
   },
-
-  iconBox: {
-    width: 36,
-    height: 36,
+  deleteBtn: {
+    position: 'absolute', zIndex: 10,
+    top: 8, left: 8,
+    padding: 6,
     borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 10,
-    flexShrink: 0,
+    backgroundColor: 'rgba(255,255,255,0.06)',
   },
-  iconText: { fontSize: 16 },
-
-  cardContent: { flex: 1, paddingRight: 24 },
-  cardTitle: { color: Colors.text, fontSize: 13, fontWeight: '600', marginBottom: 3 },
-  cardBody: { color: Colors.muted, fontSize: 12, lineHeight: 17, marginBottom: 4 },
-  cardTime: { color: 'rgba(255,255,255,0.3)', fontSize: 11 },
-
-  deleteBtn: { padding: 4, alignSelf: 'flex-start' },
-  deleteBtnText: { color: 'rgba(255,255,255,0.25)', fontSize: 13 },
+  deleteBtnText: { color: 'rgba(255,255,255,0.3)', fontSize: 12, fontWeight: '700' },
 
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
   emptyIcon: { fontSize: 40, marginBottom: 12 },
   emptyTitle: { color: Colors.text, fontSize: 16, fontWeight: '700', marginBottom: 6 },
   emptySubtitle: { color: Colors.muted, fontSize: 13, textAlign: 'center', lineHeight: 19 },
 
-  // ── Detail popup modal ──
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
+  /* Detail modal */
+  overlay: {
+    flex: 1, backgroundColor: 'rgba(0,0,0,0.65)',
+    alignItems: 'center', justifyContent: 'center', padding: 20,
   },
-  modalCard: {
-    width: '100%',
-    maxWidth: 420,
-    maxHeight: '75%',
-    backgroundColor: Colors.bg2,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: Colors.border,
+  sheet: {
+    width: '100%', maxWidth: 440, maxHeight: '82%',
+    backgroundColor: Colors.bg,
+    borderRadius: 24, borderWidth: 1, borderColor: Colors.border,
     overflow: 'hidden',
   },
-  modalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
-  },
-  modalIconBox: {
-    width: 44,
-    height: 44,
-    borderRadius: 13,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  modalIconText: { fontSize: 20 },
-  modalCloseBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    backgroundColor: 'rgba(255,255,255,0.06)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  modalCloseText: { color: 'rgba(255,255,255,0.6)', fontSize: 14, fontWeight: '600' },
-
-  modalBody: { paddingHorizontal: 18 },
-  modalBodyContent: { paddingVertical: 18 },
-  modalTitle: { color: Colors.text, fontSize: 17, fontWeight: '700', marginBottom: 10, lineHeight: 23 },
-  modalMessage: { color: 'rgba(255,255,255,0.75)', fontSize: 14, lineHeight: 22 },
-  modalTime: { color: 'rgba(255,255,255,0.35)', fontSize: 12, marginTop: 14 },
-
-  modalFooter: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    padding: 14,
-    borderTopWidth: 1,
-    borderTopColor: Colors.border,
-  },
-  modalFooterBtn: {
-    paddingHorizontal: 18,
-    paddingVertical: 9,
-    borderRadius: 10,
+  closeBtn: {
+    position: 'absolute', zIndex: 10,
+    top: 14, right: 14,
+    width: 30, height: 30, borderRadius: 10,
     backgroundColor: 'rgba(255,255,255,0.08)',
+    alignItems: 'center', justifyContent: 'center',
   },
-  modalFooterBtnText: { color: Colors.text, fontSize: 14, fontWeight: '600' },
+  closeBtnText: { color: 'rgba(255,255,255,0.55)', fontSize: 13, fontWeight: '700' },
+  sheetBody: { padding: 16, paddingTop: 14, paddingBottom: 8 },
+  msgBox: {
+    marginTop: 12, marginHorizontal: 2,
+    padding: 14, borderRadius: 16,
+    backgroundColor: 'rgba(255,255,255,0.04)',
+    borderWidth: 1, borderColor: Colors.border,
+  },
+  msgText: { color: 'rgba(255,255,255,0.75)', fontSize: 14, lineHeight: 22 },
+  sheetFooter: {
+    flexDirection: 'row', justifyContent: 'flex-end',
+    padding: 14, borderTopWidth: 1, borderTopColor: Colors.border,
+  },
+  sheetFooterBtn: {
+    paddingHorizontal: 20, paddingVertical: 10,
+    borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.08)',
+  },
+  sheetFooterBtnText: { color: Colors.text, fontSize: 14, fontWeight: '700' },
 });

@@ -16,6 +16,8 @@ import { Colors } from '@/theme';
  * Data: GET /api/student/progress.
  */
 
+type ProgressTab = 'overview' | 'improve' | 'detail';
+
 type QuizS = { total: number; attempted: number; correct: number; accuracy: number | null };
 type ExS = { total: number; attempted: number; passed: number; rate?: number };
 type Lesson = { id: string; title: string; completed: boolean; quiz: QuizS; exercise: ExS; achievements?: { badgeType: string; title: string }[] };
@@ -64,6 +66,7 @@ const STEP_STYLE: Record<Step['kind'], { e: string; c: string }> = {
 
 export default function StudentProgressScreen() {
   const [open, setOpen] = useState<string | null>(null);
+  const [progressTab, setProgressTab] = useState<ProgressTab>('overview');
   const openLesson = useOpenLesson();
 
   const { data, isLoading, error, refetch } = useQuery<Data>({
@@ -139,7 +142,34 @@ export default function StudentProgressScreen() {
   return (
     <SafeAreaView style={s.container}>
       {header}
+      {/* Progress tab bar — 3 fixed tabs, always all visible */}
+      {!isLoading && !error && (
+        <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: '#1e293b', paddingHorizontal: 12, paddingVertical: 6 }}>
+          {([
+            ['overview', '📊 Overview'],
+            ['improve',  '🎯 Improve'],
+            ['detail',   '🔍 Course Detail'],
+          ] as [ProgressTab, string][]).map(([k, label]) => (
+            <TouchableOpacity
+              key={k}
+              style={{
+                flex: 1, alignItems: 'center', paddingVertical: 8,
+                borderRadius: 20, borderWidth: 1, marginHorizontal: 3,
+                borderColor: progressTab === k ? '#7c3aed' : '#1e293b',
+                backgroundColor: progressTab === k ? '#7c3aed' : 'rgba(255,255,255,0.04)',
+              }}
+              onPress={() => setProgressTab(k)}
+              activeOpacity={0.8}
+            >
+              <Text style={{ color: progressTab === k ? '#fff' : '#94a3b8', fontSize: 11, fontWeight: '700' }} numberOfLines={1}>
+                {label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      )}
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.content}>
+        {progressTab === 'overview' && <>
         {/* 1. How am I doing? */}
         <View style={s.hero}>
           <GradientBg from="rgba(46,26,74,0.7)" via="#1c1636" to="#161626" />
@@ -177,8 +207,9 @@ export default function StudentProgressScreen() {
         <Skill emoji="🎬" title="Lessons" color="#22c55e" pct={lessonPct} main={`${lessonPct}%`} sub={`${data.totalLessonsCompleted} of ${data.totalLessons} watched`} />
         <Skill emoji="📝" title="Quizzes" color="#8b5cf6" pct={q?.accuracy ?? 0} main={`${q?.accuracy ?? 0}%`} sub={`accuracy · ${q?.attempted ?? 0}/${q?.totalQuizzes ?? 0} taken · ${q?.correct ?? 0} correct`} rating={q?.rating} />
         <Skill emoji="💻" title="Exercises" color="#06b6d4" pct={e?.passRate ?? 0} main={`${e?.passRate ?? 0}%`} sub={`pass rate · ${e?.passed ?? 0}/${e?.totalExercises ?? 0} passed`} rating={e?.rating} />
+        </>}
 
-        {/* 3. What to do next */}
+        {progressTab === 'improve' && (
         <View style={s.card}>
           <Text style={s.cardTitle}>🎯 What to do next</Text>
           <Text style={s.cardSub}>Small steps that raise your score the fastest</Text>
@@ -198,8 +229,9 @@ export default function StudentProgressScreen() {
             );
           })}
         </View>
+        )}
 
-        {/* 4. Mastery overview */}
+        {progressTab === 'detail' && (
         <View style={s.card}>
           <Text style={s.cardTitle}>🏅 Mastery overview</Text>
           <Text style={s.cardSub}>Across all {allLessons} lessons in your courses</Text>
@@ -214,8 +246,9 @@ export default function StudentProgressScreen() {
           </View>
           <Text style={s.foot}>Mastered = video watched, quiz 80%+ and exercises passed.</Text>
         </View>
+        )}
 
-        {/* 5. Course mastery */}
+        {progressTab === 'detail' && (
         <View style={s.card}>
           <Text style={[s.cardTitle, { marginBottom: 14 }]}>📚 Course mastery</Text>
           {data.courses.length === 0 ? (
@@ -232,6 +265,7 @@ export default function StudentProgressScreen() {
             />
           ))}
         </View>
+        )}
 
         <View style={{ height: 32 }} />
       </ScrollView>

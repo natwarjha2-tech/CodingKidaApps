@@ -171,7 +171,9 @@ export default function DashboardScreen() {
     staleTime: 1000 * 60 * 5,
   });
 
-  const achievements: Achievement[] = achievementsData?.achievements ?? [];
+  const achievements: Achievement[] = (achievementsData?.achievements ?? []).filter(
+    (a) => !a.badgeType.startsWith('coding-')
+  );
   // Sort by earnedAt/createdAt descending to get latest badge
   const latestBadge = achievements.length > 0
     ? [...achievements].sort((a, b) => {

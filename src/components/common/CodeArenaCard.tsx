@@ -67,9 +67,9 @@ export function CodeArenaCard() {
 
       <View style={s.bottomRow}>
         <View style={s.statsCol}>
-          {coding && (coding.codingCoins > 0 || coding.badges.length > 0) ? (
+          {coding && coding.codingCoins > 0 ? (
             <Text style={s.stats} numberOfLines={2}>
-              🪙 {coding.codingCoins} coins from coding{coding.badges.length > 0 ? `   🏅 ${coding.badges.length} medal${coding.badges.length === 1 ? '' : 's'}` : ''}
+              🪙 {coding.codingCoins} coins from coding
             </Text>
           ) : (
             <Text style={s.stats} numberOfLines={2}>Solve your first challenge and earn 🪙 coins!</Text>

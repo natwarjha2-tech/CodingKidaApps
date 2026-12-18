@@ -89,6 +89,7 @@ export default function LessonScreen() {
   const [quizCoins, setQuizCoins] = useState(0);
   const quizScoreTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [quizAttemptedBefore, setQuizAttemptedBefore] = useState(false);
+  const [exerciseAttemptedBefore, setExerciseAttemptedBefore] = useState(false);
   // Expanded full-screen quiz view (same content, Close returns to inline tab).
   const [quizExpanded, setQuizExpanded] = useState(false);
   // Lesson leaderboard (🏆 under the video): quiz + coding-exercise boards for THIS lesson.
@@ -548,6 +549,20 @@ export default function LessonScreen() {
       });
     }
   }, [lessonId, quizData?.attempted]);
+
+  // Exercise "already attempted" — same local-storage pattern as quiz.
+  // Reset on lesson change, then check the stored set.
+  useEffect(() => {
+    if (!lessonId) return;
+    setExerciseAttemptedBefore(false);
+    userScopedKey('ck_exercise_attempted_lessons').then((key) =>
+      StorageService.getObject<string[]>(key).then((attempted) => {
+        if (attempted && attempted.includes(lessonId)) {
+          setExerciseAttemptedBefore(true);
+        }
+      })
+    );
+  }, [lessonId]);
 
   // Fetch weekly streak for this lesson
   const { data: streakData } = useQuery({
@@ -1266,8 +1281,18 @@ export default function LessonScreen() {
       });
       if (res.passed) {
         setExerciseResults(prev => ({ ...prev, [exercise.id]: '✅ Correct Answer! Well done!' }));
-        // Award XP for passing the exercise (once per exercise)
         XPService.awardXP(`exercise-complete:${exercise.id}`, XP_REWARDS.exerciseComplete);
+        // Mark this lesson's exercise as attempted (local storage, same as quiz)
+        if (!exerciseAttemptedBefore) {
+          setExerciseAttemptedBefore(true);
+          userScopedKey('ck_exercise_attempted_lessons').then(async (key) => {
+            const attempted = (await StorageService.getObject<string[]>(key)) ?? [];
+            if (!attempted.includes(lessonId)) {
+              attempted.push(lessonId);
+              await StorageService.setObject(key, attempted);
+            }
+          });
+        }
       } else {
         setExerciseResults(prev => ({ ...prev, [exercise.id]: `❌ Incorrect Answer: ${res.message || 'Try Again'}` }));
       }
@@ -1611,6 +1636,15 @@ export default function LessonScreen() {
         {activeTab === 'exercise' && (
           <View style={styles.card}>
             <Text style={styles.cardTitle}>💻 Practice Exercise</Text>
+            {/* Already attempted warning — same pattern as quiz */}
+            {exerciseAttemptedBefore && exercises.length > 0 && (
+              <View style={[styles.result, { backgroundColor: Colors.warningLight, borderColor: Colors.warning, marginBottom: 12, marginTop: 0 }]}>
+                <Text style={[styles.resultText, { color: Colors.warning, fontWeight: '800' }]}>
+                  ⚠️ You attempted this exercise before. Try again only for Practice.
+                </Text>
+                <Text style={{ color: Colors.muted, fontSize: 11, marginTop: 4 }}>No coins or achievements on re-attempts.</Text>
+              </View>
+            )}
             {exercises.length > 0 ? exercises.map((ex, exIndex) => ex.type === 'coding' ? (
               // Coding exercise → opens the full Code Editor (desktop parity:
               // "Practice in Code Editor →" + the same editor features).

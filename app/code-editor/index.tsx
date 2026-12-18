@@ -255,12 +255,16 @@ function practiceAction(s: CodingSolvedRow): (() => void) | null {
   } as never);
 }
 
+type ScoreSubTab = 'solved' | 'coins' | 'submissions';
+
 function ScoreTab({ server, error, onRetry, onRank }: {
   server?: CodingScore;
   error: boolean;
   onRetry: () => void;
   onRank: (id: string, title: string) => void;
 }) {
+  const [subTab, setSubTab] = useState<ScoreSubTab>('solved');
+
   if (!server) {
     return (
       <View style={styles.centerFill}>
@@ -273,14 +277,15 @@ function ScoreTab({ server, error, onRetry, onRank }: {
       </View>
     );
   }
+
   const history = server.history ?? [];
   const submissions = server.submissions ?? [];
   const solved = server.solved ?? [];
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 12, paddingBottom: 40 }}>
-      {/* Coins from coding: Code Arena, lesson coding exercises and the weekly challenge */}
-      <View style={styles.coinHero}>
+    <View style={{ flex: 1 }}>
+      {/* Coins hero — always visible */}
+      <View style={[styles.coinHero, { margin: 12, marginBottom: 0 }]}>
         <View style={[styles.coinBlob, styles.coinBlobA]} />
         <View style={[styles.coinBlob, styles.coinBlobB]} />
         <View style={styles.coinBadge}><Text style={styles.coinBadgeEmoji}>🪙</Text></View>
@@ -293,64 +298,93 @@ function ScoreTab({ server, error, onRetry, onRank }: {
         </View>
       </View>
 
-      {solved.length === 0 ? (
-        <View style={styles.empty}>
-          <Text style={styles.emptyIcon}>🧩</Text>
-          <Text style={styles.muted}>No problems solved yet.{'\n'}Start solving to earn coins!</Text>
-        </View>
-      ) : (
-        <>
-          <Text style={styles.solvedHead}>Solved Problems ({solved.length}) · tap to practise again</Text>
-          {solved.map((s) => (
-            <ActivityCard
-              key={s.problemId}
-              card={s.card ?? {
-                kind: s.kind, icon: '💻', title: s.title,
-                tag: `${s.kind === 'arena' ? 'CODE ARENA' : 'EXERCISE'} · ${(s.difficulty || '').toUpperCase()}`,
-                path: [], coins: 0,
-              }}
-              when={activityWhen(s.at, false)}
-              onPress={practiceAction(s) ?? undefined}
-              footer={(
-                <TouchableOpacity style={styles.rankBtn} onPress={() => onRank(s.problemId, s.title)} hitSlop={6}>
-                  <Text style={styles.rankBtnText}>🏆 Rank</Text>
-                </TouchableOpacity>
-              )}
-            />
-          ))}
-        </>
-      )}
-
-      {/* Coins from coding — every source, from the server */}
-      <Text style={[styles.solvedHead, { marginTop: 14 }]}>🪙 Coins earned from coding ({history.length})</Text>
-      {history.length === 0 ? (
-        <Text style={[styles.muted, { marginBottom: 8 }]}>No coding coins yet. Solve an exercise or this week's challenge!</Text>
-      ) : history.map((h, i) => (
-        <ActivityCard
-          key={`${h.at}-${i}`}
-          card={h.card ?? { kind: h.source, icon: '💻', title: h.text, tag: '', path: [], coins: h.coins }}
-          when={activityWhen(h.at)}
-        />
-      ))}
-
-      {/* All coding submissions (lesson exercises + weekly challenge) */}
-      <Text style={[styles.solvedHead, { marginTop: 14 }]}>📝 My submissions ({submissions.length})</Text>
-      {submissions.length === 0 ? (
-        <Text style={styles.muted}>No submissions yet.</Text>
-      ) : submissions.map((s) => (
-        <View key={s.id} style={styles.solvedCard}>
-          <View style={styles.rowBetween}>
-            <Text style={styles.solvedTitle} numberOfLines={2}>{s.passed ? '✅' : '❌'} {s.title}</Text>
-            <Text style={{ color: s.passed ? '#22c55e' : '#f87171', fontSize: 11, fontWeight: '800' }}>
-              {s.passed ? 'PASSED' : 'NOT PASSED'}
+      {/* Sub-tabs */}
+      <View style={styles.subTabRow}>
+        {([
+          ['solved',      `🏆 Solved`],
+          ['coins',       `🪙 Via Coding`],
+          ['submissions', `📝 My Submissions (${submissions.length})`],
+        ] as [ScoreSubTab, string][]).map(([k, label]) => (
+          <TouchableOpacity
+            key={k}
+            style={[styles.subTab, subTab === k && styles.subTabOn]}
+            onPress={() => setSubTab(k)}
+            activeOpacity={0.8}
+          >
+            <Text style={[styles.subTabText, subTab === k && styles.subTabTextOn]} numberOfLines={1}>
+              {label}
             </Text>
-          </View>
-          <Text style={[styles.solvedMeta, { marginTop: 4 }]}>
-            {[(s.language || '').toUpperCase(), (s.difficulty || '').toUpperCase(), fmtDate(s.at)].filter(Boolean).join(' · ')}
-          </Text>
-        </View>
-      ))}
-    </ScrollView>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      {/* Sub-tab content */}
+      <ScrollView contentContainerStyle={{ padding: 12, paddingBottom: 40 }}>
+        {subTab === 'solved' && (
+          solved.length === 0 ? (
+            <View style={styles.empty}>
+              <Text style={styles.emptyIcon}>🧩</Text>
+              <Text style={styles.muted}>No problems solved yet.{'\n'}Start solving to earn coins!</Text>
+            </View>
+          ) : (
+            <>
+              <Text style={styles.solvedHead}>Tap a card to practise again</Text>
+              {solved.map((s) => (
+                <ActivityCard
+                  key={s.problemId}
+                  card={s.card ? { ...s.card, coins: 0 } : {
+                    kind: s.kind, icon: '💻', title: s.title,
+                    tag: `${s.kind === 'arena' ? 'CODE ARENA' : 'EXERCISE'} · ${(s.difficulty || '').toUpperCase()}`,
+                    path: [], coins: 0,
+                  }}
+                  when={activityWhen(s.at, false)}
+                  onPress={practiceAction(s) ?? undefined}
+                  footer={(
+                    <TouchableOpacity style={styles.rankBtn} onPress={() => onRank(s.problemId, s.title)} hitSlop={6}>
+                      <Text style={styles.rankBtnText}>🏆 Rank</Text>
+                    </TouchableOpacity>
+                  )}
+                />
+              ))}
+            </>
+          )
+        )}
+
+        {subTab === 'coins' && (
+          history.length === 0 ? (
+            <Text style={styles.muted}>No coding coins yet. Solve an exercise or this week's challenge!</Text>
+          ) : (
+            history.map((h, i) => (
+              <ActivityCard
+                key={`${h.at}-${i}`}
+                card={h.card ?? { kind: h.source, icon: '💻', title: h.text, tag: '', path: [], coins: h.coins }}
+                when={activityWhen(h.at)}
+              />
+            ))
+          )
+        )}
+
+        {subTab === 'submissions' && (
+          submissions.length === 0 ? (
+            <Text style={styles.muted}>No submissions yet.</Text>
+          ) : (
+            submissions.map((s) => (
+              <View key={s.id} style={styles.solvedCard}>
+                <View style={styles.rowBetween}>
+                  <Text style={styles.solvedTitle} numberOfLines={2}>{s.passed ? '✅' : '❌'} {s.title}</Text>
+                  <Text style={{ color: s.passed ? '#22c55e' : '#f87171', fontSize: 11, fontWeight: '800' }}>
+                    {s.passed ? 'PASSED' : 'NOT PASSED'}
+                  </Text>
+                </View>
+                <Text style={[styles.solvedMeta, { marginTop: 4 }]}>
+                  {[(s.language || '').toUpperCase(), (s.difficulty || '').toUpperCase(), fmtDate(s.at)].filter(Boolean).join(' · ')}
+                </Text>
+              </View>
+            ))
+          )
+        )}
+      </ScrollView>
+    </View>
   );
 }
 
@@ -493,6 +527,17 @@ const styles = StyleSheet.create({
   coinHeroSub: { color: 'rgba(255,255,255,0.88)', fontSize: 12.5, fontWeight: '700', marginTop: 2 },
 
   solvedHead: { color: Colors.muted, fontSize: 12, fontWeight: '700', marginBottom: 8 },
+  subTabRow: {
+    flexDirection: 'row', marginHorizontal: 12, marginTop: 10, marginBottom: 2,
+    backgroundColor: 'rgba(255,255,255,0.04)', borderRadius: 12, padding: 3,
+    borderWidth: 1, borderColor: Colors.border,
+  },
+  subTab: {
+    flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 10,
+  },
+  subTabOn: { backgroundColor: Colors.primary },
+  subTabText: { color: Colors.muted, fontSize: 11, fontWeight: '700' },
+  subTabTextOn: { color: '#fff' },
   solvedCard: { padding: 12, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: Colors.border, marginBottom: 8 },
   solvedTitle: { flex: 1, color: '#fff', fontSize: 13, fontWeight: '700' },
   solvedMeta: { flex: 1, color: Colors.muted, fontSize: 11 },

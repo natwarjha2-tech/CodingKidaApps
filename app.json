@@ -63,7 +63,12 @@
           "photosPermission": "Allow CodingKida to access your photos for profile picture."
         }
       ],
-      "react-native-permissions"
+      "react-native-permissions",
+      "expo-build-properties",
+      "expo-font",
+      "expo-image",
+      "expo-sharing",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true

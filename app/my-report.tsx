@@ -17,6 +17,8 @@ import { currentWeekLabel } from '@/utils/weeklyReport.util';
 import { Colors } from '@/theme';
 import type { Achievement, CoinTransaction, CourseDetail } from '@/types';
 
+type ReportTab = 'overview' | 'earned' | 'learning';
+
 /** One achievement as the shared card (same look as My Achievements). */
 function AchievementItem({ achievement }: { achievement: Achievement }) {
   return (
@@ -112,6 +114,7 @@ export default function MyReportScreen() {
   // null = not yet initialised → defaults to the current month on first render.
   const [calViewAbs, setCalViewAbs] = useState<number | null>(null);
   const [selectedBadgeType, setSelectedBadgeType] = useState<string | null>(null);
+  const [reportTab, setReportTab] = useState<ReportTab>('overview');
   const [refreshing, setRefreshing] = useState(false);
   // Calendar day-detail popup (mirrors desktop showDayDetail)
   const [dayDetail, setDayDetail] = useState<ReturnType<typeof buildDayDetail> | null>(null);
@@ -496,6 +499,33 @@ export default function MyReportScreen() {
         </View>
       </View>
 
+      {/* Report tab bar — 3 fixed tabs, always all visible */}
+      {!isLoading && (
+        <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: Colors.border, paddingHorizontal: 12, paddingVertical: 6 }}>
+          {([
+            ['overview', '📊 Overview'],
+            ['earned',    '🏅 Earned'],
+            ['learning', '📚 Course Progress'],
+          ] as [ReportTab, string][]).map(([k, label]) => (
+            <TouchableOpacity
+              key={k}
+              style={{
+                flex: 1, alignItems: 'center', paddingVertical: 8,
+                borderRadius: 20, borderWidth: 1, marginHorizontal: 3,
+                borderColor: reportTab === k ? Colors.primary : Colors.border,
+                backgroundColor: reportTab === k ? Colors.primary : 'rgba(255,255,255,0.04)',
+              }}
+              onPress={() => setReportTab(k)}
+              activeOpacity={0.8}
+            >
+              <Text style={{ color: reportTab === k ? '#fff' : Colors.muted, fontSize: 11, fontWeight: '700' }} numberOfLines={1}>
+                {label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      )}
+
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         {isLoading ? (
           <View style={styles.loadingState}>
@@ -504,6 +534,7 @@ export default function MyReportScreen() {
           </View>
         ) : (
           <>
+            {reportTab === 'overview' && <>
             {/* ─── 4 KPI cards row (mirrors desktop _renderParentReport) ─── */}
             <View style={styles.kpiGrid}>
               {/* Clickable → opens the enrolled-courses list */}
@@ -619,7 +650,9 @@ export default function MyReportScreen() {
                 <View style={styles.calLegendItem}><View style={[styles.calLegendDot, { backgroundColor: '#A855F7' }]} /><Text style={styles.calLegendText}>On Fire</Text></View>
               </View>
             </View>
+            </>}
 
+            {reportTab === 'overview' && <>
             {/* Motivation + Next Coding Mission (mirrors desktop) */}
             <View style={styles.motivCard}>
               <View style={styles.motivRow}>
@@ -643,7 +676,9 @@ export default function MyReportScreen() {
 
             {/* Weekly report → parent's WhatsApp */}
             <ParentReportCard report={parentReport} fallbackName={authName || ''} />
+            </>}
 
+            {reportTab === 'earned' && <>
             {/* ═══════════ ACHIEVEMENTS SECTION ═══════════ */}
             <Text style={styles.sectionTitle}>🏆 Recent Achievement</Text>
             {achievementsLoading ? (
@@ -698,6 +733,9 @@ export default function MyReportScreen() {
               </>
             )}
 
+            </>}
+
+            {reportTab === 'earned' && <>
             {/* ═══════════ MY COINS SECTION ═══════════ */}
             <Text style={[styles.sectionTitle, { marginTop: 24 }]}>🪙 My Coins</Text>
             {coinsFullLoading ? (
@@ -724,6 +762,9 @@ export default function MyReportScreen() {
               </>
             )}
 
+            </>}
+
+            {reportTab === 'learning' && <>
             {/* ═══════════ COURSE PROGRESS SECTION ═══════════ */}
             <Text style={[styles.sectionTitle, { marginTop: 24 }]}>Course Progress</Text>
             {enrolledCourses.length === 0 ? (
@@ -822,6 +863,8 @@ export default function MyReportScreen() {
                 );
               })
             )}
+
+            </>}
 
             <View style={{ height: 32 }} />
           </>

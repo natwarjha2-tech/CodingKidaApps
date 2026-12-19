@@ -7,7 +7,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { studentApi } from '@/api';
 import { useAuth } from '@/hooks';
-import { LightColors as Colors } from '@/theme';
+import { LightColors as Colors, type Theme, useAppTheme, useThemedStyles } from '@/theme';
 import type { ConsentState } from '@/types';
 import { dobError, isEmail, isMinor, formatDobInput, cleanName, validateName } from '@/utils/signupValidation';
 
@@ -24,6 +24,9 @@ const WITHDRAW_CONSENT_URL = 'https://www.codingkida.com/parent/withdraw-consent
  * rest of the app until it is finished.
  */
 export default function ParentConsentScreen() {
+  const TH = useAppTheme();
+  const styles = useThemedStyles(makeStyles);
+  const Colors = TH.colors;
   const { logout } = useAuth();
   const [consent, setConsent] = useState<ConsentState | null>(null);
   const [loading, setLoading] = useState(true);
@@ -365,29 +368,32 @@ export default function ParentConsentScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (t: Theme) => {
+  const Colors = t.colors;
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28, gap: 12 },
   content: { padding: 18 },
   bigEmoji: { fontSize: 48 },
-  title: { color: '#1E2233', fontSize: 22, fontWeight: '800', marginBottom: 6, textAlign: 'center' },
+  title: { color: t.fg('#1E2233'), fontSize: 22, fontWeight: '800', marginBottom: 6, textAlign: 'center' },
   hint: { color: Colors.muted, fontSize: 14, lineHeight: 20, marginBottom: 10 },
   small: { color: Colors.muted, fontSize: 13, marginTop: 6 },
   ok: { color: Colors.success, fontSize: 15, fontWeight: '700' },
-  banner: { backgroundColor: 'rgba(245,158,11,0.12)', borderColor: 'rgba(245,158,11,0.4)', borderWidth: 1, borderRadius: 10, padding: 12, marginBottom: 12 },
-  bannerRed: { backgroundColor: 'rgba(239,68,68,0.12)', borderColor: 'rgba(239,68,68,0.4)' },
-  bannerText: { color: '#1E2233', fontSize: 14, fontWeight: '600', lineHeight: 19 },
-  card: { backgroundColor: 'rgba(15,23,42,0.048)', borderColor: 'rgba(15,23,42,0.096)', borderWidth: 1, borderRadius: 14, padding: 14, marginBottom: 12 },
-  cardTitle: { color: '#1E2233', fontSize: 15, fontWeight: '800', marginBottom: 8 },
-  label: { color: '#1E2233', fontSize: 13.5, fontWeight: '600', marginTop: 8, marginBottom: 6 },
+  banner: { backgroundColor: t.bg('rgba(245,158,11,0.12)'), borderColor: t.line('rgba(245,158,11,0.4)'), borderWidth: 1, borderRadius: 10, padding: 12, marginBottom: 12 },
+  bannerRed: { backgroundColor: t.bg('rgba(239,68,68,0.12)'), borderColor: t.line('rgba(239,68,68,0.4)') },
+  bannerText: { color: t.fg('#1E2233'), fontSize: 14, fontWeight: '600', lineHeight: 19 },
+  card: { backgroundColor: t.bg('rgba(15,23,42,0.048)'), borderColor: t.line('rgba(15,23,42,0.096)'), borderWidth: 1, borderRadius: 14, padding: 14, marginBottom: 12 },
+  cardTitle: { color: t.fg('#1E2233'), fontSize: 15, fontWeight: '800', marginBottom: 8 },
+  label: { color: t.fg('#1E2233'), fontSize: 13.5, fontWeight: '600', marginTop: 8, marginBottom: 6 },
   input: {
-    backgroundColor: 'rgba(15,23,42,0.06)', borderColor: 'rgba(15,23,42,0.12)', borderWidth: 1,
-    borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, color: '#1E2233', fontSize: 15,
+    backgroundColor: t.bg('rgba(15,23,42,0.06)'), borderColor: t.line('rgba(15,23,42,0.12)'), borderWidth: 1,
+    borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, color: t.fg('#1E2233'), fontSize: 15,
   },
   codeRow: { flexDirection: 'row', gap: 8, alignItems: 'center', marginBottom: 8 },
   codeInput: { flex: 1, letterSpacing: 4, textAlign: 'center' },
-  btn: { backgroundColor: Colors.primary, borderRadius: 10, paddingVertical: 12, alignItems: 'center', marginTop: 10, alignSelf: 'stretch', borderBottomWidth: 4, borderBottomColor: '#4B2BD6' },
-  btnSmall: { backgroundColor: Colors.primary, borderRadius: 10, paddingVertical: 12, paddingHorizontal: 16, alignItems: 'center', borderBottomWidth: 4, borderBottomColor: '#4B2BD6' },
-  btnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  btn: { backgroundColor: Colors.primary, borderRadius: 10, paddingVertical: 12, alignItems: 'center', marginTop: 10, alignSelf: 'stretch', borderBottomWidth: 4, borderBottomColor: t.line('#4B2BD6') },
+  btnSmall: { backgroundColor: Colors.primary, borderRadius: 10, paddingVertical: 12, paddingHorizontal: 16, alignItems: 'center', borderBottomWidth: 4, borderBottomColor: t.line('#4B2BD6') },
+  btnText: { color: t.fg('#fff'), fontSize: 15, fontWeight: '700' },
   link: { color: Colors.primary, fontSize: 15, fontWeight: '600', textAlign: 'center', marginTop: 12 },
 });
+};

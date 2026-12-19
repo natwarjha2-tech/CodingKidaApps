@@ -9,15 +9,16 @@
  *   so the light app looks exactly as before; in dark mode they are converted (white cards →
  *   navy, dark text → light text, pastel chips → deep tinted chips, accents stay).
  *
- * THEME_SWITCH_ENABLED: dark mode is being rolled out screen by screen. Until every screen
- * supports it, the switch is shown only in development builds and release builds stay light.
+ * THEME_SWITCH_ENABLED: every student screen supports dark mode, so the switch is on in all builds.
+ * Light stays the default for new installs. Screens that are dark by design (code editor, coding
+ * exercise, live room, video and PDF viewers, login) look the same in both modes.
  */
 import { useSyncExternalStore } from 'react';
-import { useColorScheme } from 'react-native';
+import { Appearance, useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LightColors, AppDarkColors, type AppPalette } from './colors';
 
-export const THEME_SWITCH_ENABLED = __DEV__;
+export const THEME_SWITCH_ENABLED = true;
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 const KEY = 'ck.themeMode';
@@ -69,7 +70,10 @@ function hsl(h: number, s: number, l: number, a = 1) {
   const k = (n: number) => (n + h / 30) % 12;
   const q = s * Math.min(l, 1 - l);
   const f = (n: number) => Math.round(255 * (l - q * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1))));
-  return a >= 1 ? `rgb(${f(0)},${f(8)},${f(4)})` : `rgba(${f(0)},${f(8)},${f(4)},${+a.toFixed(3)})`;
+  // Always #rrggbb / #rrggbbaa: screens build tints by appending an alpha ("${color}26"),
+  // which only works on a 6-digit hex colour.
+  const hx = (v: number) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0');
+  return `#${hx(f(0))}${hx(f(8))}${hx(f(4))}${a >= 1 ? '' : hx(Math.round(a * 255))}`;
 }
 
 // Dark-mode rules (Material dark theme / YouTube / Duolingo style):
@@ -94,13 +98,17 @@ function makeConv(P: AppPalette) {
       const { h, s, l } = toHsl(p);
       const darkRgb = l < 0.3;
       if (kind === 'fg') {
-        if (p.a < 1) out = darkRgb ? `rgba(236,238,244,${p.a})` : c;           // dark see-through text → light
+        // dark or grey see-through text → light, a little stronger so faint hints stay readable
+        if (p.a < 1) out = darkRgb || s < 0.25 ? `rgba(236,238,244,${+clamp(p.a * 1.25 + 0.1, p.a, 1).toFixed(3)})` : c;
+        // purple / blue text that is only medium-light → lift to the soft light shade (reads on dark cards)
+        else if (l >= 0.62 && l < 0.75 && s > 0.4 && h >= 200 && h <= 330) out = hsl(h, Math.min(s, 0.8), 0.79);
         else if (l >= 0.62) out = c;                                            // white / light accents stay
         else if (l < 0.22) out = TEXT;                                          // ink (near-black, any tint) → off-white
         else if (s < 0.25) out = l < 0.35 ? TEXT : MUTED;                       // neutral greys → off-white / grey
         else out = hsl(h, Math.min(s, 0.8), 0.79);                              // coloured text → soft light shade
       } else if (kind === 'bg') {
-        if (p.a < 1) out = darkRgb ? `rgba(255,255,255,${clamp(p.a * 1.2, 0.04, 0.14).toFixed(3)})` : c;
+        if (p.a < 1) out = darkRgb && p.a >= 0.3 ? c                            // dim backdrop behind a popup stays dark
+          : darkRgb ? `rgba(255,255,255,${clamp(p.a * 1.2, 0.04, 0.14).toFixed(3)})` : c;
         else if (l >= 0.99) out = CARD;                                         // white cards
         else if (l >= 0.93) out = RAISED;                                       // near-white panels, inputs
         else if (l >= 0.8) out = s < 0.2 ? 'rgba(255,255,255,0.08)'            // grey chips
@@ -174,20 +182,41 @@ export const DarkTheme: Theme = makeDarkTheme(AppDarkColors);
 // A testing build briefly had a "Dark style" picker; its saved choice is no longer used.
 AsyncStorage.removeItem('ck.darkStyle').catch(() => {});
 
-/** Current theme for this render. */
-export function useAppTheme(): Theme {
-  const m = useThemeMode();
-  const sys = useColorScheme();
+function pick(m: ThemeMode, sys: string | null | undefined): Theme {
   if (!THEME_SWITCH_ENABLED) return LightTheme;
   return m === 'dark' || (m === 'system' && sys === 'dark') ? DarkTheme : LightTheme;
 }
 
+/** Current theme for this render (re-renders the component when the theme changes). */
+export function useAppTheme(): Theme {
+  const m = useThemeMode();
+  const sys = useColorScheme();
+  return pick(m, sys);
+}
+
+/**
+ * Current theme WITHOUT a hook — for small helper functions (e.g. `renderRow()`) that are
+ * called during a component's render. The component itself uses `useAppTheme` /
+ * `useThemedStyles`, so it re-renders on a theme change and its helpers read the new theme.
+ */
+export function currentTheme(): Theme {
+  return pick(mode, Appearance.getColorScheme());
+}
+
 const styleCache = new WeakMap<Function, Record<string, any>>();
-/** Styles built by `factory` for the current theme (cached per theme). */
-export function useThemedStyles<T>(factory: (t: Theme) => T): T {
-  const t = useAppTheme();
+function stylesFor<T>(factory: (t: Theme) => T, t: Theme): T {
   let entry = styleCache.get(factory);
   if (!entry) { entry = {}; styleCache.set(factory, entry); }
   if (!entry[t.key]) entry[t.key] = factory(t);
   return entry[t.key] as T;
+}
+
+/** Styles built by `factory` for the current theme (cached per theme). */
+export function useThemedStyles<T>(factory: (t: Theme) => T): T {
+  return stylesFor(factory, useAppTheme());
+}
+
+/** Non-hook version of `useThemedStyles` for helper functions (see `currentTheme`). */
+export function themedStyles<T>(factory: (t: Theme) => T): T {
+  return stylesFor(factory, currentTheme());
 }

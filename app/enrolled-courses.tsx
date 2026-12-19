@@ -6,7 +6,7 @@ import { useDashboard } from '@/hooks';
 import { useCourseStore } from '@/store';
 import { MyPlanCard } from '@/components/account/MyPlanCard';
 import { courseThumb } from '@/utils/courseThumb';
-import { LightColors as Colors } from '@/theme';
+import { LightColors as Colors, type Theme, useAppTheme, useThemedStyles } from '@/theme';
 import type { EnrolledCourse } from '@/types';
 
 // Remaining seconds for an enrolled course, straight from the backend dashboard
@@ -41,6 +41,9 @@ function difficultyByProgress(pct: number): { label: string; color: string } {
 }
 
 export default function EnrolledCoursesScreen() {
+  const TH = useAppTheme();
+  const styles = useThemedStyles(makeStyles);
+  const Colors = TH.colors;
   const { data, isLoading } = useDashboard();
   const enrolled = data?.enrolledCourses ?? [];
   const lessonContext = useCourseStore((s) => s.lessonContext);
@@ -77,7 +80,7 @@ export default function EnrolledCoursesScreen() {
                 <Text style={styles.statChipText}>📚 {enrolled.length} Course{enrolled.length > 1 ? 's' : ''}</Text>
               </View>
               <View style={[styles.statChip, styles.statChipGold]}>
-                <Text style={[styles.statChipText, { color: '#B45309' }]}>⚡ {avgProgress}% Progress</Text>
+                <Text style={[styles.statChipText, { color: TH.fg('#B45309') }]}>⚡ {avgProgress}% Progress</Text>
               </View>
             </View>
 
@@ -114,7 +117,7 @@ export default function EnrolledCoursesScreen() {
                     <View style={styles.courseTitleRow}>
                       <Text style={styles.courseTitle} numberOfLines={1}>{course.title}</Text>
                       <View style={[styles.diffBadge, { borderColor: `${diff.color}55` }]}>
-                        <Text style={[styles.diffText, { color: diff.color }]}>{diff.label}</Text>
+                        <Text style={[styles.diffText, { color: TH.fg(diff.color) }]}>{diff.label}</Text>
                       </View>
                     </View>
                     <Text style={styles.courseMeta}>⚡ {completed} of {total} lessons completed</Text>
@@ -151,7 +154,9 @@ export default function EnrolledCoursesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (t: Theme) => {
+  const Colors = t.colors;
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
   header: {
     flexDirection: 'row',
@@ -160,10 +165,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border, backgroundColor: '#FFFFFF',
+    borderBottomColor: Colors.border, backgroundColor: t.bg('#FFFFFF'),
   },
-  backBtn: { color: '#1E2233', fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
-  headerTitle: { color: '#1E2233', fontSize: 18, fontWeight: '800' },
+  backBtn: { color: t.fg('#1E2233'), fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
+  headerTitle: { color: t.fg('#1E2233'), fontSize: 18, fontWeight: '800' },
   content: { padding: 16 },
   loadingCard: {
     alignItems: 'center',
@@ -189,7 +194,7 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: '#4C26A8',
+    backgroundColor: t.bg('#4C26A8'),
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -200,31 +205,31 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: 'rgba(108,71,255,0.4)',
+    backgroundColor: t.bg('rgba(108,71,255,0.4)'),
   },
   courseIcon: { fontSize: 22, zIndex: 1 },
   courseIconImg: { width: '100%', height: '100%', zIndex: 1 },
   courseInfo: { flex: 1, minWidth: 0 },
   courseTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
-  courseTitle: { color: '#1E2233', fontSize: 15, fontWeight: '700', flexShrink: 1 },
+  courseTitle: { color: t.fg('#1E2233'), fontSize: 15, fontWeight: '700', flexShrink: 1 },
   courseMeta: { color: Colors.muted, fontSize: 13, marginBottom: 4 },
   courseSub: { color: Colors.muted, fontSize: 12, marginBottom: 4 },
   courseFoot: { color: Colors.muted, fontSize: 12, marginTop: 6 },
   diffBadge: {
-    backgroundColor: 'rgba(15,23,42,0.048)', borderWidth: 1,
+    backgroundColor: t.bg('rgba(15,23,42,0.048)'), borderWidth: 1,
     borderRadius: 10, paddingHorizontal: 7, paddingVertical: 1,
   },
   diffText: { fontSize: 11, fontWeight: '700' },
   statsBar: { flexDirection: 'row', gap: 10, marginBottom: 16 },
   statChip: {
-    backgroundColor: 'rgba(139,92,246,0.1)', borderWidth: 1, borderColor: 'rgba(139,92,246,0.2)',
+    backgroundColor: t.bg('rgba(139,92,246,0.1)'), borderWidth: 1, borderColor: t.line('rgba(139,92,246,0.2)'),
     borderRadius: 10, paddingHorizontal: 12, paddingVertical: 6,
   },
-  statChipGold: { backgroundColor: 'rgba(251,191,36,0.1)', borderColor: 'rgba(251,191,36,0.2)' },
-  statChipText: { color: '#6D28D9', fontSize: 13, fontWeight: '700' },
+  statChipGold: { backgroundColor: t.bg('rgba(251,191,36,0.1)'), borderColor: t.line('rgba(251,191,36,0.2)') },
+  statChipText: { color: t.fg('#6D28D9'), fontSize: 13, fontWeight: '700' },
   progressBar: {
     height: 6,
-    backgroundColor: 'rgba(15,23,42,0.096)',
+    backgroundColor: t.bg('rgba(15,23,42,0.096)'),
     borderRadius: 50,
     overflow: 'hidden',
   },
@@ -234,3 +239,4 @@ const styles = StyleSheet.create({
   },
   percent: { fontSize: 16, fontWeight: '800' },
 });
+};

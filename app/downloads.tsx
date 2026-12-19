@@ -13,9 +13,12 @@ import {
 } from '@/components/finalTest/certificateStore';
 import { finalTestApi } from '@/api';
 import type { DownloadItem } from '@/services';
-import { LightColors as Colors } from '@/theme';
+import { LightColors as Colors, type Theme, useAppTheme, useThemedStyles } from '@/theme';
 
 export default function DownloadsScreen() {
+  const TH = useAppTheme();
+  const styles = useThemedStyles(makeStyles);
+  const Colors = TH.colors;
   const [organized, setOrganized] = useState<Record<string, { courseTitle: string; modules: Record<string, { moduleTitle: string; items: DownloadItem[] }> }>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [totalItems, setTotalItems] = useState(0);
@@ -116,7 +119,7 @@ export default function DownloadsScreen() {
                 {certs.map((c) => (
                   <View key={c.code} style={styles.itemCard}>
                     <TouchableOpacity style={styles.itemLeft} onPress={() => setOpenCert(c)}>
-                      <View style={[styles.itemIcon, { backgroundColor: 'rgba(251,191,36,0.15)' }]}>
+                      <View style={[styles.itemIcon, { backgroundColor: TH.bg('rgba(251,191,36,0.15)') }]}>
                         <Text style={styles.itemIconText}>🏆</Text>
                       </View>
                       <View style={styles.itemInfo}>
@@ -240,15 +243,17 @@ export default function DownloadsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (t: Theme) => {
+  const Colors = t.colors;
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 16, paddingVertical: 14,
-    borderBottomWidth: 1, borderBottomColor: Colors.border, backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1, borderBottomColor: Colors.border, backgroundColor: t.bg('#FFFFFF'),
   },
-  backBtn: { color: '#1E2233', fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
-  headerTitle: { color: '#1E2233', fontSize: 18, fontWeight: '800' },
+  backBtn: { color: t.fg('#1E2233'), fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
+  headerTitle: { color: t.fg('#1E2233'), fontSize: 18, fontWeight: '800' },
   headerCount: { color: Colors.muted, fontSize: 14, fontWeight: '600', backgroundColor: Colors.card, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
   content: { padding: 16 },
 
@@ -257,14 +262,14 @@ const styles = StyleSheet.create({
   loadingText: { color: Colors.muted, fontSize: 15 },
   emptyState: { alignItems: 'center', padding: 60 },
   emptyEmoji: { fontSize: 48, marginBottom: 16 },
-  emptyTitle: { color: '#1E2233', fontSize: 16, fontWeight: '700', marginBottom: 8 },
+  emptyTitle: { color: t.fg('#1E2233'), fontSize: 16, fontWeight: '700', marginBottom: 8 },
   emptyText: { color: Colors.muted, fontSize: 14, textAlign: 'center', lineHeight: 21 },
 
   // Course
   courseSection: { marginBottom: 24 },
   courseHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 },
   courseIcon: { fontSize: 18 },
-  courseTitle: { color: '#1E2233', fontSize: 15, fontWeight: '700', flex: 1 },
+  courseTitle: { color: t.fg('#1E2233'), fontSize: 15, fontWeight: '700', flex: 1 },
 
   // Module
   moduleSection: { marginLeft: 12, marginBottom: 12 },
@@ -280,12 +285,12 @@ const styles = StyleSheet.create({
   itemIcon: { width: 40, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   itemIconText: { fontSize: 18 },
   itemInfo: { flex: 1 },
-  itemTitle: { color: '#1E2233', fontSize: 14, fontWeight: '600', marginBottom: 4 },
+  itemTitle: { color: t.fg('#1E2233'), fontSize: 14, fontWeight: '600', marginBottom: 4 },
   itemMeta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, rowGap: 4 },
   itemType: { color: Colors.muted, fontSize: 12 },
   itemQuality: {
     color: Colors.purple, fontSize: 11.5, fontWeight: '700',
-    backgroundColor: 'rgba(108,71,255,0.12)', borderRadius: 5, paddingHorizontal: 6, paddingVertical: 1, overflow: 'hidden',
+    backgroundColor: t.bg('rgba(108,71,255,0.12)'), borderRadius: 5, paddingHorizontal: 6, paddingVertical: 1, overflow: 'hidden',
   },
   itemSize: { color: Colors.muted, fontSize: 12 },
   itemExpiry: { color: Colors.success, fontSize: 12, fontWeight: '600' },
@@ -295,3 +300,4 @@ const styles = StyleSheet.create({
   removeBtn: { padding: 8 },
   removeBtnText: { fontSize: 16 },
 });
+};

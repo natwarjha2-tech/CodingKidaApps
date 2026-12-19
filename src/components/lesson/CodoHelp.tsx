@@ -19,7 +19,7 @@ import React, { useState, useCallback } from 'react';
 import {
   View, Text, TouchableOpacity, Image, StyleSheet, ActivityIndicator, Linking, Alert,
 } from 'react-native';
-import { LightColors as Colors, Spacing, Typography, FontWeight, Radius } from '@/theme';
+import { LightColors as Colors, Spacing, Typography, FontWeight, Radius, type Theme, useAppTheme, useThemedStyles, themedStyles } from '@/theme';
 import { lessonHelpApi, mediaApi, chatApi, type AiSource, type LessonHelpData } from '@/api';
 import {
   toggleCodoVoice, speakCodo, seedVoiceCache, getHelpCache, stopCodoVoice, isVoiceAvailable,
@@ -33,6 +33,9 @@ const CODO_IMG = require('../../../assets/codo.jpg');
 // Mirrors desktop _formatHelpText, adapted to React Native Text nodes.
 // ─────────────────────────────────────────────────────────────────────────
 export function CodoText({ text, color }: { text: string; color?: string }) {
+  const TH = useAppTheme();
+  const styles = useThemedStyles(makeStyles);
+  const Colors = TH.colors;
   const baseColor = color || Colors.text;
   const blocks: React.ReactNode[] = [];
   const src = String(text || '');
@@ -63,6 +66,7 @@ export function CodoText({ text, color }: { text: string; color?: string }) {
 
 // Render **bold** and `inline code` within a text chunk as nested <Text>.
 function renderInline(chunk: string, keyBase: number): React.ReactNode[] {
+  const styles = themedStyles(makeStyles);
   const parts: React.ReactNode[] = [];
   const re = /(\*\*([^*]+)\*\*|`([^`]+)`)/g;
   let last = 0;
@@ -96,6 +100,9 @@ export function CodoSources({
   // to opening in the external browser.
   onOpenPdf?: (fileUrl: string) => void;
 }) {
+  const TH = useAppTheme();
+  const styles = useThemedStyles(makeStyles);
+  const Colors = TH.colors;
   const list = Array.isArray(sources) ? sources : [];
 
   const openSource = useCallback(async (fileUrl: string) => {
@@ -170,6 +177,9 @@ export function CodoListenButton({
   // (used in the Codo solution panel). Otherwise plays just `text`.
   wrapSolution?: boolean;
 }) {
+  const TH = useAppTheme();
+  const styles = useThemedStyles(makeStyles);
+  const Colors = TH.colors;
   const [playing, setPlaying] = useState(false);
   const accent = color || Colors.purple;
 
@@ -216,6 +226,7 @@ export function CodoListenButton({
 // support team sees it in the admin chat-reports queue as "Codo (AI) answer".
 // ─────────────────────────────────────────────────────────────────────────
 export function CodoReportLink({ text, context }: { text: string; context?: string }) {
+  const styles = useThemedStyles(makeStyles);
   const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle');
 
   const send = async (reasonCode: 'off_topic' | 'abusive') => {
@@ -270,6 +281,7 @@ export function CodoAnswerCard({
   autoPlay?: boolean;
   onOpenPdf?: (fileUrl: string) => void;
 }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.answerCard}>
       <View style={styles.answerHeader}>
@@ -301,6 +313,9 @@ export function CodoHelpButton({
   exerciseId?: string;
   onOpenPdf?: (fileUrl: string) => void;
 }) {
+  const TH = useAppTheme();
+  const styles = useThemedStyles(makeStyles);
+  const Colors = TH.colors;
   const [loading, setLoading] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [result, setResult] = useState<LessonHelpData | null>(null);
@@ -372,7 +387,7 @@ export function CodoHelpButton({
       )}
 
       {result?.help && (
-        <View style={[styles.helpPanel, { backgroundColor: bg, borderColor: border }]}>
+        <View style={[styles.helpPanel, TH.isDark ? { backgroundColor: `${accent}1f`, borderColor: `${accent}55` } : { backgroundColor: bg, borderColor: border }]}>
           <View style={styles.helpHeader}>
             <Text style={[styles.helpTitle, { color: accent }]}>🦜 Codo’s solution</Text>
             <View style={{ flex: 1 }} />
@@ -403,15 +418,17 @@ export function CodoHelpButton({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (t: Theme) => {
+  const Colors = t.colors;
+  return StyleSheet.create({
   answerText: { fontSize: Typography.base, lineHeight: 21, color: Colors.text },
   boldText: { fontWeight: FontWeight.bold, color: Colors.ink },
   inlineCode: {
-    fontFamily: 'monospace', color: '#6D28D9',
-    backgroundColor: 'rgba(108,71,255,0.15)',
+    fontFamily: 'monospace', color: t.fg('#6D28D9'),
+    backgroundColor: t.bg('rgba(108,71,255,0.15)'),
   },
   codeBlock: {
-    backgroundColor: '#F4F1FF', borderWidth: 1, borderColor: '#E4DCFF',
+    backgroundColor: t.bg('#F4F1FF'), borderWidth: 1, borderColor: t.line('#E4DCFF'),
     borderRadius: Radius.sm, padding: Spacing.md, marginVertical: Spacing.sm,
   },
   codeText: { fontFamily: 'monospace', color: Colors.purple, fontSize: Typography.sm },
@@ -419,47 +436,47 @@ const styles = StyleSheet.create({
   // Sources
   sourcesWrap: {
     marginTop: Spacing.md, paddingTop: Spacing.sm,
-    borderTopWidth: 1, borderTopColor: 'rgba(15,23,42,0.12)',
+    borderTopWidth: 1, borderTopColor: t.line('rgba(15,23,42,0.12)'),
   },
-  sourcesTitle: { fontSize: Typography.xs, fontWeight: FontWeight.bold, color: '#15803D', marginBottom: 6 },
+  sourcesTitle: { fontSize: Typography.xs, fontWeight: FontWeight.bold, color: t.fg('#15803D'), marginBottom: 6 },
   sourceRow: {
     marginVertical: 6, padding: Spacing.sm, borderRadius: Radius.sm,
-    backgroundColor: 'rgba(15,23,42,0.036)', borderWidth: 1, borderColor: 'rgba(15,23,42,0.072)',
+    backgroundColor: t.bg('rgba(15,23,42,0.036)'), borderWidth: 1, borderColor: t.line('rgba(15,23,42,0.072)'),
   },
-  sourceLink: { color: '#2563EB', fontSize: Typography.sm, fontWeight: FontWeight.semibold },
-  sourceName: { color: '#3F4659', fontSize: Typography.sm, fontWeight: FontWeight.semibold },
-  sourceSnippet: { marginTop: 6, fontSize: Typography.xs, color: '#6B7285', lineHeight: 17 },
+  sourceLink: { color: t.fg('#2563EB'), fontSize: Typography.sm, fontWeight: FontWeight.semibold },
+  sourceName: { color: t.fg('#3F4659'), fontSize: Typography.sm, fontWeight: FontWeight.semibold },
+  sourceSnippet: { marginTop: 6, fontSize: Typography.xs, color: t.fg('#6B7285'), lineHeight: 17 },
   sourceNote: {
     marginTop: Spacing.md, paddingTop: Spacing.sm, borderTopWidth: 1,
-    borderTopColor: 'rgba(15,23,42,0.12)', fontSize: Typography.xs, color: '#3F4659',
+    borderTopColor: t.line('rgba(15,23,42,0.12)'), fontSize: Typography.xs, color: t.fg('#3F4659'),
   },
 
   // Listen button
   listenBtn: {
     borderWidth: 1, borderRadius: Radius.full,
     paddingHorizontal: 12, paddingVertical: 5,
-    backgroundColor: 'rgba(15,23,42,0.072)',
+    backgroundColor: t.bg('rgba(15,23,42,0.072)'),
   },
   listenText: { fontSize: Typography.xs, fontWeight: FontWeight.bold },
 
   // Codo answer card (mentor / chat)
   answerCard: {
-    backgroundColor: '#EEF4FF', borderWidth: 1, borderColor: '#D3E2FF',
+    backgroundColor: t.bg('#EEF4FF'), borderWidth: 1, borderColor: t.line('#D3E2FF'),
     borderRadius: Radius.md, padding: Spacing.md,
   },
   answerHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
   avatar: { width: 26, height: 26, borderRadius: 13 },
-  codoLabel: { fontSize: Typography.xs, fontWeight: FontWeight.extrabold, color: '#2563EB' },
+  codoLabel: { fontSize: Typography.xs, fontWeight: FontWeight.extrabold, color: t.fg('#2563EB') },
 
   // Codo help button (quiz/exercise)
   codoHelpBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start',
-    backgroundColor: '#EEF4FF', borderWidth: 1, borderColor: '#C7D9FF',
+    backgroundColor: t.bg('#EEF4FF'), borderWidth: 1, borderColor: t.line('#C7D9FF'),
     borderRadius: Radius.md, paddingVertical: 6, paddingHorizontal: 14,
   },
-  codoHelpImg: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#0b0e14' },
+  codoHelpImg: { width: 28, height: 28, borderRadius: 14, backgroundColor: t.bg('#0b0e14') },
   codoHelpRow: { flexDirection: 'row', alignItems: 'center' },
-  codoHelpText: { fontSize: Typography.sm, fontWeight: FontWeight.bold, color: '#2563EB' },
+  codoHelpText: { fontSize: Typography.sm, fontWeight: FontWeight.bold, color: t.fg('#2563EB') },
 
   helpPanel: {
     marginTop: Spacing.md, padding: Spacing.md, borderWidth: 1, borderRadius: Radius.md,
@@ -468,11 +485,12 @@ const styles = StyleSheet.create({
   helpTitle: { fontSize: Typography.sm, fontWeight: FontWeight.extrabold },
 
   reportBtn: { alignSelf: 'flex-end', marginTop: Spacing.sm, paddingVertical: 4, paddingHorizontal: 6 },
-  reportText: { fontSize: Typography.xs, color: '#6B7285', fontWeight: FontWeight.semibold },
+  reportText: { fontSize: Typography.xs, color: t.fg('#6B7285'), fontWeight: FontWeight.semibold },
 
   errorPanel: {
     marginTop: Spacing.md, padding: Spacing.md, borderRadius: Radius.md,
-    backgroundColor: 'rgba(245,158,11,0.1)', borderWidth: 1, borderColor: 'rgba(245,158,11,0.3)',
+    backgroundColor: t.bg('rgba(245,158,11,0.1)'), borderWidth: 1, borderColor: t.line('rgba(245,158,11,0.3)'),
   },
   errorText: { color: Colors.warning, fontSize: Typography.sm },
 });
+};

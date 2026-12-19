@@ -4,7 +4,7 @@ import { EmptyState } from '@/components/fun';
 import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { getWatchlist, setWatchlist, type WatchlistItem } from '@/utils/watchlist.util';
-import { LightColors as Colors } from '@/theme';
+import { LightColors as Colors, type Theme, useAppTheme, useThemedStyles } from '@/theme';
 
 // Subject thumbnail per course title (real desktop images; emoji fallback).
 // Shared visual logic identical to the Courses / Profile screens.
@@ -57,6 +57,9 @@ function buildTree(items: WatchlistItem[]): CourseGroup[] {
 }
 
 export default function WatchlistScreen() {
+  const TH = useAppTheme();
+  const styles = useThemedStyles(makeStyles);
+  const Colors = TH.colors;
   const [items, setItems] = useState<WatchlistItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   // Which course sections are expanded (first one open by default, like desktop).
@@ -205,7 +208,9 @@ export default function WatchlistScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (t: Theme) => {
+  const Colors = t.colors;
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
   header: {
     flexDirection: 'row',
@@ -213,11 +218,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border, backgroundColor: '#FFFFFF',
+    borderBottomColor: Colors.border, backgroundColor: t.bg('#FFFFFF'),
     gap: 8,
   },
-  backBtn: { color: '#1E2233', fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
-  headerTitle: { color: '#1E2233', fontSize: 18, fontWeight: '800' },
+  backBtn: { color: t.fg('#1E2233'), fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
+  headerTitle: { color: t.fg('#1E2233'), fontSize: 18, fontWeight: '800' },
   headerSub: { color: Colors.muted, fontSize: 12, marginTop: 1 },
   content: { padding: 16 },
 
@@ -226,10 +231,10 @@ const styles = StyleSheet.create({
   loadingText: { color: Colors.muted, fontSize: 15 },
   emptyState: { alignItems: 'center', padding: 60 },
   emptyEmoji: { fontSize: 48, marginBottom: 16 },
-  emptyTitle: { color: '#1E2233', fontSize: 16, fontWeight: '700', marginBottom: 8 },
+  emptyTitle: { color: t.fg('#1E2233'), fontSize: 16, fontWeight: '700', marginBottom: 8 },
   emptyText: { color: Colors.muted, fontSize: 15, textAlign: 'center', lineHeight: 21, marginBottom: 20 },
-  exploreBtn: { backgroundColor: Colors.primary, borderRadius: 12, paddingHorizontal: 20, paddingVertical: 12, borderBottomWidth: 4, borderBottomColor: '#4B2BD6' },
-  exploreBtnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  exploreBtn: { backgroundColor: Colors.primary, borderRadius: 12, paddingHorizontal: 20, paddingVertical: 12, borderBottomWidth: 4, borderBottomColor: t.line('#4B2BD6') },
+  exploreBtnText: { color: t.fg('#fff'), fontSize: 15, fontWeight: '700' },
 
   // Course card (collapsible)
   courseCard: {
@@ -247,7 +252,7 @@ const styles = StyleSheet.create({
   },
   courseLogoImg: { width: '100%', height: '100%' },
   courseLogoTxt: { fontSize: 20, fontWeight: '900', color: Colors.primary },
-  courseName: { color: '#1E2233', fontSize: 15, fontWeight: '800' },
+  courseName: { color: t.fg('#1E2233'), fontSize: 15, fontWeight: '800' },
   courseMeta: { color: Colors.muted, fontSize: 12, marginTop: 2 },
   chevron: { color: Colors.muted, fontSize: 18, fontWeight: '700', paddingHorizontal: 4 },
   chevronOpen: { color: Colors.primary },
@@ -259,22 +264,22 @@ const styles = StyleSheet.create({
   module: {},
   moduleHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
   moduleAccent: { width: 3, height: 14, borderRadius: 2, backgroundColor: Colors.purple },
-  moduleName: { flex: 1, color: '#3F4659', fontSize: 13, fontWeight: '700' },
+  moduleName: { flex: 1, color: t.fg('#3F4659'), fontSize: 13, fontWeight: '700' },
   moduleCount: {
     color: Colors.muted, fontSize: 12, fontWeight: '700',
-    backgroundColor: 'rgba(15,23,42,0.06)', borderRadius: 6, paddingHorizontal: 7, paddingVertical: 1,
+    backgroundColor: t.bg('rgba(15,23,42,0.06)'), borderRadius: 6, paddingHorizontal: 7, paddingVertical: 1,
   },
 
   // Lesson row
   lessonRow: {
     flexDirection: 'row', alignItems: 'center',
-    backgroundColor: 'rgba(15,23,42,0.024)',
+    backgroundColor: t.bg('rgba(15,23,42,0.024)'),
     borderRadius: 12, padding: 10, marginBottom: 8,
-    borderWidth: 1, borderColor: 'rgba(15,23,42,0.06)',
+    borderWidth: 1, borderColor: t.line('rgba(15,23,42,0.06)'),
   },
   lessonBody: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
   lessonNum: { color: Colors.primary, fontSize: 13, fontWeight: '800', width: 22 },
-  lessonTitle: { color: '#1E2233', fontSize: 14, fontWeight: '700' },
+  lessonTitle: { color: t.fg('#1E2233'), fontSize: 14, fontWeight: '700' },
   lessonContext: { color: Colors.muted, fontSize: 12, marginTop: 2 },
   lessonActions: { flexDirection: 'row', alignItems: 'center', gap: 6, marginLeft: 8 },
   watchBtn: {
@@ -288,3 +293,4 @@ const styles = StyleSheet.create({
   },
   removeBtnText: { color: Colors.danger, fontSize: 14, fontWeight: '700' },
 });
+};

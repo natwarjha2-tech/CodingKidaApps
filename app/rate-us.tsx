@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/api';
 import { useAuthStore } from '@/store';
-import { LightColors as Colors } from '@/theme';
+import { LightColors as Colors, type Theme, useAppTheme, useThemedStyles } from '@/theme';
 
 const FEEDBACK_MAX = 500;
 
@@ -28,6 +28,9 @@ function formatDate(dateStr?: string): string {
 }
 
 export default function RateUsScreen() {
+  const TH = useAppTheme();
+  const styles = useThemedStyles(makeStyles);
+  const Colors = TH.colors;
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const [selectedRating, setSelectedRating] = useState(0);
@@ -130,7 +133,7 @@ export default function RateUsScreen() {
           {/* Mood label — reflects selected rating (mirrors desktop) */}
           {currentMeta && (
             <View style={[styles.moodLabel, { backgroundColor: `${currentMeta.color}1f`, borderColor: `${currentMeta.color}66` }]}>
-              <Text style={[styles.moodLabelText, { color: currentMeta.color }]}>
+              <Text style={[styles.moodLabelText, { color: TH.fg(currentMeta.color) }]}>
                 {currentMeta.label} {currentMeta.emoji}
               </Text>
             </View>
@@ -151,7 +154,7 @@ export default function RateUsScreen() {
 
           <TouchableOpacity style={styles.submitBtn} onPress={handleSubmit} disabled={submitting}>
             {submitting ? (
-              <ActivityIndicator color="#fff" size="small" />
+              <ActivityIndicator color={TH.fg('#fff')} size="small" />
             ) : (
               <Text style={styles.submitBtnText}>{isUpdate ? 'Update Rating' : 'Submit Rating'}</Text>
             )}
@@ -221,15 +224,17 @@ export default function RateUsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (t: Theme) => {
+  const Colors = t.colors;
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 16, paddingVertical: 14,
-    borderBottomWidth: 1, borderBottomColor: Colors.border, backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1, borderBottomColor: Colors.border, backgroundColor: t.bg('#FFFFFF'),
   },
-  backBtn: { color: '#1E2233', fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
-  headerTitle: { color: '#1E2233', fontSize: 18, fontWeight: '800' },
+  backBtn: { color: t.fg('#1E2233'), fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
+  headerTitle: { color: t.fg('#1E2233'), fontSize: 18, fontWeight: '800' },
   content: { padding: 16 },
 
   // Rate Card
@@ -238,18 +243,18 @@ const styles = StyleSheet.create({
     alignItems: 'center', marginBottom: 20,
     borderWidth: 1, borderColor: Colors.border,
   },
-  rateTitle: { color: '#1E2233', fontSize: 16, fontWeight: '700', marginBottom: 16 },
+  rateTitle: { color: t.fg('#1E2233'), fontSize: 16, fontWeight: '700', marginBottom: 16 },
   starsRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
-  star: { fontSize: 36, color: 'rgba(30,34,51,0.3)' },
+  star: { fontSize: 36, color: t.fg('rgba(30,34,51,0.3)') },
   moodLabel: {
     alignSelf: 'center', borderWidth: 1, borderRadius: 20,
     paddingHorizontal: 14, paddingVertical: 5, marginBottom: 14,
   },
   moodLabelText: { fontSize: 14, fontWeight: '700' },
   feedbackInput: {
-    width: '100%', backgroundColor: 'rgba(15,23,42,0.048)',
-    borderWidth: 1, borderColor: 'rgba(15,23,42,0.12)', borderRadius: 12,
-    paddingHorizontal: 14, paddingVertical: 12, color: '#1E2233', fontSize: 15,
+    width: '100%', backgroundColor: t.bg('rgba(15,23,42,0.048)'),
+    borderWidth: 1, borderColor: t.line('rgba(15,23,42,0.12)'), borderRadius: 12,
+    paddingHorizontal: 14, paddingVertical: 12, color: t.fg('#1E2233'), fontSize: 15,
     textAlignVertical: 'top', marginBottom: 6, minHeight: 80,
   },
   charCount: { alignSelf: 'flex-end', color: Colors.muted, fontSize: 12, marginBottom: 14 },
@@ -257,7 +262,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primary, borderRadius: 12, paddingVertical: 14,
     paddingHorizontal: 32, alignItems: 'center',
   },
-  submitBtnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  submitBtnText: { color: t.fg('#fff'), fontSize: 15, fontWeight: '700' },
   message: { marginTop: 12, fontSize: 14, fontWeight: '600' },
 
   // Reviews Card
@@ -267,25 +272,26 @@ const styles = StyleSheet.create({
   },
   reviewsSummary: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 16 },
   avgSection: { alignItems: 'center' },
-  avgValue: { fontSize: 32, fontWeight: '800', color: '#B45309', marginBottom: 2 },
+  avgValue: { fontSize: 32, fontWeight: '800', color: t.fg('#B45309'), marginBottom: 2 },
   avgLabel: { fontSize: 12, color: Colors.muted },
   barRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 3 },
   barLabel: { fontSize: 11.5, color: Colors.muted, width: 18 },
-  barBg: { flex: 1, height: 5, borderRadius: 3, backgroundColor: 'rgba(15,23,42,0.096)', overflow: 'hidden' },
-  barFill: { height: 5, borderRadius: 3, backgroundColor: '#fbbf24' },
+  barBg: { flex: 1, height: 5, borderRadius: 3, backgroundColor: t.bg('rgba(15,23,42,0.096)'), overflow: 'hidden' },
+  barFill: { height: 5, borderRadius: 3, backgroundColor: t.bg('#fbbf24') },
   barCount: { fontSize: 11.5, color: Colors.muted, width: 18, textAlign: 'right' },
 
   // Recent reviews
   recentSection: { borderTopWidth: 1, borderTopColor: Colors.border, paddingTop: 14, marginTop: 14 },
-  recentTitle: { color: '#1E2233', fontSize: 14, fontWeight: '700', marginBottom: 12 },
-  reviewItem: { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: 'rgba(15,23,42,0.048)' },
+  recentTitle: { color: t.fg('#1E2233'), fontSize: 14, fontWeight: '700', marginBottom: 12 },
+  reviewItem: { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: t.line('rgba(15,23,42,0.048)') },
   reviewHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 3 },
-  reviewName: { color: '#1E2233', fontSize: 14, fontWeight: '600' },
+  reviewName: { color: t.fg('#1E2233'), fontSize: 14, fontWeight: '600' },
   reviewDate: { color: Colors.muted, fontSize: 12 },
-  reviewStars: { color: '#B45309', fontSize: 13, marginBottom: 3 },
-  reviewText: { color: 'rgba(30,34,51,0.6)', fontSize: 13, lineHeight: 19 },
+  reviewStars: { color: t.fg('#B45309'), fontSize: 13, marginBottom: 3 },
+  reviewText: { color: t.fg('rgba(30,34,51,0.6)'), fontSize: 13, lineHeight: 19 },
 
   // Empty
   emptyReviews: { alignItems: 'center', padding: 24, backgroundColor: Colors.card2, borderRadius: 14, borderWidth: 1, borderColor: Colors.border },
   emptyText: { color: Colors.muted, fontSize: 14 },
 });
+};

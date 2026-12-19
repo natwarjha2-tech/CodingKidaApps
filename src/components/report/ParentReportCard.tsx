@@ -12,7 +12,7 @@ import {
   buildWeeklyReportMessage, normalizeWhatsAppNumber, maskNumber, sendReportOnWhatsApp, type WeeklyReportInput,
 } from '@/utils/weeklyReport.util';
 import { enableWeeklyReminder, disableWeeklyReminder, isWeeklyReminderOn } from '@/services/weeklyReportReminder';
-import { LightColors as Colors } from '@/theme';
+import { LightColors as Colors, type Theme, useAppTheme, useThemedStyles } from '@/theme';
 
 interface Props {
   /** Everything except the names, which come from the profile. */
@@ -21,6 +21,9 @@ interface Props {
 }
 
 export function ParentReportCard({ report, fallbackName }: Props) {
+  const TH = useAppTheme();
+  const styles = useThemedStyles(makeStyles);
+  const Colors = TH.colors;
   const { data, refetch } = useQuery({
     queryKey: ['student-profile'],
     queryFn: () => studentApi.getProfile(),
@@ -96,18 +99,21 @@ export function ParentReportCard({ report, fallbackName }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  card: { marginBottom: 16, padding: 14, borderRadius: 16, backgroundColor: 'rgba(37,211,102,0.07)', borderWidth: 1, borderColor: 'rgba(37,211,102,0.3)' },
+const makeStyles = (t: Theme) => {
+  const Colors = t.colors;
+  return StyleSheet.create({
+  card: { marginBottom: 16, padding: 14, borderRadius: 16, backgroundColor: t.bg('rgba(37,211,102,0.07)'), borderWidth: 1, borderColor: t.line('rgba(37,211,102,0.3)') },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 },
-  iconBox: { width: 44, height: 44, borderRadius: 14, backgroundColor: 'rgba(37,211,102,0.18)', alignItems: 'center', justifyContent: 'center' },
+  iconBox: { width: 44, height: 44, borderRadius: 14, backgroundColor: t.bg('rgba(37,211,102,0.18)'), alignItems: 'center', justifyContent: 'center' },
   icon: { fontSize: 22 },
-  title: { color: '#1E2233', fontSize: 15, fontWeight: '800' },
+  title: { color: t.fg('#1E2233'), fontSize: 15, fontWeight: '800' },
   sub: { color: Colors.muted, fontSize: 13, marginTop: 2, lineHeight: 18 },
-  sendBtn: { backgroundColor: '#25D366', borderRadius: 12, paddingVertical: 13, alignItems: 'center' },
-  sendText: { color: '#fff', fontSize: 15, fontWeight: '900' },
+  sendBtn: { backgroundColor: t.bg('#25D366'), borderRadius: 12, paddingVertical: 13, alignItems: 'center' },
+  sendText: { color: t.fg('#fff'), fontSize: 15, fontWeight: '900' },
   addLink: { alignSelf: 'center', paddingVertical: 8 },
-  addLinkText: { color: '#25D366', fontSize: 14, fontWeight: '800' },
-  remRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: 'rgba(15,23,42,0.096)' },
+  addLinkText: { color: t.fg('#25D366'), fontSize: 14, fontWeight: '800' },
+  remRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: t.line('rgba(15,23,42,0.096)') },
   remTitle: { color: Colors.text, fontSize: 14, fontWeight: '700' },
   remSub: { color: Colors.muted, fontSize: 12, marginTop: 2 },
 });
+};

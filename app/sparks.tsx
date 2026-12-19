@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { sparksApi, type SparksStatus } from '@/api';
 import { serverMessage } from '@/utils/apiErrors';
-import { LightColors as Colors } from '@/theme';
+import { LightColors as Colors, type Theme, useAppTheme, useThemedStyles } from '@/theme';
 
 const TX_ICON: Record<string, string> = { PURCHASE: '➕', BONUS: '🎁', REFUND: '↩️' };
 
@@ -21,6 +21,9 @@ const formatWhen = (iso: string) =>
  * Read-only: the app does not sell sparks (Play Store launch without in-app payment).
  */
 export default function SparksScreen() {
+  const TH = useAppTheme();
+  const styles = useThemedStyles(makeStyles);
+  const Colors = TH.colors;
   const [s, setS] = useState<SparksStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -121,32 +124,35 @@ export default function SparksScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (t: Theme) => {
+  const Colors = t.colors;
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: Colors.border, backgroundColor: '#FFFFFF',
+    paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: Colors.border, backgroundColor: t.bg('#FFFFFF'),
   },
-  backBtn: { color: '#1E2233', fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
-  headerTitle: { color: '#1E2233', fontSize: 18, fontWeight: '800' },
+  backBtn: { color: t.fg('#1E2233'), fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
+  headerTitle: { color: t.fg('#1E2233'), fontSize: 18, fontWeight: '800' },
   content: { padding: 16, gap: 14, paddingBottom: 40 },
-  sub: { color: '#3F4659', fontSize: 14 },
-  notice: { borderRadius: 12, borderWidth: 1, padding: 12, backgroundColor: 'rgba(245,158,11,0.1)', borderColor: 'rgba(245,158,11,0.4)' },
-  noticeText: { fontSize: 14, fontWeight: '600', lineHeight: 20, color: '#B45309' },
+  sub: { color: t.fg('#3F4659'), fontSize: 14 },
+  notice: { borderRadius: 12, borderWidth: 1, padding: 12, backgroundColor: t.bg('rgba(245,158,11,0.1)'), borderColor: t.line('rgba(245,158,11,0.4)') },
+  noticeText: { fontSize: 14, fontWeight: '600', lineHeight: 20, color: t.fg('#B45309') },
   card: { backgroundColor: Colors.card2, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: Colors.border },
-  sparkCard: { borderColor: 'rgba(251,191,36,0.3)' },
-  freeCard: { borderColor: 'rgba(139,92,246,0.35)' },
+  sparkCard: { borderColor: t.line('rgba(251,191,36,0.3)') },
+  freeCard: { borderColor: t.line('rgba(139,92,246,0.35)') },
   cardLabel: { color: Colors.muted, fontSize: 14, fontWeight: '700' },
-  bigAmber: { color: '#B45309', fontSize: 40, fontWeight: '900', marginTop: 4 },
-  bigViolet: { color: '#6D28D9', fontSize: 40, fontWeight: '900', marginTop: 4 },
-  bigVioletSmall: { color: '#6D28D9', fontSize: 22, fontWeight: '700' },
+  bigAmber: { color: t.fg('#B45309'), fontSize: 40, fontWeight: '900', marginTop: 4 },
+  bigViolet: { color: t.fg('#6D28D9'), fontSize: 40, fontWeight: '900', marginTop: 4 },
+  bigVioletSmall: { color: t.fg('#6D28D9'), fontSize: 22, fontWeight: '700' },
   note: { color: Colors.muted, fontSize: 13, lineHeight: 19, marginTop: 6 },
-  sectionTitle: { color: '#1E2233', fontSize: 15, fontWeight: '700', marginBottom: 8 },
-  txRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderTopWidth: 1, borderTopColor: 'rgba(15,23,42,0.072)' },
+  sectionTitle: { color: t.fg('#1E2233'), fontSize: 15, fontWeight: '700', marginBottom: 8 },
+  txRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderTopWidth: 1, borderTopColor: t.line('rgba(15,23,42,0.072)') },
   txIcon: { fontSize: 18 },
-  txReason: { color: '#1E2233', fontSize: 14, fontWeight: '600' },
+  txReason: { color: t.fg('#1E2233'), fontSize: 14, fontWeight: '600' },
   txDate: { color: Colors.muted, fontSize: 12, marginTop: 2 },
-  txAmount: { color: '#3F4659', fontSize: 14, fontWeight: '900' },
-  txPlus: { color: '#15803D' },
+  txAmount: { color: t.fg('#3F4659'), fontSize: 14, fontWeight: '900' },
+  txPlus: { color: t.fg('#15803D') },
 });
+};

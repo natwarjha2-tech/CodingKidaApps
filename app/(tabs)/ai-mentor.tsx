@@ -7,7 +7,7 @@ import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { aiMentorApi, sparksApi, type AiSource, type SparksStatus } from '@/api';
-import { LightColors as Colors, Spacing, Typography, FontWeight, Radius } from '@/theme';
+import { LightColors as Colors, Spacing, Typography, FontWeight, Radius, type Theme, useAppTheme, useThemedStyles } from '@/theme';
 import { CodoAnswerCard } from '@/components/lesson/CodoHelp';
 import { codoErrorText } from '@/utils/apiErrors';
 import { sparksExhaustedText } from '@/utils/accessMessages';
@@ -39,6 +39,9 @@ interface Message {
 }
 
 export default function AiMentorScreen() {
+  const TH = useAppTheme();
+  const styles = useThemedStyles(makeStyles);
+  const Colors = TH.colors;
   const [messages, setMessages] = useState<Message[]>([GREETING]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -232,7 +235,9 @@ export default function AiMentorScreen() {
 
 // Dark theme to match the desktop Codo chat (and the rest of the app). The
 // previous light palette made some text invisible against the Codo card.
-const styles = StyleSheet.create({
+const makeStyles = (t: Theme) => {
+  const Colors = t.colors;
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
   // Title and buttons wrap onto two lines on a narrow phone instead of squeezing each other.
   titleRow: {
@@ -242,20 +247,20 @@ const styles = StyleSheet.create({
   title: { flexShrink: 1, color: Colors.ink, fontSize: Typography.xl, fontWeight: FontWeight.extrabold },
   titleActions: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, marginLeft: 'auto' },
   sparksPill: {
-    backgroundColor: 'rgba(251,191,36,0.12)', borderWidth: 1, borderColor: 'rgba(251,191,36,0.4)',
+    backgroundColor: t.bg('rgba(251,191,36,0.12)'), borderWidth: 1, borderColor: t.line('rgba(251,191,36,0.4)'),
     borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: 6,
   },
-  sparksPillText: { color: '#B45309', fontSize: Typography.xs, fontWeight: FontWeight.bold },
+  sparksPillText: { color: t.fg('#B45309'), fontSize: Typography.xs, fontWeight: FontWeight.bold },
   newChatBtn: {
-    backgroundColor: 'rgba(15,23,42,0.06)', borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: t.bg('rgba(15,23,42,0.06)'), borderWidth: 1, borderColor: Colors.border,
     borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: 6,
   },
   newChatText: { color: Colors.text, fontSize: Typography.xs, fontWeight: FontWeight.bold },
   messages: { padding: Spacing.xl, gap: Spacing.md, paddingBottom: Spacing.xxxl },
   aiCardWrap: { maxWidth: '92%', alignSelf: 'flex-start' },
   bubble: { maxWidth: '85%', borderRadius: Radius.md, padding: Spacing.md, borderWidth: 1 },
-  userBubble: { alignSelf: 'flex-end', backgroundColor: 'rgba(108,71,255,0.18)', borderColor: Colors.primary },
-  aiBubble: { alignSelf: 'flex-start', backgroundColor: 'rgba(15,23,42,0.048)', borderColor: Colors.border },
+  userBubble: { alignSelf: 'flex-end', backgroundColor: t.bg('rgba(108,71,255,0.18)'), borderColor: Colors.primary },
+  aiBubble: { alignSelf: 'flex-start', backgroundColor: t.bg('rgba(15,23,42,0.048)'), borderColor: Colors.border },
   bubbleLabel: { color: Colors.muted, fontSize: Typography.xs, fontWeight: FontWeight.bold, marginBottom: 4 },
   bubbleText: { color: Colors.text, fontSize: Typography.sm, lineHeight: 20 },
   inputRow: {
@@ -264,7 +269,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.bg,
   },
   input: {
-    flex: 1, backgroundColor: 'rgba(15,23,42,0.06)', borderWidth: 1, borderColor: Colors.border,
+    flex: 1, backgroundColor: t.bg('rgba(15,23,42,0.06)'), borderWidth: 1, borderColor: Colors.border,
     borderRadius: Radius.md, padding: Spacing.md, color: Colors.ink,
     fontSize: Typography.sm, minHeight: 44, maxHeight: 140, textAlignVertical: 'top',
   },
@@ -275,3 +280,4 @@ const styles = StyleSheet.create({
   sendBtnDisabled: { opacity: 0.5 },
   sendText: { color: Colors.white, fontWeight: FontWeight.bold, fontSize: Typography.sm },
 });
+};

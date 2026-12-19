@@ -1,5 +1,6 @@
 import { useState, useEffect, type ReactNode } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform, Switch, Image } from 'react-native';
+import { type Theme, useAppTheme, useThemedStyles } from '@/theme';
 import { normalizeWhatsAppNumber } from '@/utils/weeklyReport.util';
 import { FunBanner } from '@/components/common/FunBanner';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -9,7 +10,7 @@ import { useAuthStore } from '@/store';
 import { useProfilePhoto } from '@/hooks/useProfilePhoto';
 
 // Same lavender palette as the Profile tab, so Profile → Edit Profile feels like one place.
-const L = {
+const L_BASE = {
   bg: '#F1F0FF', ink: '#151A2E', sub: '#68718A', faint: '#9AA1B5',
   blue: '#6538FF', blueSoft: '#E3DEFF',
   green: '#16A34A', greenSoft: '#E4F8EC',
@@ -28,6 +29,9 @@ const GENDERS: { value: string; label: string }[] = [
 const genderLabel = (v: string) => GENDERS.find((g) => g.value === v.trim().toLowerCase())?.label ?? v;
 
 export default function EditProfileScreen() {
+  const TH = useAppTheme();
+  const styles = useThemedStyles(makeStyles);
+  const L = TH.adapt(L_BASE);
   const user = useAuthStore((s) => s.user);
   const { mode } = useLocalSearchParams<{ mode?: string }>();
   const viewOnly = mode === 'view';
@@ -268,7 +272,7 @@ export default function EditProfileScreen() {
                   <Text style={styles.avatarText}>{initial}</Text>
                 )}
                 {uploading && (
-                  <View style={styles.avatarOverlay}><ActivityIndicator color="#fff" /></View>
+                  <View style={styles.avatarOverlay}><ActivityIndicator color={TH.fg('#fff')} /></View>
                 )}
               </View>
               {!viewOnly && (
@@ -389,7 +393,7 @@ export default function EditProfileScreen() {
             </TouchableOpacity>
           ) : (
             <TouchableOpacity style={[styles.primaryBtn, saving && { opacity: 0.6 }]} onPress={handleSave} disabled={saving} activeOpacity={0.85}>
-              {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryBtnText}>Save changes</Text>}
+              {saving ? <ActivityIndicator color={TH.fg('#fff')} /> : <Text style={styles.primaryBtnText}>Save changes</Text>}
             </TouchableOpacity>
           )}
         </View>
@@ -398,7 +402,12 @@ export default function EditProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+// Light values for module-level helpers; components/styles use the themed copy.
+const L = L_BASE;
+
+const makeStyles = (t: Theme) => {
+  const L = t.adapt(L_BASE);
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: L.bg },
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
@@ -416,21 +425,21 @@ const styles = StyleSheet.create({
   // Same colourful banner card as the Profile tab
   hero: {
     alignItems: 'center', marginBottom: 18, marginTop: 4, paddingTop: 44, paddingBottom: 18,
-    borderRadius: 24, overflow: 'hidden', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: L.line,
+    borderRadius: 24, overflow: 'hidden', backgroundColor: t.bg('#FFFFFF'), borderWidth: 1, borderColor: L.line,
   },
-  heroBand: { position: 'absolute', top: 0, left: 0, right: 0, height: 96, overflow: 'hidden', backgroundColor: '#6C47FF' },
+  heroBand: { position: 'absolute', top: 0, left: 0, right: 0, height: 96, overflow: 'hidden', backgroundColor: t.bg('#6C47FF') },
   avatar: {
-    width: 96, height: 96, borderRadius: 48, backgroundColor: '#6C47FF',
+    width: 96, height: 96, borderRadius: 48, backgroundColor: t.bg('#6C47FF'),
     alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
-    borderWidth: 4, borderColor: '#fff',
+    borderWidth: 4, borderColor: t.line('#fff'),
     shadowColor: L.blue, shadowOpacity: 0.15, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 3,
   },
   avatarImg: { width: '100%', height: '100%' },
-  avatarText: { color: '#fff', fontSize: 36, fontWeight: '800' },
-  avatarOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center' },
+  avatarText: { color: t.fg('#fff'), fontSize: 36, fontWeight: '800' },
+  avatarOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: t.bg('rgba(0,0,0,0.5)'), alignItems: 'center', justifyContent: 'center' },
   cameraBadge: {
     position: 'absolute', right: 0, bottom: 2, width: 30, height: 30, borderRadius: 15,
-    backgroundColor: '#FFD23F', borderWidth: 3, borderColor: '#fff', alignItems: 'center', justifyContent: 'center', elevation: 7,
+    backgroundColor: t.bg('#FFD23F'), borderWidth: 3, borderColor: t.line('#fff'), alignItems: 'center', justifyContent: 'center', elevation: 7,
   },
   heroName: { color: L.ink, fontSize: 19, fontWeight: '800', marginTop: 10 },
   heroEmail: { color: L.sub, fontSize: 14, marginTop: 2 },
@@ -459,7 +468,7 @@ const styles = StyleSheet.create({
   value: { color: L.ink, fontSize: 15, fontWeight: '600', paddingVertical: 2 },
   valueEmpty: { color: L.faint, fontWeight: '500', fontStyle: 'italic' },
   valueLocked: {
-    backgroundColor: '#F1F1F5', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12,
+    backgroundColor: t.bg('#F1F1F5'), borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12,
     color: L.sub, fontSize: 15, overflow: 'hidden',
   },
   hint: { color: L.sub, fontSize: 12.5, marginTop: 5, lineHeight: 17 },
@@ -469,7 +478,7 @@ const styles = StyleSheet.create({
   chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, borderWidth: 1, borderColor: L.line, backgroundColor: L.field },
   chipOn: { backgroundColor: L.blue, borderColor: L.blue },
   chipText: { color: L.ink, fontSize: 14, fontWeight: '600' },
-  chipTextOn: { color: '#fff', fontWeight: '800' },
+  chipTextOn: { color: t.fg('#fff'), fontWeight: '800' },
 
   // Weekly report / WhatsApp verification
   consentBox: { marginTop: 4, paddingTop: 14, borderTopWidth: 1, borderTopColor: L.line, gap: 8 },
@@ -480,7 +489,7 @@ const styles = StyleSheet.create({
   codeInput: { flex: 1, letterSpacing: 4, textAlign: 'center', fontSize: 16, fontWeight: '800' },
   verifyBtn: { backgroundColor: L.whatsapp, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 12, alignItems: 'center' },
   verifyBtnWide: { alignSelf: 'stretch' },
-  verifyBtnText: { color: '#fff', fontSize: 14.5, fontWeight: '800' },
+  verifyBtnText: { color: t.fg('#fff'), fontSize: 14.5, fontWeight: '800' },
   devText: { color: L.amber, fontSize: 13, fontWeight: '700' },
 
   // Bottom action
@@ -489,5 +498,6 @@ const styles = StyleSheet.create({
     backgroundColor: L.bg, borderTopWidth: 1, borderTopColor: L.line,
   },
   primaryBtn: { backgroundColor: L.blue, borderRadius: 14, paddingVertical: 15, alignItems: 'center', justifyContent: 'center' },
-  primaryBtnText: { color: '#fff', fontSize: 15, fontWeight: '800' },
+  primaryBtnText: { color: t.fg('#fff'), fontSize: 15, fontWeight: '800' },
 });
+};

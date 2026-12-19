@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 import { useCourses, useSupportContact } from '@/hooks';
 import { apiClient } from '@/api';
-import { LightColors as Colors } from '@/theme';
+import { LightColors as Colors, type Theme, useThemedStyles } from '@/theme';
 import { LegalAgreeModal, type LegalDoc } from '@/components/common/LegalAgreeModal';
 
 // Format a large count for display (e.g. 12345 → "12.3K+") — mirrors desktop _aboutFmtCount
@@ -20,6 +20,7 @@ function formatCount(n: number): string {
 const appVersion = Constants.expoConfig?.version ?? null;
 
 export default function AboutUsScreen() {
+  const styles = useThemedStyles(makeStyles);
   const support = useSupportContact(); // live support email (backend-configurable)
   // Terms / Privacy open inside the app (menu-free pages), never the full website.
   const [legalDoc, setLegalDoc] = useState<LegalDoc | null>(null);
@@ -170,43 +171,45 @@ export default function AboutUsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (t: Theme) => {
+  const Colors = t.colors;
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 16, paddingVertical: 14,
-    borderBottomWidth: 1, borderBottomColor: Colors.border, backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1, borderBottomColor: Colors.border, backgroundColor: t.bg('#FFFFFF'),
   },
-  backBtn: { color: '#1E2233', fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
-  headerTitle: { color: '#1E2233', fontSize: 18, fontWeight: '800' },
+  backBtn: { color: t.fg('#1E2233'), fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
+  headerTitle: { color: t.fg('#1E2233'), fontSize: 18, fontWeight: '800' },
   content: { padding: 16 },
   appCard: {
-    backgroundColor: 'rgba(108,71,255,0.14)', borderRadius: 24, paddingVertical: 28, paddingHorizontal: 20,
+    backgroundColor: t.bg('rgba(108,71,255,0.14)'), borderRadius: 24, paddingVertical: 28, paddingHorizontal: 20,
     alignItems: 'center', marginBottom: 20, overflow: 'hidden',
-    borderWidth: 1, borderColor: 'rgba(167,139,250,0.35)',
+    borderWidth: 1, borderColor: t.line('rgba(167,139,250,0.35)'),
   },
   // Soft decorative circles behind the logo (no image or gradient library needed).
   glow: { position: 'absolute', borderRadius: 999 },
-  glowA: { width: 220, height: 220, top: -110, right: -60, backgroundColor: 'rgba(167,139,250,0.18)' },
-  glowB: { width: 160, height: 160, bottom: -80, left: -50, backgroundColor: 'rgba(236,72,153,0.12)' },
+  glowA: { width: 220, height: 220, top: -110, right: -60, backgroundColor: t.bg('rgba(167,139,250,0.18)') },
+  glowB: { width: 160, height: 160, bottom: -80, left: -50, backgroundColor: t.bg('rgba(236,72,153,0.12)') },
   logoRing: {
-    width: 96, height: 96, borderRadius: 48, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center',
-    borderWidth: 3, borderColor: 'rgba(167,139,250,0.7)', marginBottom: 14,
+    width: 96, height: 96, borderRadius: 48, backgroundColor: t.bg('#fff'), alignItems: 'center', justifyContent: 'center',
+    borderWidth: 3, borderColor: t.line('rgba(167,139,250,0.7)'), marginBottom: 14,
     shadowColor: '#7c3aed', shadowOpacity: 0.45, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 8,
   },
   logo: { width: 80, height: 80, borderRadius: 40 },
-  appName: { fontSize: 26, fontWeight: '900', color: '#1E2233', letterSpacing: 0.3, marginBottom: 4 },
-  appTagline: { fontSize: 14, color: '#6D28D9', fontWeight: '600', marginBottom: 14, textAlign: 'center' },
+  appName: { fontSize: 26, fontWeight: '900', color: t.fg('#1E2233'), letterSpacing: 0.3, marginBottom: 4 },
+  appTagline: { fontSize: 14, color: t.fg('#6D28D9'), fontWeight: '600', marginBottom: 14, textAlign: 'center' },
   featureRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6, marginBottom: 14 },
   featureChip: {
-    color: '#5B21B6', fontSize: 12.5, fontWeight: '700', backgroundColor: 'rgba(122,59,255,0.10)',
+    color: t.fg('#5B21B6'), fontSize: 12.5, fontWeight: '700', backgroundColor: t.bg('rgba(122,59,255,0.10)'),
     borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5, overflow: 'hidden',
   },
   versionPill: {
-    backgroundColor: 'rgba(122,59,255,0.10)', borderWidth: 1, borderColor: 'rgba(167,139,250,0.4)',
+    backgroundColor: t.bg('rgba(122,59,255,0.10)'), borderWidth: 1, borderColor: t.line('rgba(167,139,250,0.4)'),
     borderRadius: 20, paddingHorizontal: 12, paddingVertical: 5,
   },
-  versionText: { fontSize: 13, color: '#5B21B6', fontWeight: '700' },
+  versionText: { fontSize: 13, color: t.fg('#5B21B6'), fontWeight: '700' },
 
   // Dynamic stats row (2×2 grid — wraps cleanly on all screen sizes)
   statsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 20 },
@@ -215,25 +218,26 @@ const styles = StyleSheet.create({
     alignItems: 'center', borderWidth: 1, borderColor: Colors.border,
   },
   statValue: { color: Colors.primary, fontSize: 20, fontWeight: '800', marginBottom: 2 },
-  statValueSupport: { color: '#0E7490' },
-  statLabel: { color: '#1E2233', fontSize: 13, fontWeight: '600' },
+  statValueSupport: { color: t.fg('#0E7490') },
+  statLabel: { color: t.fg('#1E2233'), fontSize: 13, fontWeight: '600' },
   statSub: { color: Colors.muted, fontSize: 11, marginTop: 3, textAlign: 'center' },
   sectionCard: {
     backgroundColor: Colors.card2, borderRadius: 16, padding: 18,
     marginBottom: 20, borderWidth: 1, borderColor: Colors.border,
   },
-  sectionTitle: { color: '#1E2233', fontSize: 15, fontWeight: '700', marginBottom: 10 },
+  sectionTitle: { color: t.fg('#1E2233'), fontSize: 15, fontWeight: '700', marginBottom: 10 },
   sectionText: { color: Colors.muted, fontSize: 14, lineHeight: 21, marginBottom: 8 },
-  linksTitle: { color: '#1E2233', fontSize: 15, fontWeight: '700', marginBottom: 12 },
+  linksTitle: { color: t.fg('#1E2233'), fontSize: 15, fontWeight: '700', marginBottom: 12 },
   linkItem: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
     backgroundColor: Colors.card2, borderRadius: 14, padding: 16,
     marginBottom: 8, borderWidth: 1, borderColor: Colors.border,
   },
   linkEmoji: { fontSize: 18 },
-  linkText: { flex: 1, color: '#1E2233', fontSize: 15, fontWeight: '600' },
+  linkText: { flex: 1, color: t.fg('#1E2233'), fontSize: 15, fontWeight: '600' },
   linkArrow: { color: Colors.muted, fontSize: 20 },
   footer: { alignItems: 'center', marginTop: 24, padding: 16 },
   footerText: { color: Colors.muted, fontSize: 14, marginBottom: 4 },
-  footerCopyright: { color: 'rgba(30,34,51,0.3)', fontSize: 12 },
+  footerCopyright: { color: t.fg('rgba(30,34,51,0.3)'), fontSize: 12 },
 });
+};

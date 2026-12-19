@@ -7,10 +7,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useDashboard } from '@/hooks';
 import { coursesApi } from '@/api';
 import { formatLessonDuration } from '@/utils/course.util';
-import { LightColors as Colors } from '@/theme';
+import { LightColors as Colors, type Theme, useAppTheme, useThemedStyles } from '@/theme';
 import type { CourseDetail } from '@/types';
 
 export default function CompletedVideosScreen() {
+  const TH = useAppTheme();
+  const styles = useThemedStyles(makeStyles);
+  const Colors = TH.colors;
   const { data, isLoading } = useDashboard();
   const enrolled = data?.enrolledCourses ?? [];
   const totalCompleted = enrolled.reduce((sum, c) => sum + (c.completedLessons ?? 0), 0);
@@ -106,7 +109,7 @@ export default function CompletedVideosScreen() {
                       <View style={{ flex: 1, minWidth: 0 }}>
                         <View style={styles.courseTitleRow}>
                           <Text style={styles.courseTitle} numberOfLines={1}>{course.title}</Text>
-                          <Text style={[styles.statusLabel, { color: isComplete ? Colors.success : '#15803D' }]}>{statusLabel}</Text>
+                          <Text style={[styles.statusLabel, { color: isComplete ? Colors.success : TH.fg('#15803D') }]}>{statusLabel}</Text>
                         </View>
                         <Text style={styles.courseMeta}>{course.completedLessons} of {course.totalLessons} lessons completed</Text>
                       </View>
@@ -188,7 +191,9 @@ export default function CompletedVideosScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (t: Theme) => {
+  const Colors = t.colors;
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
   header: {
     flexDirection: 'row',
@@ -197,10 +202,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border, backgroundColor: '#FFFFFF',
+    borderBottomColor: Colors.border, backgroundColor: t.bg('#FFFFFF'),
   },
-  backBtn: { color: '#1E2233', fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
-  headerTitle: { color: '#1E2233', fontSize: 18, fontWeight: '800' },
+  backBtn: { color: t.fg('#1E2233'), fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
+  headerTitle: { color: t.fg('#1E2233'), fontSize: 18, fontWeight: '800' },
   content: { padding: 16 },
   summaryCard: {
     alignItems: 'center',
@@ -212,13 +217,13 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
   },
   summaryEmoji: { fontSize: 40, marginBottom: 8 },
-  summaryValue: { fontSize: 36, fontWeight: '800', color: '#1E2233', marginBottom: 4 },
+  summaryValue: { fontSize: 36, fontWeight: '800', color: t.fg('#1E2233'), marginBottom: 4 },
   summaryLabel: { fontSize: 15, color: Colors.muted, textAlign: 'center' },
   loadingCard: { alignItems: 'center', padding: 40 },
   loadingText: { color: Colors.muted, fontSize: 15 },
   emptyState: { alignItems: 'center', padding: 40 },
   emptyText: { color: Colors.muted, fontSize: 15 },
-  sectionTitle: { color: '#1E2233', fontSize: 15, fontWeight: '700', marginBottom: 12 },
+  sectionTitle: { color: t.fg('#1E2233'), fontSize: 15, fontWeight: '700', marginBottom: 12 },
   courseCard: {
     backgroundColor: Colors.card2,
     borderRadius: 16,
@@ -237,7 +242,7 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: '#4C26A8',
+    backgroundColor: t.bg('#4C26A8'),
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -248,52 +253,52 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: 'rgba(108,71,255,0.4)',
+    backgroundColor: t.bg('rgba(108,71,255,0.4)'),
   },
   courseIcon: { fontSize: 22, zIndex: 1 },
   courseTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 3 },
-  courseTitle: { color: '#1E2233', fontSize: 15, fontWeight: '700', flexShrink: 1 },
+  courseTitle: { color: t.fg('#1E2233'), fontSize: 15, fontWeight: '700', flexShrink: 1 },
   courseMeta: { color: Colors.muted, fontSize: 13 },
   percent: { fontSize: 16, fontWeight: '800' },
   // Completion ring (percentage circle — no SVG dependency)
   ring: {
     width: 52, height: 52, borderRadius: 26,
     borderWidth: 3, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: 'rgba(15,23,42,0.024)',
+    backgroundColor: t.bg('rgba(15,23,42,0.024)'),
   },
   ringPct: { fontSize: 14, fontWeight: '800' },
   statusLabel: { fontSize: 11.5, fontWeight: '700' },
   courseFooterRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
-  motivational: { color: '#15803D', fontSize: 12, fontWeight: '500', flexShrink: 1 },
+  motivational: { color: t.fg('#15803D'), fontSize: 12, fontWeight: '500', flexShrink: 1 },
   watchAgain: { color: Colors.success, fontSize: 13, fontWeight: '700' },
   chevron: { color: Colors.muted, fontSize: 11.5, marginLeft: 8 },
 
   // Dropdown: modules → completed lessons
-  moduleDropdown: { marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: 'rgba(15,23,42,0.072)' },
+  moduleDropdown: { marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: t.line('rgba(15,23,42,0.072)') },
   moduleEmpty: { color: Colors.muted, fontSize: 13, textAlign: 'center', paddingVertical: 8 },
   moduleBlock: { marginBottom: 12 },
   moduleHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
   moduleName: {
-    color: '#6D28D9', fontSize: 13, fontWeight: '700', flex: 1, marginRight: 8,
+    color: t.fg('#6D28D9'), fontSize: 13, fontWeight: '700', flex: 1, marginRight: 8,
     textTransform: 'uppercase', letterSpacing: 0.4,
   },
   moduleCount: { color: Colors.muted, fontSize: 12, fontWeight: '600' },
   lessonRow: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
     paddingVertical: 6, paddingHorizontal: 8,
-    backgroundColor: 'rgba(15,23,42,0.024)', borderRadius: 8, marginBottom: 4,
+    backgroundColor: t.bg('rgba(15,23,42,0.024)'), borderRadius: 8, marginBottom: 4,
   },
   lessonCheck: { fontSize: 13, width: 18 },
-  lessonName: { color: 'rgba(30,34,51,0.7)', fontSize: 13.5 },
-  lessonNameDone: { color: '#1E2233' },
+  lessonName: { color: t.fg('rgba(30,34,51,0.7)'), fontSize: 13.5 },
+  lessonNameDone: { color: t.fg('#1E2233') },
   lessonDur: { color: Colors.muted, fontSize: 12, marginTop: 1 },
   lessonDoneTag: {
     color: Colors.success, fontSize: 11, fontWeight: '700',
-    backgroundColor: 'rgba(34,197,94,0.12)', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2,
+    backgroundColor: t.bg('rgba(34,197,94,0.12)'), borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2,
   },
   progressBar: {
     height: 6,
-    backgroundColor: 'rgba(15,23,42,0.096)',
+    backgroundColor: t.bg('rgba(15,23,42,0.096)'),
     borderRadius: 50,
     overflow: 'hidden',
   },
@@ -302,3 +307,4 @@ const styles = StyleSheet.create({
     borderRadius: 50,
   },
 });
+};

@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 import { useDashboard } from '@/hooks';
 import { weeklyStreakApi } from '@/api';
-import { LightColors as Colors } from '@/theme';
+import { LightColors as Colors, type Theme, useAppTheme, useThemedStyles } from '@/theme';
 
 interface StreakItem {
   id: string;
@@ -16,6 +16,9 @@ interface StreakItem {
 }
 
 export default function StreakHistoryScreen() {
+  const TH = useAppTheme();
+  const styles = useThemedStyles(makeStyles);
+  const Colors = TH.colors;
   const { data: dashData } = useDashboard();
   const enrolled = dashData?.enrolledCourses ?? [];
   const courseIds = enrolled.map((c) => c.id);
@@ -125,7 +128,9 @@ export default function StreakHistoryScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (t: Theme) => {
+  const Colors = t.colors;
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
   header: {
     flexDirection: 'row',
@@ -134,10 +139,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border, backgroundColor: '#FFFFFF',
+    borderBottomColor: Colors.border, backgroundColor: t.bg('#FFFFFF'),
   },
-  backBtn: { color: '#1E2233', fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
-  headerTitle: { color: '#1E2233', fontSize: 18, fontWeight: '800' },
+  backBtn: { color: t.fg('#1E2233'), fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
+  headerTitle: { color: t.fg('#1E2233'), fontSize: 18, fontWeight: '800' },
   content: { padding: 16 },
   summaryCard: {
     alignItems: 'center',
@@ -149,7 +154,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
   },
   summaryEmoji: { fontSize: 40, marginBottom: 8 },
-  summaryValue: { fontSize: 36, fontWeight: '800', color: '#1E2233', marginBottom: 4 },
+  summaryValue: { fontSize: 36, fontWeight: '800', color: t.fg('#1E2233'), marginBottom: 4 },
   summaryLabel: { fontSize: 15, color: Colors.muted },
   loadingState: { alignItems: 'center', padding: 40, gap: 12 },
   loadingText: { color: Colors.muted, fontSize: 15 },
@@ -169,7 +174,7 @@ const styles = StyleSheet.create({
   },
   streakLeft: { flex: 1 },
   weekBadge: { color: Colors.purple, fontSize: 12, fontWeight: '700', marginBottom: 4 },
-  streakTitle: { color: '#1E2233', fontSize: 15, fontWeight: '600', marginBottom: 2 },
+  streakTitle: { color: t.fg('#1E2233'), fontSize: 15, fontWeight: '600', marginBottom: 2 },
   streakCourse: { color: Colors.muted, fontSize: 13 },
   statusBadge: {
     borderRadius: 10,
@@ -178,3 +183,4 @@ const styles = StyleSheet.create({
   },
   statusText: { fontSize: 12, fontWeight: '700' },
 });
+};

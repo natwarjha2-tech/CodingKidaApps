@@ -9,7 +9,7 @@
  */
 import React, { useEffect } from 'react';
 import { Modal, View, Text, TouchableOpacity, Image, StyleSheet } from 'react-native';
-import { LightColors as Colors, Spacing, Typography, FontWeight, Radius } from '@/theme';
+import { LightColors as Colors, Spacing, Typography, FontWeight, Radius, type Theme, useThemedStyles } from '@/theme';
 import { speakCodo, stopCodoVoice, isVoiceAvailable } from '@/services';
 
 const CODO_IMG = require('../../../assets/codo.jpg');
@@ -35,6 +35,7 @@ export function CodoPromptModal({
   rejectLabel,
   onReject,
 }: CodoPromptModalProps) {
+  const styles = useThemedStyles(makeStyles);
   // Speak the line when the popup opens; stop if it closes.
   useEffect(() => {
     if (visible && message && isVoiceAvailable()) {
@@ -68,10 +69,12 @@ export function CodoPromptModal({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (t: Theme) => {
+  const Colors = t.colors;
+  return StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    backgroundColor: t.bg('rgba(0,0,0,0.6)'),
     alignItems: 'center',
     justifyContent: 'center',
     padding: Spacing.lg,
@@ -79,9 +82,9 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 400,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: t.bg('#FFFFFF'),
     borderWidth: 1,
-    borderColor: 'rgba(168,85,247,0.25)',
+    borderColor: t.line('rgba(168,85,247,0.25)'),
     borderRadius: Radius.lg,
     padding: Spacing.lg,
     alignItems: 'center',
@@ -95,11 +98,11 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: '#0b0e14',
+    backgroundColor: t.bg('#0b0e14'),
     marginBottom: Spacing.md,
   },
   message: {
-    color: '#1E2233',
+    color: t.fg('#1E2233'),
     fontSize: Typography.md,
     lineHeight: 22,
     textAlign: 'center',
@@ -120,7 +123,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   acceptBtn: { backgroundColor: Colors.purple },
-  acceptText: { color: '#fff', fontSize: Typography.sm, fontWeight: FontWeight.bold },
-  rejectBtn: { backgroundColor: 'rgba(15,23,42,0.096)', borderWidth: 1, borderColor: 'rgba(15,23,42,0.12)' },
-  rejectText: { color: '#3F4659', fontSize: Typography.sm, fontWeight: FontWeight.bold },
+  acceptText: { color: t.fg('#fff'), fontSize: Typography.sm, fontWeight: FontWeight.bold },
+  rejectBtn: { backgroundColor: t.bg('rgba(15,23,42,0.096)'), borderWidth: 1, borderColor: t.line('rgba(15,23,42,0.12)') },
+  rejectText: { color: t.fg('#3F4659'), fontSize: Typography.sm, fontWeight: FontWeight.bold },
 });
+};

@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { apiClient } from '@/api';
 import { useAuth } from '@/hooks';
 import { downloadMyData } from '@/services/accountExport.service';
-import { LightColors as Colors } from '@/theme';
+import { LightColors as Colors, type Theme, useAppTheme, useThemedStyles } from '@/theme';
 
 /**
  * Delete account (required by Google Play and the App Store): explain what
@@ -13,6 +13,9 @@ import { LightColors as Colors } from '@/theme';
  * signed out; the account is deleted after 30 days unless the student signs in.
  */
 export default function DeleteAccountScreen() {
+  const TH = useAppTheme();
+  const styles = useThemedStyles(makeStyles);
+  const Colors = TH.colors;
   const { logout } = useAuth();
   const [step, setStep] = useState<'intro' | 'code'>('intro');
   const [confirmText, setConfirmText] = useState('');
@@ -93,7 +96,7 @@ export default function DeleteAccountScreen() {
           <View style={styles.exportCard}>
             <Text style={styles.exportText}>Want a copy of your data first? Download everything we hold about your account.</Text>
             <TouchableOpacity style={[styles.exportBtn, exporting && styles.disabled]} onPress={exportData} disabled={exporting}>
-              {exporting ? <ActivityIndicator color="#fff" size="small" /> : <Text style={styles.exportBtnText}>⬇ Download my data</Text>}
+              {exporting ? <ActivityIndicator color={TH.fg('#fff')} size="small" /> : <Text style={styles.exportBtnText}>⬇ Download my data</Text>}
             </TouchableOpacity>
           </View>
 
@@ -131,7 +134,7 @@ export default function DeleteAccountScreen() {
                   onPress={sendCode}
                   disabled={busy || confirmText.trim().toUpperCase() !== 'DELETE'}
                 >
-                  {busy ? <ActivityIndicator color="#fff" size="small" /> : <Text style={styles.dangerText}>Send confirmation code to my email</Text>}
+                  {busy ? <ActivityIndicator color={TH.fg('#fff')} size="small" /> : <Text style={styles.dangerText}>Send confirmation code to my email</Text>}
                 </TouchableOpacity>
               </>
             ) : (
@@ -151,7 +154,7 @@ export default function DeleteAccountScreen() {
                   onPress={confirmDelete}
                   disabled={busy || code.length !== 6}
                 >
-                  {busy ? <ActivityIndicator color="#fff" size="small" /> : <Text style={styles.dangerText}>Delete my account</Text>}
+                  {busy ? <ActivityIndicator color={TH.fg('#fff')} size="small" /> : <Text style={styles.dangerText}>Delete my account</Text>}
                 </TouchableOpacity>
                 <TouchableOpacity onPress={sendCode} disabled={busy} style={{ alignSelf: 'center', marginTop: 12 }}>
                   <Text style={styles.link}>Send a new code</Text>
@@ -169,30 +172,33 @@ export default function DeleteAccountScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (t: Theme) => {
+  const Colors = t.colors;
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: Colors.border, backgroundColor: '#FFFFFF',
+    paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: Colors.border, backgroundColor: t.bg('#FFFFFF'),
   },
-  backBtn: { color: '#1E2233', fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
-  headerTitle: { color: '#1E2233', fontSize: 18, fontWeight: '800' },
+  backBtn: { color: t.fg('#1E2233'), fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
+  headerTitle: { color: t.fg('#1E2233'), fontSize: 18, fontWeight: '800' },
   content: { padding: 16 },
   exportCard: { backgroundColor: Colors.card2, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: Colors.border, marginBottom: 16 },
-  exportText: { color: '#3F4659', fontSize: 14, lineHeight: 21, marginBottom: 12 },
-  exportBtn: { backgroundColor: Colors.primary, borderRadius: 10, paddingVertical: 12, alignItems: 'center', borderBottomWidth: 4, borderBottomColor: '#4B2BD6' },
-  exportBtnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  card: { backgroundColor: Colors.card2, borderRadius: 16, padding: 20, borderWidth: 1, borderColor: 'rgba(239,68,68,0.35)' },
-  cardTitle: { color: '#1E2233', fontSize: 16, fontWeight: '700', marginBottom: 12 },
-  point: { color: '#3F4659', fontSize: 14, lineHeight: 21, marginBottom: 6 },
+  exportText: { color: t.fg('#3F4659'), fontSize: 14, lineHeight: 21, marginBottom: 12 },
+  exportBtn: { backgroundColor: Colors.primary, borderRadius: 10, paddingVertical: 12, alignItems: 'center', borderBottomWidth: 4, borderBottomColor: t.line('#4B2BD6') },
+  exportBtnText: { color: t.fg('#fff'), fontSize: 15, fontWeight: '700' },
+  card: { backgroundColor: Colors.card2, borderRadius: 16, padding: 20, borderWidth: 1, borderColor: t.line('rgba(239,68,68,0.35)') },
+  cardTitle: { color: t.fg('#1E2233'), fontSize: 16, fontWeight: '700', marginBottom: 12 },
+  point: { color: t.fg('#3F4659'), fontSize: 14, lineHeight: 21, marginBottom: 6 },
   label: { color: Colors.muted, fontSize: 13, fontWeight: '600', marginBottom: 6, marginTop: 16 },
   input: {
-    backgroundColor: 'rgba(15,23,42,0.06)', borderWidth: 1, borderColor: Colors.border,
-    borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: '#1E2233', fontSize: 15,
+    backgroundColor: t.bg('rgba(15,23,42,0.06)'), borderWidth: 1, borderColor: Colors.border,
+    borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: t.fg('#1E2233'), fontSize: 15,
   },
   codeInput: { textAlign: 'center', fontSize: 20, letterSpacing: 8, fontWeight: '800' },
-  dangerBtn: { backgroundColor: '#DC2626', borderRadius: 10, paddingVertical: 14, alignItems: 'center', marginTop: 20 },
-  dangerText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  dangerBtn: { backgroundColor: t.bg('#DC2626'), borderRadius: 10, paddingVertical: 14, alignItems: 'center', marginTop: 20 },
+  dangerText: { color: t.fg('#fff'), fontSize: 15, fontWeight: '700' },
   disabled: { opacity: 0.5 },
   link: { color: Colors.primary, fontSize: 14, fontWeight: '600' },
 });
+};

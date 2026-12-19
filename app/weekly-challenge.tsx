@@ -9,7 +9,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 import { weeklyCodingApi } from '@/api';
-import { LightColors as Colors } from '@/theme';
+import { LightColors as Colors, type Theme, useAppTheme, useThemedStyles } from '@/theme';
 
 const LANG_LABEL: Record<string, string> = { c: 'C', cpp: 'C++', java: 'Java', python: 'Python' };
 const DIFF_COLOR: Record<string, string> = { easy: '#22c55e', medium: '#f59e0b', hard: '#ef4444' };
@@ -20,6 +20,9 @@ function fmtDay(iso: string) {
 }
 
 export default function WeeklyChallengeScreen() {
+  const TH = useAppTheme();
+  const styles = useThemedStyles(makeStyles);
+  const Colors = TH.colors;
   const info = useQuery({ queryKey: ['weekly-coding'], queryFn: () => weeklyCodingApi.get(), staleTime: 60_000 });
   const board = useQuery({ queryKey: ['weekly-coding-board'], queryFn: () => weeklyCodingApi.leaderboard(), staleTime: 60_000 });
 
@@ -117,49 +120,52 @@ export default function WeeklyChallengeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (t: Theme) => {
+  const Colors = t.colors;
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: Colors.border, backgroundColor: '#FFFFFF',
+    paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: Colors.border, backgroundColor: t.bg('#FFFFFF'),
   },
   back: { color: Colors.primary, fontSize: 20, fontWeight: '600' },
-  headerTitle: { color: '#1E2233', fontSize: 18, fontWeight: '800' },
+  headerTitle: { color: t.fg('#1E2233'), fontSize: 18, fontWeight: '800' },
   content: { padding: 16 },
   center: { alignItems: 'center', marginTop: 60, gap: 12 },
   muted: { color: Colors.muted, fontSize: 14, textAlign: 'center' },
   retry: { backgroundColor: Colors.primaryLight, borderRadius: 8, paddingHorizontal: 20, paddingVertical: 10 },
   retryText: { color: Colors.primary, fontWeight: '700' },
   card: {
-    backgroundColor: 'rgba(108,71,255,0.1)', borderRadius: 18, padding: 18,
-    borderWidth: 1, borderColor: 'rgba(108,71,255,0.3)', marginBottom: 22,
+    backgroundColor: t.bg('rgba(108,71,255,0.1)'), borderRadius: 18, padding: 18,
+    borderWidth: 1, borderColor: t.line('rgba(108,71,255,0.3)'), marginBottom: 22,
   },
   week: { color: Colors.muted, fontSize: 13, fontWeight: '700', marginBottom: 6 },
-  title: { color: '#1E2233', fontSize: 20, fontWeight: '800', marginBottom: 10 },
+  title: { color: t.fg('#1E2233'), fontSize: 20, fontWeight: '800', marginBottom: 10 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 12 },
   tag: {
-    color: '#6D28D9', fontSize: 12.5, fontWeight: '700', borderWidth: 1, borderColor: 'rgba(196,181,253,0.4)',
+    color: t.fg('#6D28D9'), fontSize: 12.5, fontWeight: '700', borderWidth: 1, borderColor: t.line('rgba(196,181,253,0.4)'),
     borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3, overflow: 'hidden', textTransform: 'capitalize',
   },
-  coinTag: { color: '#B45309', borderColor: 'rgba(251,191,36,0.5)', textTransform: 'none', flexShrink: 1, lineHeight: 17, paddingVertical: 4 },
-  desc: { color: '#1E2233', fontSize: 14.5, lineHeight: 21, marginBottom: 16 },
-  startBtn: { backgroundColor: Colors.primary, borderRadius: 14, paddingVertical: 14, alignItems: 'center', borderBottomWidth: 4, borderBottomColor: '#4B2BD6' },
-  startText: { color: '#fff', fontSize: 15, fontWeight: '800' },
-  doneBox: { backgroundColor: 'rgba(34,197,94,0.12)', borderRadius: 12, padding: 12, gap: 6 },
-  doneText: { color: '#15803D', fontSize: 14.5, fontWeight: '700' },
-  link: { color: '#6D28D9', fontSize: 14, fontWeight: '700' },
+  coinTag: { color: t.fg('#B45309'), borderColor: t.line('rgba(251,191,36,0.5)'), textTransform: 'none', flexShrink: 1, lineHeight: 17, paddingVertical: 4 },
+  desc: { color: t.fg('#1E2233'), fontSize: 14.5, lineHeight: 21, marginBottom: 16 },
+  startBtn: { backgroundColor: Colors.primary, borderRadius: 14, paddingVertical: 14, alignItems: 'center', borderBottomWidth: 4, borderBottomColor: t.line('#4B2BD6') },
+  startText: { color: t.fg('#fff'), fontSize: 15, fontWeight: '800' },
+  doneBox: { backgroundColor: t.bg('rgba(34,197,94,0.12)'), borderRadius: 12, padding: 12, gap: 6 },
+  doneText: { color: t.fg('#15803D'), fontSize: 14.5, fontWeight: '700' },
+  link: { color: t.fg('#6D28D9'), fontSize: 14, fontWeight: '700' },
   tiers: { marginTop: 14, gap: 5 },
-  tiersHead: { color: '#1E2233', fontSize: 13.5, fontWeight: '700', marginBottom: 2 },
-  tierLine: { color: '#3F4659', fontSize: 13.5, lineHeight: 19 },
+  tiersHead: { color: t.fg('#1E2233'), fontSize: 13.5, fontWeight: '700', marginBottom: 2 },
+  tierLine: { color: t.fg('#3F4659'), fontSize: 13.5, lineHeight: 19 },
   note: { color: Colors.muted, fontSize: 12.5, marginTop: 10, textAlign: 'center' },
-  section: { color: '#1E2233', fontSize: 16, fontWeight: '800', marginBottom: 10 },
-  myRank: { color: '#6D28D9', fontSize: 14, fontWeight: '700', marginBottom: 8 },
+  section: { color: t.fg('#1E2233'), fontSize: 16, fontWeight: '800', marginBottom: 10 },
+  myRank: { color: t.fg('#6D28D9'), fontSize: 14, fontWeight: '700', marginBottom: 8 },
   row: {
     flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, marginBottom: 6, borderRadius: 12,
-    backgroundColor: 'rgba(15,23,42,0.048)', borderWidth: 1, borderColor: 'rgba(15,23,42,0.072)',
+    backgroundColor: t.bg('rgba(15,23,42,0.048)'), borderWidth: 1, borderColor: t.line('rgba(15,23,42,0.072)'),
   },
-  rowMe: { borderColor: 'rgba(167,139,250,0.6)', backgroundColor: 'rgba(108,71,255,0.12)' },
-  rank: { color: '#1E2233', fontSize: 15, fontWeight: '800', width: 38 },
-  name: { flex: 1, color: '#1E2233', fontSize: 15, fontWeight: '600' },
+  rowMe: { borderColor: t.line('rgba(167,139,250,0.6)'), backgroundColor: t.bg('rgba(108,71,255,0.12)') },
+  rank: { color: t.fg('#1E2233'), fontSize: 15, fontWeight: '800', width: 38 },
+  name: { flex: 1, color: t.fg('#1E2233'), fontSize: 15, fontWeight: '600' },
   weeks: { color: Colors.muted, fontSize: 13, fontWeight: '700' },
 });
+};

@@ -19,7 +19,7 @@ import { loadMyProblems, saveMyProblems } from '@/components/coding/playgroundSt
 import type { CodingScore, CodingSolvedRow } from '@/api/xp.api';
 import { useCodingScore } from '@/hooks';
 import { ActivityCard, activityWhen } from '@/components/common/ActivityCard';
-import { LightColors as Colors } from '@/theme';
+import { LightColors as Colors, type Theme, useAppTheme, useThemedStyles } from '@/theme';
 
 type Tab = 'all' | 'my' | 'score';
 const DIFF_COLORS: Record<string, string> = { easy: '#22c55e', medium: '#f59e0b', hard: '#ef4444' };
@@ -27,6 +27,9 @@ const LEVELS = ['All Levels', 'Easy', 'Medium', 'Hard'];
 const MONO = Platform.select({ ios: 'Menlo', default: 'monospace' });
 
 export default function CodeEditorHome() {
+  const TH = useAppTheme();
+  const styles = useThemedStyles(makeStyles);
+  const Colors = TH.colors;
   const userId = useAuthStore((s) => s.user?.id);
   const [tab, setTab] = useState<Tab>('all');
   const [category, setCategory] = useState('All Categories');
@@ -126,7 +129,7 @@ export default function CodeEditorHome() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 8 }}>
             {LEVELS.map((l) => (
               <TouchableOpacity key={l} style={[styles.chip, level === l && styles.chipOn]} onPress={() => setLevel(l)}>
-                <Text style={[styles.chipText, level === l && { color: '#fff' }]}>{l}</Text>
+                <Text style={[styles.chipText, level === l && { color: TH.fg('#fff') }]}>{l}</Text>
               </TouchableOpacity>
             ))}
           </ScrollView>
@@ -222,7 +225,7 @@ export default function CodeEditorHome() {
                     const rc = e.rank <= 3 ? '#B45309' : e.rank <= 20 ? '#16A34A' : e.rank <= 50 ? '#2563EB' : '#6B7285';
                     return (
                       <View key={`${e.rank}-${e.name}`} style={styles.lbRow}>
-                        <Text style={[styles.lbRank, { color: rc }]}>#{e.rank}</Text>
+                        <Text style={[styles.lbRank, { color: TH.fg(rc) }]}>#{e.rank}</Text>
                         <Text style={styles.lbName} numberOfLines={1}>{e.name}</Text>
                         {e.coins > 0 && <Text style={styles.lbCoins}>+{e.coins}🪙</Text>}
                       </View>
@@ -263,6 +266,9 @@ function ScoreTab({ server, error, onRetry, onRank }: {
   onRetry: () => void;
   onRank: (id: string, title: string) => void;
 }) {
+  const TH = useAppTheme();
+  const styles = useThemedStyles(makeStyles);
+  const Colors = TH.colors;
   const [subTab, setSubTab] = useState<ScoreSubTab>('solved');
 
   if (!server) {
@@ -372,7 +378,7 @@ function ScoreTab({ server, error, onRetry, onRank }: {
               <View key={s.id} style={styles.solvedCard}>
                 <View style={styles.rowBetween}>
                   <Text style={styles.solvedTitle} numberOfLines={2}>{s.passed ? '✅' : '❌'} {s.title}</Text>
-                  <Text style={{ color: s.passed ? '#16A34A' : '#DC2626', fontSize: 12, fontWeight: '800' }}>
+                  <Text style={{ color: TH.fg(s.passed ? '#16A34A' : '#DC2626'), fontSize: 12, fontWeight: '800' }}>
                     {s.passed ? 'PASSED' : 'NOT PASSED'}
                   </Text>
                 </View>
@@ -394,6 +400,9 @@ const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day
 function AddProblemModal({ visible, onClose, onAdd, categories }: {
   visible: boolean; onClose: () => void; onAdd: (p: PlaygroundProblem) => void; categories: string[];
 }) {
+  const TH = useAppTheme();
+  const styles = useThemedStyles(makeStyles);
+  const Colors = TH.colors;
   const [title, setTitle] = useState('');
   const [desc, setDesc] = useState('');
   const [cat, setCat] = useState('');
@@ -439,7 +448,7 @@ function AddProblemModal({ visible, onClose, onAdd, categories }: {
           <View style={styles.pickRow}>
             {['easy', 'medium', 'hard'].map((d) => (
               <TouchableOpacity key={d} style={[styles.chip, diff === d && styles.chipOn]} onPress={() => setDiff(d)}>
-                <Text style={[styles.chipText, diff === d && { color: '#fff' }]}>{d[0].toUpperCase() + d.slice(1)}</Text>
+                <Text style={[styles.chipText, diff === d && { color: TH.fg('#fff') }]}>{d[0].toUpperCase() + d.slice(1)}</Text>
               </TouchableOpacity>
             ))}
           </View>
@@ -447,7 +456,7 @@ function AddProblemModal({ visible, onClose, onAdd, categories }: {
           <View style={styles.pickRow}>
             {CODING_LANGUAGES.map((l) => (
               <TouchableOpacity key={l.id} style={[styles.chip, lang === l.id && styles.chipOn]} onPress={() => setLang(l.id)}>
-                <Text style={[styles.chipText, lang === l.id && { color: '#fff' }]}>{l.icon} {l.label}</Text>
+                <Text style={[styles.chipText, lang === l.id && { color: TH.fg('#fff') }]}>{l.icon} {l.label}</Text>
               </TouchableOpacity>
             ))}
           </View>
@@ -463,73 +472,75 @@ function AddProblemModal({ visible, onClose, onAdd, categories }: {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (t: Theme) => {
+  const Colors = t.colors;
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: Colors.border, backgroundColor: '#FFFFFF' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: Colors.border, backgroundColor: t.bg('#FFFFFF') },
   back: { color: Colors.primary, fontSize: 22, fontWeight: '700', paddingRight: 4 },
-  title: { flex: 1, color: '#1E2233', fontSize: 17, fontWeight: '800' },
+  title: { flex: 1, color: t.fg('#1E2233'), fontSize: 17, fontWeight: '800' },
   addBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center' },
-  addText: { color: '#fff', fontSize: 20, fontWeight: '700', marginTop: -2 },
+  addText: { color: t.fg('#fff'), fontSize: 20, fontWeight: '700', marginTop: -2 },
   tabs: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: Colors.border },
   tab: { flex: 1, alignItems: 'center', paddingVertical: 10, borderBottomWidth: 2, borderBottomColor: 'transparent' },
   tabOn: { borderBottomColor: Colors.primary },
   tabText: { color: Colors.muted, fontSize: 13, fontWeight: '700' },
   tabTextOn: { color: Colors.primary },
   filters: { paddingHorizontal: 12, paddingVertical: 8, gap: 8 },
-  catBtn: { alignSelf: 'flex-start', backgroundColor: 'rgba(15,23,42,0.072)', borderWidth: 1, borderColor: Colors.border, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 7, maxWidth: '100%' },
+  catBtn: { alignSelf: 'flex-start', backgroundColor: t.bg('rgba(15,23,42,0.072)'), borderWidth: 1, borderColor: Colors.border, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 7, maxWidth: '100%' },
   catText: { color: Colors.text, fontSize: 14, fontWeight: '700' },
-  chip: { borderRadius: 14, borderWidth: 1, borderColor: Colors.border, paddingHorizontal: 12, paddingVertical: 6, backgroundColor: 'rgba(15,23,42,0.048)' },
+  chip: { borderRadius: 14, borderWidth: 1, borderColor: Colors.border, paddingHorizontal: 12, paddingVertical: 6, backgroundColor: t.bg('rgba(15,23,42,0.048)') },
   chipOn: { backgroundColor: Colors.primary, borderColor: Colors.primary },
   chipText: { color: Colors.text, fontSize: 13, fontWeight: '600' },
   centerFill: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
   muted: { color: Colors.muted, fontSize: 14 },
   retry: { backgroundColor: Colors.primary, borderRadius: 8, paddingHorizontal: 18, paddingVertical: 8 },
-  retryText: { color: '#fff', fontWeight: '700' },
+  retryText: { color: t.fg('#fff'), fontWeight: '700' },
   empty: { alignItems: 'center', paddingVertical: 40, gap: 6 },
   emptyIcon: { fontSize: 30 },
   emptyTitle: { color: Colors.text, fontSize: 15, fontWeight: '700' },
-  card: { flexDirection: 'row', alignItems: 'center', padding: 14, marginBottom: 8, borderRadius: 12, backgroundColor: 'rgba(15,23,42,0.048)', borderWidth: 1, borderColor: Colors.border },
-  cardTitle: { color: '#1E2233', fontSize: 15, fontWeight: '700' },
+  card: { flexDirection: 'row', alignItems: 'center', padding: 14, marginBottom: 8, borderRadius: 12, backgroundColor: t.bg('rgba(15,23,42,0.048)'), borderWidth: 1, borderColor: Colors.border },
+  cardTitle: { color: t.fg('#1E2233'), fontSize: 15, fontWeight: '700' },
   cardMeta: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
   cat: { flex: 1, color: Colors.purple, fontSize: 12, fontWeight: '600' },
   diff: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
   diffText: { fontSize: 12, fontWeight: '700', textTransform: 'capitalize' },
   menuBtn: { paddingLeft: 12 },
   menuText: { fontSize: 18 },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', padding: 20 },
-  sheet: { backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: 'rgba(108,71,255,0.3)', padding: 16, maxHeight: '75%' },
+  backdrop: { flex: 1, backgroundColor: t.bg('rgba(0,0,0,0.7)'), justifyContent: 'center', padding: 20 },
+  sheet: { backgroundColor: t.bg('#FFFFFF'), borderRadius: 16, borderWidth: 1, borderColor: t.line('rgba(108,71,255,0.3)'), padding: 16, maxHeight: '75%' },
   sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6 },
-  sheetTitle: { flex: 1, color: '#1E2233', fontSize: 15, fontWeight: '800', marginBottom: 8 },
-  sheetRow: { paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: 'rgba(15,23,42,0.06)' },
+  sheetTitle: { flex: 1, color: t.fg('#1E2233'), fontSize: 15, fontWeight: '800', marginBottom: 8 },
+  sheetRow: { paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: t.line('rgba(15,23,42,0.06)') },
   sheetRowText: { color: Colors.text, fontSize: 15 },
-  close: { color: '#1E2233', fontSize: 16, paddingHorizontal: 6 },
-  participants: { color: '#6B7285', fontSize: 13, marginBottom: 10 },
-  lbRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 12, marginBottom: 4, borderRadius: 8, backgroundColor: 'rgba(15,23,42,0.036)', borderWidth: 1, borderColor: 'rgba(15,23,42,0.06)' },
+  close: { color: t.fg('#1E2233'), fontSize: 16, paddingHorizontal: 6 },
+  participants: { color: t.fg('#6B7285'), fontSize: 13, marginBottom: 10 },
+  lbRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 12, marginBottom: 4, borderRadius: 8, backgroundColor: t.bg('rgba(15,23,42,0.036)'), borderWidth: 1, borderColor: t.line('rgba(15,23,42,0.06)') },
   lbRank: { width: 40, fontSize: 14, fontWeight: '800' },
-  lbName: { flex: 1, color: '#1E2233', fontSize: 14, fontWeight: '600' },
-  lbCoins: { color: '#B45309', fontSize: 13, fontWeight: '700' },
+  lbName: { flex: 1, color: t.fg('#1E2233'), fontSize: 14, fontWeight: '600' },
+  lbCoins: { color: t.fg('#B45309'), fontSize: 13, fontWeight: '700' },
 
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   coinHero: {
     flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18, borderRadius: 22, marginBottom: 14, overflow: 'hidden',
-    backgroundColor: '#5B2EF0', borderWidth: 2, borderColor: 'rgba(251,191,36,0.45)',
+    backgroundColor: t.bg('#5B2EF0'), borderWidth: 2, borderColor: t.line('rgba(251,191,36,0.45)'),
   },
   coinBlob: { position: 'absolute', borderRadius: 999 },
-  coinBlobA: { width: 140, height: 140, right: -40, top: -50, backgroundColor: 'rgba(251,191,36,0.22)' },
-  coinBlobB: { width: 90, height: 90, left: -30, bottom: -40, backgroundColor: 'rgba(236,72,153,0.25)' },
+  coinBlobA: { width: 140, height: 140, right: -40, top: -50, backgroundColor: t.bg('rgba(251,191,36,0.22)') },
+  coinBlobB: { width: 90, height: 90, left: -30, bottom: -40, backgroundColor: t.bg('rgba(236,72,153,0.25)') },
   coinBadge: {
     width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: '#fbbf24', borderWidth: 4, borderColor: '#fde68a', transform: [{ rotate: '-8deg' }],
+    backgroundColor: t.bg('#fbbf24'), borderWidth: 4, borderColor: t.line('#fde68a'), transform: [{ rotate: '-8deg' }],
   },
   coinBadgeEmoji: { fontSize: 34 },
-  coinHeroLabel: { color: '#B45309', fontSize: 12, fontWeight: '900', letterSpacing: 1 },
-  coinHeroNum: { color: '#fff', fontSize: 38, fontWeight: '900', lineHeight: 44 },
-  coinHeroSub: { color: 'rgba(30,34,51,0.88)', fontSize: 13.5, fontWeight: '700', marginTop: 2 },
+  coinHeroLabel: { color: t.fg('#B45309'), fontSize: 12, fontWeight: '900', letterSpacing: 1 },
+  coinHeroNum: { color: t.fg('#fff'), fontSize: 38, fontWeight: '900', lineHeight: 44 },
+  coinHeroSub: { color: t.fg('rgba(30,34,51,0.88)'), fontSize: 13.5, fontWeight: '700', marginTop: 2 },
 
   solvedHead: { color: Colors.muted, fontSize: 13, fontWeight: '700', marginBottom: 8 },
   subTabRow: {
     flexDirection: 'row', marginHorizontal: 12, marginTop: 10, marginBottom: 2,
-    backgroundColor: 'rgba(15,23,42,0.048)', borderRadius: 12, padding: 3,
+    backgroundColor: t.bg('rgba(15,23,42,0.048)'), borderRadius: 12, padding: 3,
     borderWidth: 1, borderColor: Colors.border,
   },
   subTab: {
@@ -537,18 +548,19 @@ const styles = StyleSheet.create({
   },
   subTabOn: { backgroundColor: Colors.primary },
   subTabText: { color: Colors.muted, fontSize: 12, fontWeight: '700' },
-  subTabTextOn: { color: '#fff' },
-  solvedCard: { padding: 12, borderRadius: 10, backgroundColor: 'rgba(15,23,42,0.048)', borderWidth: 1, borderColor: Colors.border, marginBottom: 8 },
-  solvedTitle: { flex: 1, color: '#1E2233', fontSize: 14, fontWeight: '700' },
+  subTabTextOn: { color: t.fg('#fff') },
+  solvedCard: { padding: 12, borderRadius: 10, backgroundColor: t.bg('rgba(15,23,42,0.048)'), borderWidth: 1, borderColor: Colors.border, marginBottom: 8 },
+  solvedTitle: { flex: 1, color: t.fg('#1E2233'), fontSize: 14, fontWeight: '700' },
   solvedMeta: { flex: 1, color: Colors.muted, fontSize: 12 },
-  rankBtn: { backgroundColor: 'rgba(108,71,255,0.1)', borderWidth: 1, borderColor: 'rgba(108,71,255,0.25)', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4 },
-  rankBtnText: { color: '#6D28D9', fontSize: 12, fontWeight: '700' },
+  rankBtn: { backgroundColor: t.bg('rgba(108,71,255,0.1)'), borderWidth: 1, borderColor: t.line('rgba(108,71,255,0.25)'), borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4 },
+  rankBtnText: { color: t.fg('#6D28D9'), fontSize: 12, fontWeight: '700' },
 
   label: { color: Colors.muted, fontSize: 13, fontWeight: '700', marginTop: 12, marginBottom: 6 },
-  input: { backgroundColor: 'rgba(15,23,42,0.06)', borderWidth: 1, borderColor: Colors.border, borderRadius: 10, padding: 10, color: Colors.text, fontSize: 15 },
+  input: { backgroundColor: t.bg('rgba(15,23,42,0.06)'), borderWidth: 1, borderColor: Colors.border, borderRadius: 10, padding: 10, color: Colors.text, fontSize: 15 },
   mono: { fontFamily: MONO, fontSize: 14 },
   pickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   err: { color: Colors.danger, marginTop: 12, fontSize: 14 },
-  saveBtn: { marginTop: 20, backgroundColor: Colors.primary, borderRadius: 10, paddingVertical: 12, alignItems: 'center', borderBottomWidth: 4, borderBottomColor: '#4B2BD6' },
-  saveText: { color: '#fff', fontSize: 15, fontWeight: '800' },
+  saveBtn: { marginTop: 20, backgroundColor: Colors.primary, borderRadius: 10, paddingVertical: 12, alignItems: 'center', borderBottomWidth: 4, borderBottomColor: t.line('#4B2BD6') },
+  saveText: { color: t.fg('#fff'), fontSize: 15, fontWeight: '800' },
 });
+};

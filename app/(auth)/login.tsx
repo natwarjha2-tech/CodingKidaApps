@@ -65,8 +65,9 @@ export default function LoginScreen() {
       } else {
         setOtpMsg({ text: data.message || 'Failed to send OTP.', success: false });
       }
-    } catch {
-      setOtpMsg({ text: 'Network error. Please check your connection.', success: false });
+    } catch (err: any) {
+      // Server messages (e.g. "Too many codes requested…") have a status; no status = no connection.
+      setOtpMsg({ text: err?.status ? (err.message || 'Failed to send OTP.') : 'Network error. Please check your connection.', success: false });
     } finally {
       setOtpBusy(false);
     }

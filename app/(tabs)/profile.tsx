@@ -314,7 +314,7 @@ export default function ProfileScreen() {
             live on the Dashboard, so showing them again on Profile was a
             duplicate. The menu below links to the full pages. */}
 
-        {/* Light / Dark / Same as phone — development builds only until every screen supports dark */}
+        {/* Light / Dark. ("Same as phone" needs app.json userInterfaceStyle "automatic"; add it after testing native inputs on a dark phone.) */}
         {THEME_SWITCH_ENABLED && (
         <View style={styles.group}>
           <Text style={styles.groupTitle}>APP</Text>
@@ -326,7 +326,7 @@ export default function ProfileScreen() {
                 <View style={{ flex: 1 }}>
                   <Text style={styles.menuLabel}>Theme</Text>
                   <View style={styles.themeRow}>
-                    {([['light', '☀️ Light'], ['dark', '🌙 Dark'], ['system', '📱 Phone']] as const).map(([m, label]) => (
+                    {([['light', '☀️ Light'], ['dark', '🌙 Dark']] as const).map(([m, label]) => (
                       <PressableScale
                         key={m}
                         style={[styles.themePill, themeMode === m && styles.themePillOn]}

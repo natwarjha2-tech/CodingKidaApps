@@ -5,6 +5,7 @@
  */
 import { useEffect, useState } from 'react';
 import { Modal, View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
+import { type Theme, useAppTheme, useThemedStyles } from '@/theme';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 
@@ -39,6 +40,8 @@ export function LegalAgreeModal({
   onClose: () => void;
   onAgree?: () => void;
 }) {
+  const TH = useAppTheme();
+  const s = useThemedStyles(makeStyles);
   const [tab, setTab] = useState<LegalDoc>(initial);
   const [failed, setFailed] = useState(false);
   useEffect(() => { if (visible) { setTab(initial); setFailed(false); } }, [visible, initial]);
@@ -74,7 +77,7 @@ export function LegalAgreeModal({
               key={tab}
               source={{ uri: URLS[tab] }}
               startInLoadingState
-              renderLoading={() => <View style={s.center}><ActivityIndicator color="#6d28d9" size="large" /></View>}
+              renderLoading={() => <View style={s.center}><ActivityIndicator color={TH.fg('#6d28d9')} size="large" /></View>}
               onError={() => setFailed(true)}
               // Keep the reader inside these two pages (their menu-free ?embed=1 versions).
               // A link to the other one switches the tab; any other link is ignored.
@@ -110,23 +113,25 @@ export function LegalAgreeModal({
   );
 }
 
-const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#fff' },
+const makeStyles = (t: Theme) => {
+  return StyleSheet.create({
+  root: { flex: 1, backgroundColor: t.bg('#fff') },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 },
-  back: { fontSize: 22, color: '#6d28d9', fontWeight: '700' },
-  title: { fontSize: 15, fontWeight: '800', color: '#0f172a' },
-  tabs: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: '#e2e8f0' },
+  back: { fontSize: 22, color: t.fg('#6d28d9'), fontWeight: '700' },
+  title: { fontSize: 15, fontWeight: '800', color: t.fg('#0f172a') },
+  tabs: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: t.line('#e2e8f0') },
   tab: { flex: 1, paddingVertical: 12, alignItems: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent' },
-  tabOn: { borderBottomColor: '#6d28d9' },
-  tabText: { fontSize: 14.5, fontWeight: '700', color: '#64748b' },
-  tabTextOn: { color: '#6d28d9' },
+  tabOn: { borderBottomColor: t.line('#6d28d9') },
+  tabText: { fontSize: 14.5, fontWeight: '700', color: t.fg('#64748b') },
+  tabTextOn: { color: t.fg('#6d28d9') },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 },
-  err: { color: '#475569', fontSize: 15, textAlign: 'center' },
-  retry: { color: '#6d28d9', fontSize: 15, fontWeight: '800' },
-  foot: { flexDirection: 'row', gap: 10, padding: 12, borderTopWidth: 1, borderTopColor: '#e2e8f0', backgroundColor: '#f8fafc' },
+  err: { color: t.fg('#475569'), fontSize: 15, textAlign: 'center' },
+  retry: { color: t.fg('#6d28d9'), fontSize: 15, fontWeight: '800' },
+  foot: { flexDirection: 'row', gap: 10, padding: 12, borderTopWidth: 1, borderTopColor: t.line('#e2e8f0'), backgroundColor: t.bg('#f8fafc') },
   btn: { flex: 1, borderRadius: 12, paddingVertical: 14, alignItems: 'center' },
-  btnGhost: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#cbd5e1' },
-  btnGhostText: { color: '#334155', fontSize: 15, fontWeight: '700' },
-  btnMain: { backgroundColor: '#6d28d9' },
-  btnMainText: { color: '#fff', fontSize: 15, fontWeight: '800' },
+  btnGhost: { backgroundColor: t.bg('#fff'), borderWidth: 1, borderColor: t.line('#cbd5e1') },
+  btnGhostText: { color: t.fg('#334155'), fontSize: 15, fontWeight: '700' },
+  btnMain: { backgroundColor: t.bg('#6d28d9') },
+  btnMainText: { color: t.fg('#fff'), fontSize: 15, fontWeight: '800' },
 });
+};

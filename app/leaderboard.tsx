@@ -7,12 +7,15 @@ import { useQuery } from '@tanstack/react-query';
 import { useDashboard } from '@/hooks';
 import { leaderboardApi, weeklyCodingApi } from '@/api';
 import { RankBoard } from '@/components/leaderboard/RankBoard';
-import { LightColors as Colors } from '@/theme';
+import { LightColors as Colors, type Theme, useAppTheme, useThemedStyles } from '@/theme';
 
 /** Pill id for the Weekly Coding Challenge board (not a course). */
 const WEEKLY = '__weekly__';
 
 export default function LeaderboardScreen() {
+  const TH = useAppTheme();
+  const styles = useThemedStyles(makeStyles);
+  const Colors = TH.colors;
   const { data: dashData } = useDashboard();
   const enrolledCourses = dashData?.enrolledCourses ?? [];
   const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
@@ -166,7 +169,9 @@ export default function LeaderboardScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (t: Theme) => {
+  const Colors = t.colors;
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
   header: {
     flexDirection: 'row',
@@ -175,10 +180,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border, backgroundColor: '#FFFFFF',
+    borderBottomColor: Colors.border, backgroundColor: t.bg('#FFFFFF'),
   },
-  backBtn: { color: '#1E2233', fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
-  headerTitle: { color: '#1E2233', fontSize: 18, fontWeight: '800' },
+  backBtn: { color: t.fg('#1E2233'), fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
+  headerTitle: { color: t.fg('#1E2233'), fontSize: 18, fontWeight: '800' },
   content: { padding: 16, paddingTop: 8 },
 
   // Course Pills
@@ -205,7 +210,7 @@ const styles = StyleSheet.create({
   loadingText: { color: Colors.muted, fontSize: 15 },
   emptyState: { alignItems: 'center', padding: 40 },
   emptyEmoji: { fontSize: 48, marginBottom: 16 },
-  emptyTitle: { color: '#1E2233', fontSize: 16, fontWeight: '700', marginBottom: 8 },
+  emptyTitle: { color: t.fg('#1E2233'), fontSize: 16, fontWeight: '700', marginBottom: 8 },
   emptyText: { color: Colors.muted, fontSize: 15, textAlign: 'center' },
 
   // Current User Card
@@ -219,7 +224,7 @@ const styles = StyleSheet.create({
   },
   currentUserLabel: { color: Colors.primary, fontSize: 13, fontWeight: '600', marginBottom: 4 },
   currentUserRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  currentUserRank: { color: '#1E2233', fontSize: 24, fontWeight: '800' },
+  currentUserRank: { color: t.fg('#1E2233'), fontSize: 24, fontWeight: '800' },
   currentUserScore: { color: Colors.primary, fontSize: 18, fontWeight: '700' },
 
   // Leaderboard Rows
@@ -235,8 +240,8 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   leaderboardRowTop3: {
-    borderColor: 'rgba(245,158,11,0.3)',
-    backgroundColor: 'rgba(245,158,11,0.05)',
+    borderColor: t.line('rgba(245,158,11,0.3)'),
+    backgroundColor: t.bg('rgba(245,158,11,0.05)'),
   },
   leaderboardRowYou: {
     borderColor: Colors.primary,
@@ -247,7 +252,7 @@ const styles = StyleSheet.create({
   rankNumber: { color: Colors.muted, fontSize: 15, fontWeight: '700' },
   entryInfo: { flex: 1 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  entryName: { color: '#1E2233', fontSize: 15, fontWeight: '600', flexShrink: 1 },
+  entryName: { color: t.fg('#1E2233'), fontSize: 15, fontWeight: '600', flexShrink: 1 },
   entryMeta: { color: Colors.muted, fontSize: 12, marginTop: 3 },
   youBadge: {
     backgroundColor: Colors.primary,
@@ -255,15 +260,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 2,
   },
-  youBadgeText: { color: '#fff', fontSize: 11.5, fontWeight: '700' },
+  youBadgeText: { color: t.fg('#fff'), fontSize: 11.5, fontWeight: '700' },
   entryScore: { color: Colors.success, fontSize: 15, fontWeight: '700' },
   weeklyHint: { color: Colors.muted, fontSize: 12.5, marginBottom: 10 },
   scoreNote: {
     marginBottom: 12, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12,
-    backgroundColor: 'rgba(124,58,237,0.12)', borderWidth: 1, borderColor: 'rgba(167,139,250,0.3)',
+    backgroundColor: t.bg('rgba(124,58,237,0.12)'), borderWidth: 1, borderColor: t.line('rgba(167,139,250,0.3)'),
   },
-  scoreNoteText: { color: '#5B21B6', fontSize: 12.5, lineHeight: 17 },
-  scoreNoteBold: { color: '#1E2233', fontWeight: '800' },
-  weeklyBtn: { marginTop: 16, backgroundColor: Colors.primary, borderRadius: 12, paddingHorizontal: 18, paddingVertical: 11, borderBottomWidth: 4, borderBottomColor: '#4B2BD6' },
-  weeklyBtnText: { color: '#fff', fontSize: 14.5, fontWeight: '800' },
+  scoreNoteText: { color: t.fg('#5B21B6'), fontSize: 12.5, lineHeight: 17 },
+  scoreNoteBold: { color: t.fg('#1E2233'), fontWeight: '800' },
+  weeklyBtn: { marginTop: 16, backgroundColor: Colors.primary, borderRadius: 12, paddingHorizontal: 18, paddingVertical: 11, borderBottomWidth: 4, borderBottomColor: t.line('#4B2BD6') },
+  weeklyBtnText: { color: t.fg('#fff'), fontSize: 14.5, fontWeight: '800' },
 });
+};

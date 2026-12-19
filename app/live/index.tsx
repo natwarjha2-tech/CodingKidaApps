@@ -19,7 +19,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 import { liveApi, type LiveClass } from '@/api/live.api';
 import { hasJoinedLive } from '@/utils/liveJoined';
-import { LightColors as Colors } from '@/theme';
+import { LightColors as Colors, type Theme, useAppTheme, useThemedStyles } from '@/theme';
 
 // "Starts in 2d 5h" / "Starts in 3h 12m" / "Starts in 12m 08s" / "Starting now"
 // (mirrors desktop live.js _liveCountdownText).
@@ -71,6 +71,9 @@ function groupBySubject(classes: LiveClass[]): { name: string; items: LiveClass[
 }
 
 export default function LiveClassesScreen() {
+  const TH = useAppTheme();
+  const styles = useThemedStyles(makeStyles);
+  const Colors = TH.colors;
   const focusedRef = useRef(true);
   const [subject, setSubject] = useState(ALL_SUBJECTS);
   // Student-only: just the enrolled/joinable classes (no hosting).
@@ -204,6 +207,7 @@ export default function LiveClassesScreen() {
 
 // ── One class card (student): Join Now when live, else disabled "Scheduled" ──
 function LiveCard({ liveClass: c, now, onJoin }: { liveClass: LiveClass; now: number; onJoin: () => void }) {
+  const styles = useThemedStyles(makeStyles);
   const isLive = c.status === 'live';
   const rejoin = isLive && hasJoinedLive(c.id);
   const countdown = !isLive ? countdownText(c.scheduledAt, now) : null;
@@ -240,30 +244,32 @@ function LiveCard({ liveClass: c, now, onJoin }: { liveClass: LiveClass; now: nu
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (t: Theme) => {
+  const Colors = t.colors;
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 16, paddingVertical: 14,
-    borderBottomWidth: 1, borderBottomColor: Colors.border, backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1, borderBottomColor: Colors.border, backgroundColor: t.bg('#FFFFFF'),
   },
-  backBtn: { color: '#1E2233', fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
+  backBtn: { color: t.fg('#1E2233'), fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
   recLink: { fontSize: 20, width: 28, textAlign: 'right' },
-  headerTitle: { color: '#1E2233', fontSize: 18, fontWeight: '800' },
+  headerTitle: { color: t.fg('#1E2233'), fontSize: 18, fontWeight: '800' },
   content: { padding: 16, gap: 12 },
 
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20,
-    backgroundColor: 'rgba(15,23,42,0.06)', borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: t.bg('rgba(15,23,42,0.06)'), borderWidth: 1, borderColor: Colors.border,
   },
-  chipActive: { backgroundColor: 'rgba(108,71,255,0.15)', borderColor: Colors.primary },
+  chipActive: { backgroundColor: t.bg('rgba(108,71,255,0.15)'), borderColor: Colors.primary },
   chipText: { color: Colors.muted, fontSize: 13, fontWeight: '600' },
   chipTextActive: { color: Colors.primary },
   chipCount: { fontSize: 12, opacity: 0.7 },
   group: { gap: 12 },
   groupHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  groupTitle: { flex: 1, color: '#1E2233', fontSize: 15, fontWeight: '800' },
+  groupTitle: { flex: 1, color: t.fg('#1E2233'), fontSize: 15, fontWeight: '800' },
   groupCount: { color: Colors.muted, fontSize: 13, fontWeight: '600' },
 
   card: {
@@ -273,21 +279,22 @@ const styles = StyleSheet.create({
   cardInfo: { gap: 6 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   liveDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: Colors.danger },
-  cardTitle: { color: '#1E2233', fontSize: 16, fontWeight: '700', flex: 1 },
+  cardTitle: { color: t.fg('#1E2233'), fontSize: 16, fontWeight: '700', flex: 1 },
   cardMeta: { color: Colors.muted, fontSize: 14 },
   cardAgenda: { color: Colors.muted, fontSize: 13, opacity: 0.8, fontStyle: 'italic' },
 
   cardActions: { alignItems: 'flex-start' },
   btn: { paddingVertical: 10, paddingHorizontal: 18, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   btnDanger: { backgroundColor: Colors.danger },
-  btnDangerText: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  btnDisabled: { backgroundColor: 'rgba(15,23,42,0.048)', borderWidth: 1, borderColor: Colors.border },
+  btnDangerText: { color: t.fg('#fff'), fontSize: 15, fontWeight: '700' },
+  btnDisabled: { backgroundColor: t.bg('rgba(15,23,42,0.048)'), borderWidth: 1, borderColor: Colors.border },
   btnDisabledText: { color: Colors.muted, fontSize: 15, fontWeight: '600' },
 
   loadingState: { alignItems: 'center', padding: 60, gap: 12 },
   loadingText: { color: Colors.muted, fontSize: 15 },
   emptyState: { alignItems: 'center', padding: 48, gap: 10 },
   emptyEmoji: { fontSize: 44 },
-  emptyTitle: { color: '#1E2233', fontSize: 17, fontWeight: '700', textAlign: 'center' },
+  emptyTitle: { color: t.fg('#1E2233'), fontSize: 17, fontWeight: '700', textAlign: 'center' },
   emptyText: { color: Colors.muted, fontSize: 15, textAlign: 'center', lineHeight: 21 },
 });
+};

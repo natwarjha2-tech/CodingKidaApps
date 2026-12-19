@@ -9,13 +9,16 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 import { lessonLeaderboardApi, type LessonBoardRow } from '@/api/misc.api';
 import { RankBoard, type BoardEntry } from '@/components/leaderboard/RankBoard';
-import { LightColors as Colors } from '@/theme';
+import { LightColors as Colors, type Theme, useAppTheme, useThemedStyles } from '@/theme';
 
 type Kind = 'quiz' | 'exercise';
 
 export function LessonLeaderboardModal({ visible, lessonId, lessonTitle, onClose }: {
   visible: boolean; lessonId: string; lessonTitle?: string; onClose: () => void;
 }) {
+  const TH = useAppTheme();
+  const s = useThemedStyles(makeStyles);
+  const Colors = TH.colors;
   const [kind, setKind] = useState<Kind>('quiz');
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['lesson-leaderboard', lessonId, kind],
@@ -87,22 +90,25 @@ export function LessonLeaderboardModal({ visible, lessonId, lessonTitle, onClose
   );
 }
 
-const s = StyleSheet.create({
+const makeStyles = (t: Theme) => {
+  const Colors = t.colors;
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: Colors.border },
-  title: { color: '#1E2233', fontSize: 16, fontWeight: '800' },
+  title: { color: t.fg('#1E2233'), fontSize: 16, fontWeight: '800' },
   sub: { color: Colors.muted, fontSize: 13, marginTop: 2 },
   close: { color: Colors.danger, fontSize: 14, fontWeight: '700' },
   tabs: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingVertical: 12 },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 12, backgroundColor: 'rgba(15,23,42,0.072)', borderWidth: 1, borderColor: 'rgba(15,23,42,0.12)' },
-  tabOn: { backgroundColor: 'rgba(108,71,255,0.25)', borderColor: Colors.primary },
+  tab: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 12, backgroundColor: t.bg('rgba(15,23,42,0.072)'), borderWidth: 1, borderColor: t.line('rgba(15,23,42,0.12)') },
+  tabOn: { backgroundColor: t.bg('rgba(108,71,255,0.25)'), borderColor: Colors.primary },
   tabText: { color: Colors.muted, fontSize: 15, fontWeight: '700' },
   tabTextOn: { color: Colors.primary },
   content: { paddingHorizontal: 16, paddingBottom: 40 },
   center: { alignItems: 'center', gap: 8, marginTop: 50 },
-  emptyTitle: { color: '#1E2233', fontSize: 15, fontWeight: '800' },
+  emptyTitle: { color: t.fg('#1E2233'), fontSize: 15, fontWeight: '800' },
   muted: { color: Colors.muted, fontSize: 14, textAlign: 'center' },
   retry: { backgroundColor: Colors.primaryLight, borderRadius: 8, paddingHorizontal: 20, paddingVertical: 10, marginTop: 6 },
   retryText: { color: Colors.primary, fontWeight: '700' },
   hint: { color: Colors.muted, fontSize: 12.5, marginBottom: 10 },
 });
+};

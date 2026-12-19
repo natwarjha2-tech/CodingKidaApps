@@ -5,9 +5,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/store';
 import { referralApi } from '@/api';
-import { LightColors as Colors } from '@/theme';
+import { LightColors as Colors, type Theme, useAppTheme, useThemedStyles } from '@/theme';
 
 export default function ReferEarnScreen() {
+  const TH = useAppTheme();
+  const styles = useThemedStyles(makeStyles);
+  const Colors = TH.colors;
   const user = useAuthStore((s) => s.user);
   const queryClient = useQueryClient();
 
@@ -125,7 +128,7 @@ export default function ReferEarnScreen() {
                 autoCapitalize="characters"
               />
               <TouchableOpacity style={styles.applyBtn} onPress={handleApplyReferral} disabled={applying}>
-                {applying ? <ActivityIndicator color="#fff" size="small" /> : <Text style={styles.applyBtnText}>Apply</Text>}
+                {applying ? <ActivityIndicator color={TH.fg('#fff')} size="small" /> : <Text style={styles.applyBtnText}>Apply</Text>}
               </TouchableOpacity>
             </View>
             {applyMsg && (
@@ -170,7 +173,9 @@ export default function ReferEarnScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (t: Theme) => {
+  const Colors = t.colors;
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
   header: {
     flexDirection: 'row',
@@ -179,10 +184,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border, backgroundColor: '#FFFFFF',
+    borderBottomColor: Colors.border, backgroundColor: t.bg('#FFFFFF'),
   },
-  backBtn: { color: '#1E2233', fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
-  headerTitle: { color: '#1E2233', fontSize: 18, fontWeight: '800' },
+  backBtn: { color: t.fg('#1E2233'), fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
+  headerTitle: { color: t.fg('#1E2233'), fontSize: 18, fontWeight: '800' },
   content: { padding: 16 },
 
   // Banner
@@ -193,10 +198,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 20,
     borderWidth: 1,
-    borderColor: 'rgba(34,197,94,0.3)',
+    borderColor: t.line('rgba(34,197,94,0.3)'),
   },
   bannerEmoji: { fontSize: 40, marginBottom: 12 },
-  bannerTitle: { color: '#1E2233', fontSize: 18, fontWeight: '800', marginBottom: 8, textAlign: 'center' },
+  bannerTitle: { color: t.fg('#1E2233'), fontSize: 18, fontWeight: '800', marginBottom: 8, textAlign: 'center' },
   bannerText: { color: Colors.muted, fontSize: 14, textAlign: 'center', lineHeight: 21 },
 
   // Code Card
@@ -211,31 +216,31 @@ const styles = StyleSheet.create({
   },
   codeLabel: { color: Colors.muted, fontSize: 14, marginBottom: 12 },
   codeBox: {
-    backgroundColor: 'rgba(108,71,255,0.12)',
+    backgroundColor: t.bg('rgba(108,71,255,0.12)'),
     borderRadius: 12,
     paddingHorizontal: 24,
     paddingVertical: 14,
     borderWidth: 1,
-    borderColor: 'rgba(108,71,255,0.3)',
+    borderColor: t.line('rgba(108,71,255,0.3)'),
     marginBottom: 16,
   },
   codeText: { color: Colors.primary, fontSize: 22, fontWeight: '800', letterSpacing: 2 },
 
   // Apply a friend's code
   applyCard: { backgroundColor: Colors.card2, borderRadius: 16, padding: 18, marginBottom: 24, borderWidth: 1, borderColor: Colors.border },
-  applyTitle: { color: '#1E2233', fontSize: 15, fontWeight: '700', marginBottom: 4 },
+  applyTitle: { color: t.fg('#1E2233'), fontSize: 15, fontWeight: '700', marginBottom: 4 },
   applySub: { color: Colors.muted, fontSize: 12.5, marginBottom: 12, lineHeight: 17 },
   applyRow: { flexDirection: 'row', gap: 10 },
   applyInput: {
-    flex: 1, backgroundColor: 'rgba(15,23,42,0.048)', borderWidth: 1, borderColor: 'rgba(15,23,42,0.12)',
-    borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: '#1E2233', fontSize: 15, textTransform: 'uppercase',
+    flex: 1, backgroundColor: t.bg('rgba(15,23,42,0.048)'), borderWidth: 1, borderColor: t.line('rgba(15,23,42,0.12)'),
+    borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: t.fg('#1E2233'), fontSize: 15, textTransform: 'uppercase',
   },
   applyBtn: { backgroundColor: Colors.primary, borderRadius: 10, paddingHorizontal: 20, justifyContent: 'center', alignItems: 'center' },
-  applyBtnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  applyBtnText: { color: t.fg('#fff'), fontSize: 15, fontWeight: '700' },
   applyMsg: { marginTop: 8, fontSize: 13, fontWeight: '600' },
   codeActions: { flexDirection: 'row', gap: 12 },
   copyBtn: {
-    backgroundColor: 'rgba(15,23,42,0.096)',
+    backgroundColor: t.bg('rgba(15,23,42,0.096)'),
     borderRadius: 10,
     paddingHorizontal: 20,
     paddingVertical: 12,
@@ -249,10 +254,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 12,
   },
-  shareBtnText: { color: '#fff', fontSize: 15, fontWeight: '600' },
+  shareBtnText: { color: t.fg('#fff'), fontSize: 15, fontWeight: '600' },
 
   // Steps
-  sectionTitle: { color: '#1E2233', fontSize: 16, fontWeight: '700', marginBottom: 12 },
+  sectionTitle: { color: t.fg('#1E2233'), fontSize: 16, fontWeight: '700', marginBottom: 12 },
   stepCard: {
     flexDirection: 'row',
     backgroundColor: Colors.card2,
@@ -276,7 +281,7 @@ const styles = StyleSheet.create({
   stepContent: { flex: 1 },
   stepHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
   stepEmoji: { fontSize: 16 },
-  stepTitle: { color: '#1E2233', fontSize: 15, fontWeight: '600' },
+  stepTitle: { color: t.fg('#1E2233'), fontSize: 15, fontWeight: '600' },
   stepDesc: { color: Colors.muted, fontSize: 13, lineHeight: 19 },
 
   // Stats
@@ -290,6 +295,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
   },
-  statValue: { color: '#1E2233', fontSize: 24, fontWeight: '800', marginBottom: 4 },
+  statValue: { color: t.fg('#1E2233'), fontSize: 24, fontWeight: '800', marginBottom: 4 },
   statLabel: { color: Colors.muted, fontSize: 13 },
 });
+};

@@ -14,7 +14,7 @@ import { ActivityCard, activityWhen } from '@/components/common/ActivityCard';
 import { useAuthStore } from '@/store';
 import { ParentReportCard } from '@/components/report/ParentReportCard';
 import { currentWeekLabel } from '@/utils/weeklyReport.util';
-import { Colors } from '@/theme';
+import { LightColors as Colors } from '@/theme';
 import type { Achievement, CoinTransaction, CourseDetail } from '@/types';
 
 type ReportTab = 'overview' | 'earned' | 'learning';
@@ -54,20 +54,20 @@ function buildDayDetail(dateKey: string, mins: number, opens: number, mode: 'pas
 
   if (mode === 'future') {
     return {
-      emoji: '📅', accent: '#a78bfa', title, badge: 'Plan a coding session!',
+      emoji: '📅', accent: '#7C3AED', title, badge: 'Plan a coding session!',
       message: `This day is coming up. Set a goal to code for at least ${DAY_GOAL_MINS} minutes and keep your streak strong! 🚀`,
       showStats: false, mins, opens, pct: 0,
     };
   }
   if (mins <= 0) {
     return {
-      emoji: '😴', accent: '#64748b', title, badge: 'No coding this day',
+      emoji: '😴', accent: '#5C6478', title, badge: 'No coding this day',
       message: 'Every day counts! Jump back in and earn coins, badges and keep your streak alive. 💪',
       showStats: false, mins, opens, pct: 0,
     };
   }
   let emoji: string, badge: string, accent: string, message: string;
-  if (mins < 15) { emoji = '🌱'; badge = 'Nice start!'; accent = '#c4b5fd'; message = "You showed up and learned — that's what matters. Keep it up!"; }
+  if (mins < 15) { emoji = '🌱'; badge = 'Nice start!'; accent = '#7C3AED'; message = "You showed up and learned — that's what matters. Keep it up!"; }
   else if (mins < 30) { emoji = '🔥'; badge = 'Great focus!'; accent = '#a855f7'; message = "Awesome focus today. You're building a strong coding habit!"; }
   else { emoji = '🚀'; badge = 'Coding superstar!'; accent = '#ec4899'; message = "Incredible effort! You're a true CodingKida superstar today!"; }
   const pct = Math.min(100, Math.round((mins / DAY_GOAL_MINS) * 100));
@@ -488,11 +488,11 @@ export default function MyReportScreen() {
         <TouchableOpacity onPress={() => router.back()}>
           <Text style={styles.backBtn}>←</Text>
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>My Report</Text>
+        <Text style={styles.headerTitle}>📊 My Report</Text>
         <View style={styles.headerActions}>
           {/* Refresh — pulls latest report data */}
           <TouchableOpacity onPress={handleRefresh} disabled={refreshing} style={styles.headerActionBtn}>
-            <Text style={{ color: refreshing ? Colors.muted : Colors.primary, fontSize: 13, fontWeight: '600' }}>
+            <Text style={{ color: refreshing ? Colors.muted : Colors.primary, fontSize: 14, fontWeight: '600' }}>
               {refreshing ? '⏳' : '🔄'}
             </Text>
           </TouchableOpacity>
@@ -518,7 +518,7 @@ export default function MyReportScreen() {
               onPress={() => setReportTab(k)}
               activeOpacity={0.8}
             >
-              <Text style={{ color: reportTab === k ? '#fff' : Colors.muted, fontSize: 11, fontWeight: '700' }} numberOfLines={1}>
+              <Text style={{ color: reportTab === k ? '#fff' : Colors.muted, fontSize: 12, fontWeight: '700' }} numberOfLines={1}>
                 {label}
               </Text>
             </TouchableOpacity>
@@ -619,7 +619,7 @@ export default function MyReportScreen() {
                     if (!cell) return <View key={`${viewedMonth.key}-pad-${idx}`} style={styles.calCellPad} />;
                     // Colour tiers (mirrors desktop): inactive / Started / Focused / On Fire.
                     let bg: string = Colors.card2, borderColor: string = Colors.border, textColor: string = Colors.muted;
-                    if (cell.active && cell.intensity <= 0.3) { bg = 'rgba(124,58,237,0.20)'; borderColor = 'rgba(124,58,237,0.35)'; textColor = '#C4B5FD'; }
+                    if (cell.active && cell.intensity <= 0.3) { bg = 'rgba(124,58,237,0.20)'; borderColor = 'rgba(124,58,237,0.35)'; textColor = '#6D28D9'; }
                     else if (cell.active && cell.intensity <= 0.6) { bg = '#7C3AED'; borderColor = 'rgba(168,85,247,0.5)'; textColor = '#fff'; }
                     else if (cell.active) { bg = '#A855F7'; borderColor = 'rgba(236,72,153,0.5)'; textColor = '#fff'; }
                     if (cell.isFuture) { bg = 'rgba(255,255,255,0.02)'; borderColor = 'rgba(139,92,246,0.15)'; textColor = Colors.muted; }
@@ -630,10 +630,10 @@ export default function MyReportScreen() {
                         onPress={() => openDayDetail(cell.key)}
                         style={[
                           styles.calCell,
-                          { backgroundColor: bg, borderColor: cell.isToday ? '#A78BFA' : borderColor, borderWidth: cell.isToday ? 2 : 1 },
+                          { backgroundColor: bg, borderColor: cell.isToday ? '#7C3AED' : borderColor, borderWidth: cell.isToday ? 2 : 1 },
                         ]}
                       >
-                        <Text style={[styles.calCellText, { color: cell.isToday ? '#A78BFA' : textColor, fontWeight: cell.isToday || cell.active ? '700' : '500' }]}>
+                        <Text style={[styles.calCellText, { color: cell.isToday ? '#7C3AED' : textColor, fontWeight: cell.isToday || cell.active ? '700' : '500' }]}>
                           {cell.day}
                         </Text>
                       </TouchableOpacity>
@@ -989,10 +989,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
+    borderBottomColor: Colors.border, backgroundColor: '#FFFFFF',
   },
-  backBtn: { color: Colors.primary, fontSize: 20, fontWeight: '600', paddingRight: 8 },
-  headerTitle: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  backBtn: { color: '#1E2233', fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
+  headerTitle: { color: '#1E2233', fontSize: 18, fontWeight: '800' },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   headerActionBtn: { paddingVertical: 4, paddingHorizontal: 2 },
   content: { padding: 16 },
@@ -1005,26 +1005,26 @@ const styles = StyleSheet.create({
   },
   motivRow: { flexDirection: 'row', gap: 12, marginBottom: 12 },
   motivIcon: { fontSize: 26 },
-  motivTitle: { color: '#fff', fontSize: 14, fontWeight: '700', marginBottom: 3 },
-  motivText: { color: 'rgba(255,255,255,0.6)', fontSize: 12, lineHeight: 18 },
+  motivTitle: { color: '#1E2233', fontSize: 15, fontWeight: '700', marginBottom: 3 },
+  motivText: { color: 'rgba(30,34,51,0.6)', fontSize: 13, lineHeight: 19 },
   motivWeekBox: { backgroundColor: 'rgba(139,92,246,0.06)', borderRadius: 10, padding: 12 },
   motivWeekHead: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
-  motivWeekLabel: { color: Colors.muted, fontSize: 11, fontWeight: '600' },
-  motivWeekVal: { color: '#c4b5fd', fontSize: 11, fontWeight: '700' },
-  motivBarBg: { height: 5, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 10, overflow: 'hidden' },
+  motivWeekLabel: { color: Colors.muted, fontSize: 12, fontWeight: '600' },
+  motivWeekVal: { color: '#6D28D9', fontSize: 12, fontWeight: '700' },
+  motivBarBg: { height: 5, backgroundColor: 'rgba(15,23,42,0.072)', borderRadius: 10, overflow: 'hidden' },
   motivBarFill: { height: 5, borderRadius: 10, backgroundColor: '#8b5cf6' },
 
   missionCard: {
     backgroundColor: 'rgba(251,191,36,0.05)', borderWidth: 1, borderColor: 'rgba(251,191,36,0.15)',
     borderRadius: 14, padding: 16, marginBottom: 24,
   },
-  missionLabel: { color: '#fbbf24', fontSize: 11, fontWeight: '800', letterSpacing: 0.5, marginBottom: 4 },
-  missionSub: { color: 'rgba(255,255,255,0.45)', fontSize: 11, marginBottom: 8 },
-  missionText: { color: 'rgba(255,255,255,0.85)', fontSize: 14, fontWeight: '700', marginBottom: 10 },
-  missionBarBg: { height: 7, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 10, overflow: 'hidden', marginBottom: 5 },
+  missionLabel: { color: '#B45309', fontSize: 12, fontWeight: '800', letterSpacing: 0.5, marginBottom: 4 },
+  missionSub: { color: 'rgba(30,34,51,0.45)', fontSize: 12, marginBottom: 8 },
+  missionText: { color: 'rgba(30,34,51,0.85)', fontSize: 15, fontWeight: '700', marginBottom: 10 },
+  missionBarBg: { height: 7, backgroundColor: 'rgba(15,23,42,0.072)', borderRadius: 10, overflow: 'hidden', marginBottom: 5 },
   missionBarFill: { height: 7, borderRadius: 10, backgroundColor: '#fbbf24' },
-  missionProgressText: { color: 'rgba(255,255,255,0.35)', fontSize: 11 },
-  loadingText: { color: Colors.muted, fontSize: 14 },
+  missionProgressText: { color: 'rgba(30,34,51,0.35)', fontSize: 12 },
+  loadingText: { color: Colors.muted, fontSize: 15 },
 
   // Overall Progress
   overallCard: {
@@ -1035,7 +1035,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
   },
-  overallLabel: { color: '#fff', fontSize: 16, fontWeight: '700', marginBottom: 16 },
+  overallLabel: { color: '#1E2233', fontSize: 16, fontWeight: '700', marginBottom: 16 },
   overallRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   progressCircle: {
     width: 64,
@@ -1048,11 +1048,11 @@ const styles = StyleSheet.create({
     borderColor: Colors.primary,
   },
   progressPercent: { color: Colors.primary, fontSize: 18, fontWeight: '800' },
-  overallSubtext: { color: Colors.muted, fontSize: 13, marginBottom: 10 },
+  overallSubtext: { color: Colors.muted, fontSize: 14, marginBottom: 10 },
   progressBarBg: {
     height: 8,
     borderRadius: 4,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: 'rgba(15,23,42,0.096)',
     overflow: 'hidden',
   },
   progressBarFill: {
@@ -1072,14 +1072,14 @@ const styles = StyleSheet.create({
   kpiIcon: { width: 40, height: 40, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   kpiEmoji: { fontSize: 18 },
   kpiBody: { flex: 1 },
-  kpiValue: { color: '#fff', fontSize: 18, fontWeight: '800' },
-  kpiLabel: { color: '#cbd5e1', fontSize: 11, fontWeight: '600', marginTop: 1 },
-  kpiSub: { color: Colors.muted, fontSize: 10, marginTop: 1 },
+  kpiValue: { color: '#1E2233', fontSize: 18, fontWeight: '800' },
+  kpiLabel: { color: '#3F4659', fontSize: 12, fontWeight: '600', marginTop: 1 },
+  kpiSub: { color: Colors.muted, fontSize: 11.5, marginTop: 1 },
 
   // Calendar
   calendarSection: { marginBottom: 24 },
-  calendarTitle: { color: '#fff', fontSize: 15, fontWeight: '700', marginBottom: 12 },
-  calendarMeta: { color: Colors.muted, fontSize: 12, marginBottom: 12 },
+  calendarTitle: { color: '#1E2233', fontSize: 15, fontWeight: '700', marginBottom: 12 },
+  calendarMeta: { color: Colors.muted, fontSize: 13, marginBottom: 12 },
 
   // Monthly calendar (desktop-parity)
   calActiveStrip: {
@@ -1087,32 +1087,32 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(139,92,246,0.06)', borderWidth: 1, borderColor: 'rgba(139,92,246,0.12)',
     borderRadius: 10, paddingVertical: 8, paddingHorizontal: 24, marginBottom: 14, minWidth: 150,
   },
-  calActiveValue: { color: '#fff', fontSize: 16, fontWeight: '800' },
-  calActiveDenom: { color: Colors.muted, fontSize: 11, fontWeight: '500' },
-  calActiveLabel: { color: Colors.muted, fontSize: 11, marginTop: 2 },
+  calActiveValue: { color: '#1E2233', fontSize: 16, fontWeight: '800' },
+  calActiveDenom: { color: Colors.muted, fontSize: 12, fontWeight: '500' },
+  calActiveLabel: { color: Colors.muted, fontSize: 12, marginTop: 2 },
   calBox: {
-    backgroundColor: 'rgba(255,255,255,0.02)', borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: 'rgba(15,23,42,0.024)', borderWidth: 1, borderColor: Colors.border,
     borderRadius: 14, padding: 14, marginBottom: 12,
   },
   calMonthHead: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10,
   },
-  calMonthActive: { color: '#C4B5FD', fontSize: 12, fontWeight: '700' },
-  calMonthLabel: { color: '#94A3B8', fontSize: 12, fontWeight: '600', letterSpacing: 0.5 },
+  calMonthActive: { color: '#6D28D9', fontSize: 13, fontWeight: '700' },
+  calMonthLabel: { color: '#6B7285', fontSize: 13, fontWeight: '600', letterSpacing: 0.5 },
   // Month navigation header (‹ prev   Month Year   next ›)
   calNavRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
   calNavBtn: {
     width: 34, height: 34, borderRadius: 9, alignItems: 'center', justifyContent: 'center',
     backgroundColor: 'rgba(124,58,237,0.15)', borderWidth: 1, borderColor: 'rgba(124,58,237,0.3)',
   },
-  calNavBtnDisabled: { backgroundColor: 'rgba(255,255,255,0.02)', borderColor: 'rgba(255,255,255,0.06)' },
-  calNavArrow: { color: '#C4B5FD', fontSize: 20, fontWeight: '700', lineHeight: 24 },
+  calNavBtnDisabled: { backgroundColor: 'rgba(15,23,42,0.024)', borderColor: 'rgba(15,23,42,0.072)' },
+  calNavArrow: { color: '#6D28D9', fontSize: 20, fontWeight: '700', lineHeight: 24 },
   calNavArrowDisabled: { color: 'rgba(100,116,139,0.4)' },
   calNavCenter: { alignItems: 'center', flex: 1 },
-  calNavMonth: { color: '#E9D5FF', fontSize: 15, fontWeight: '700', letterSpacing: 0.3 },
-  calNavActive: { color: '#64748B', fontSize: 11, fontWeight: '500', marginTop: 2 },
+  calNavMonth: { color: '#5B21B6', fontSize: 15, fontWeight: '700', letterSpacing: 0.3 },
+  calNavActive: { color: '#5C6478', fontSize: 12, fontWeight: '500', marginTop: 2 },
   calWeekRow: { flexDirection: 'row', marginBottom: 6 },
-  calWeekday: { flex: 1, textAlign: 'center', color: '#64748B', fontSize: 10, fontWeight: '600' },
+  calWeekday: { flex: 1, textAlign: 'center', color: '#5C6478', fontSize: 11.5, fontWeight: '600' },
   calGrid: { flexDirection: 'row', flexWrap: 'wrap' },
   calCell: {
     width: `${100 / 7}%`, aspectRatio: 1, borderRadius: 8,
@@ -1121,39 +1121,39 @@ const styles = StyleSheet.create({
     borderStyle: 'solid',
   },
   calCellPad: { width: `${100 / 7}%`, aspectRatio: 1 },
-  calCellText: { fontSize: 11 },
+  calCellText: { fontSize: 12 },
   calLegend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 14, marginTop: 14 },
   calLegendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   calLegendDot: { width: 9, height: 9, borderRadius: 3 },
-  calLegendText: { color: '#64748B', fontSize: 10 },
+  calLegendText: { color: '#5C6478', fontSize: 11.5 },
 
   // Day-detail popup
   dayOverlay: { flex: 1, backgroundColor: 'rgba(5,5,15,0.72)', alignItems: 'center', justifyContent: 'center', padding: 20 },
   dayCard: { width: '100%', maxWidth: 380, maxHeight: '85%', backgroundColor: Colors.bg2, borderRadius: 20, padding: 22, borderWidth: 1 },
   dayHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
   dayHeadLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
-  dayTitle: { color: '#fff', fontSize: 15, fontWeight: '800' },
-  dayClose: { width: 28, height: 28, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.06)', alignItems: 'center', justifyContent: 'center' },
-  dayCloseText: { color: Colors.muted, fontSize: 14, fontWeight: '700' },
+  dayTitle: { color: '#1E2233', fontSize: 15, fontWeight: '800' },
+  dayClose: { width: 28, height: 28, borderRadius: 8, backgroundColor: 'rgba(15,23,42,0.072)', alignItems: 'center', justifyContent: 'center' },
+  dayCloseText: { color: Colors.muted, fontSize: 15, fontWeight: '700' },
   dayBadge: { fontSize: 15, fontWeight: '800', marginBottom: 12 },
   dayStatsRow: { flexDirection: 'row', gap: 10, marginBottom: 14 },
-  dayStat: { flex: 1, backgroundColor: 'rgba(255,255,255,0.03)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)', borderRadius: 12, padding: 12, alignItems: 'center' },
-  dayStatValue: { color: '#fff', fontSize: 17, fontWeight: '800' },
-  dayStatLabel: { color: Colors.muted, fontSize: 10, marginTop: 3 },
+  dayStat: { flex: 1, backgroundColor: 'rgba(15,23,42,0.036)', borderWidth: 1, borderColor: 'rgba(15,23,42,0.072)', borderRadius: 12, padding: 12, alignItems: 'center' },
+  dayStatValue: { color: '#1E2233', fontSize: 17, fontWeight: '800' },
+  dayStatLabel: { color: Colors.muted, fontSize: 11.5, marginTop: 3 },
   dayGoalHead: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 5 },
-  dayGoalLabel: { color: Colors.muted, fontSize: 11, fontWeight: '600' },
-  dayGoalPct: { fontSize: 11, fontWeight: '800' },
-  dayGoalTrack: { height: 8, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 10, overflow: 'hidden', marginBottom: 12 },
+  dayGoalLabel: { color: Colors.muted, fontSize: 12, fontWeight: '600' },
+  dayGoalPct: { fontSize: 12, fontWeight: '800' },
+  dayGoalTrack: { height: 8, backgroundColor: 'rgba(15,23,42,0.072)', borderRadius: 10, overflow: 'hidden', marginBottom: 12 },
   dayGoalFill: { height: '100%', borderRadius: 10 },
   dayList: { marginTop: 12 },
   daySection: { marginBottom: 12 },
-  daySectionTitle: { color: '#fff', fontSize: 13, fontWeight: '800', marginBottom: 6 },
-  dayEmpty: { color: Colors.muted, fontSize: 12 },
-  dayRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.06)' },
-  dayRowMain: { color: '#e2e8f0', fontSize: 12, fontWeight: '700' },
-  dayRowSub: { color: Colors.muted, fontSize: 11, marginTop: 2 },
-  dayRowRight: { color: '#C4B5FD', fontSize: 12, fontWeight: '800' },
-  dayMessage: { color: '#cbd5e1', fontSize: 13, lineHeight: 20 },
+  daySectionTitle: { color: '#1E2233', fontSize: 14, fontWeight: '800', marginBottom: 6 },
+  dayEmpty: { color: Colors.muted, fontSize: 13 },
+  dayRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: 'rgba(15,23,42,0.072)' },
+  dayRowMain: { color: '#1E2233', fontSize: 13, fontWeight: '700' },
+  dayRowSub: { color: Colors.muted, fontSize: 12, marginTop: 2 },
+  dayRowRight: { color: '#6D28D9', fontSize: 13, fontWeight: '800' },
+  dayMessage: { color: '#3F4659', fontSize: 14, lineHeight: 21 },
 
   // Stats
   statsGrid: {
@@ -1173,12 +1173,12 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
   },
   statEmoji: { fontSize: 24, marginBottom: 8 },
-  statValue: { color: '#fff', fontSize: 20, fontWeight: '800', marginBottom: 4 },
-  statLabel: { color: Colors.muted, fontSize: 12 },
+  statValue: { color: '#1E2233', fontSize: 20, fontWeight: '800', marginBottom: 4 },
+  statLabel: { color: Colors.muted, fontSize: 13 },
 
   // Section titles
-  sectionTitle: { color: '#fff', fontSize: 16, fontWeight: '700', marginBottom: 12 },
-  subsectionTitle: { color: '#fff', fontSize: 14, fontWeight: '600', marginBottom: 10, marginTop: 12 },
+  sectionTitle: { color: '#1E2233', fontSize: 16, fontWeight: '700', marginBottom: 12 },
+  subsectionTitle: { color: '#1E2233', fontSize: 15, fontWeight: '600', marginBottom: 10, marginTop: 12 },
 
   // Achievements
   badgeGrid: {
@@ -1200,12 +1200,12 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(245,158,11,0.08)',
   },
   badgeCardEmoji: { fontSize: 28, marginBottom: 6 },
-  badgeCardCount: { color: '#fff', fontSize: 22, fontWeight: '800', marginBottom: 2 },
-  badgeCardLabel: { color: Colors.muted, fontSize: 11, fontWeight: '600' },
+  badgeCardCount: { color: '#1E2233', fontSize: 22, fontWeight: '800', marginBottom: 2 },
+  badgeCardLabel: { color: Colors.muted, fontSize: 12, fontWeight: '600' },
 
   badgeDetailSection: { marginBottom: 8 },
-  badgeDetailTitle: { color: '#fff', fontSize: 14, fontWeight: '700', marginBottom: 12 },
-  badgeDetailEmpty: { color: Colors.muted, fontSize: 13, marginBottom: 12 },
+  badgeDetailTitle: { color: '#1E2233', fontSize: 15, fontWeight: '700', marginBottom: 12 },
+  badgeDetailEmpty: { color: Colors.muted, fontSize: 14, marginBottom: 12 },
 
   // Weekly Streak
   streakSummary: {
@@ -1218,8 +1218,8 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
   },
   streakSummaryEmoji: { fontSize: 32, marginBottom: 6 },
-  streakSummaryValue: { fontSize: 28, fontWeight: '800', color: '#fff', marginBottom: 2 },
-  streakSummaryLabel: { fontSize: 13, color: Colors.muted },
+  streakSummaryValue: { fontSize: 28, fontWeight: '800', color: '#1E2233', marginBottom: 2 },
+  streakSummaryLabel: { fontSize: 14, color: Colors.muted },
 
   streakCard: {
     flexDirection: 'row',
@@ -1232,21 +1232,21 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
   },
-  streakWeek: { color: Colors.purple, fontSize: 11, fontWeight: '700', marginBottom: 3 },
-  streakTitle: { color: '#fff', fontSize: 13, fontWeight: '600', marginBottom: 2 },
-  streakCourse: { color: Colors.muted, fontSize: 11 },
+  streakWeek: { color: Colors.purple, fontSize: 12, fontWeight: '700', marginBottom: 3 },
+  streakTitle: { color: '#1E2233', fontSize: 14, fontWeight: '600', marginBottom: 2 },
+  streakCourse: { color: Colors.muted, fontSize: 12 },
   streakBadge: {
     borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
-  streakBadgeText: { fontSize: 11, fontWeight: '700' },
+  streakBadgeText: { fontSize: 12, fontWeight: '700' },
 
   viewAllBtn: {
     alignItems: 'center',
     paddingVertical: 12,
   },
-  viewAllText: { color: Colors.primary, fontSize: 13, fontWeight: '600' },
+  viewAllText: { color: Colors.primary, fontSize: 14, fontWeight: '600' },
 
   // Coins
   coinsSummary: {
@@ -1258,9 +1258,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
   },
-  coinsSummaryValue: { fontSize: 32, fontWeight: '800', color: '#fbbf24', marginBottom: 4 },
-  coinsSummaryLabel: { fontSize: 14, color: Colors.muted, marginBottom: 8 },
-  coinsFooter: { fontSize: 12, color: Colors.success, fontWeight: '500' },
+  coinsSummaryValue: { fontSize: 32, fontWeight: '800', color: '#B45309', marginBottom: 4 },
+  coinsSummaryLabel: { fontSize: 15, color: Colors.muted, marginBottom: 8 },
+  coinsFooter: { fontSize: 13, color: Colors.success, fontWeight: '500' },
 
   // Course Cards
   courseCard: {
@@ -1277,45 +1277,45 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 10,
   },
-  courseTitle: { color: '#fff', fontSize: 14, fontWeight: '600', flex: 1, marginRight: 8 },
-  coursePercent: { color: Colors.primary, fontSize: 14, fontWeight: '700' },
-  courseMeta: { color: Colors.muted, fontSize: 12 },
+  courseTitle: { color: '#1E2233', fontSize: 15, fontWeight: '600', flex: 1, marginRight: 8 },
+  coursePercent: { color: Colors.primary, fontSize: 15, fontWeight: '700' },
+  courseMeta: { color: Colors.muted, fontSize: 13 },
   courseMetaRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
-  courseChevron: { color: Colors.muted, fontSize: 10, marginLeft: 8 },
+  courseChevron: { color: Colors.muted, fontSize: 11.5, marginLeft: 8 },
 
   // Course Progress dropdown — modules → completed lessons
   moduleDropdown: {
     marginTop: 12,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.06)',
+    borderTopColor: 'rgba(15,23,42,0.072)',
   },
-  moduleEmpty: { color: Colors.muted, fontSize: 12, textAlign: 'center', paddingVertical: 8 },
+  moduleEmpty: { color: Colors.muted, fontSize: 13, textAlign: 'center', paddingVertical: 8 },
   moduleBlock: { marginBottom: 12 },
   moduleHead: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6,
   },
   moduleName: {
-    color: '#c4b5fd', fontSize: 12, fontWeight: '700', flex: 1, marginRight: 8,
+    color: '#6D28D9', fontSize: 13, fontWeight: '700', flex: 1, marginRight: 8,
     textTransform: 'uppercase', letterSpacing: 0.4,
   },
-  moduleCount: { color: Colors.muted, fontSize: 11, fontWeight: '600' },
+  moduleCount: { color: Colors.muted, fontSize: 12, fontWeight: '600' },
   lessonRow: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
     paddingVertical: 6, paddingHorizontal: 8,
-    backgroundColor: 'rgba(255,255,255,0.02)', borderRadius: 8, marginBottom: 4,
+    backgroundColor: 'rgba(15,23,42,0.024)', borderRadius: 8, marginBottom: 4,
   },
-  lessonCheck: { fontSize: 12, width: 18 },
-  lessonName: { color: 'rgba(255,255,255,0.7)', fontSize: 12.5, flex: 1 },
-  lessonNameDone: { color: '#fff' },
+  lessonCheck: { fontSize: 13, width: 18 },
+  lessonName: { color: 'rgba(30,34,51,0.7)', fontSize: 13.5, flex: 1 },
+  lessonNameDone: { color: '#1E2233' },
   lessonDoneTag: {
-    color: Colors.success, fontSize: 9.5, fontWeight: '700',
+    color: Colors.success, fontSize: 11, fontWeight: '700',
     backgroundColor: 'rgba(34,197,94,0.12)', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2,
   },
 
   // Empty
   emptyState: { alignItems: 'center', padding: 24 },
   emptyEmoji: { fontSize: 36, marginBottom: 12 },
-  emptyTitle: { color: '#fff', fontSize: 15, fontWeight: '700', marginBottom: 6 },
-  emptyText: { color: Colors.muted, fontSize: 13 },
+  emptyTitle: { color: '#1E2233', fontSize: 15, fontWeight: '700', marginBottom: 6 },
+  emptyText: { color: Colors.muted, fontSize: 14 },
 });

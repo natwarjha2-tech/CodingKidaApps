@@ -1,7 +1,8 @@
+// Sizes follow common mobile standards (Material 3 / iOS): small labels 12, body 15.
 export const Typography = {
-  xs: 11,
-  sm: 13,
-  base: 14,
+  xs: 12,
+  sm: 14,
+  base: 15,
   md: 15,
   lg: 16,
   xl: 18,

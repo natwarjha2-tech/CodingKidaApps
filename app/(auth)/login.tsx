@@ -1,9 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
+import { StatusBar } from 'expo-status-bar';
 import {
   View, Text, TextInput, TouchableOpacity,
   StyleSheet, ScrollView, Alert, Image,
-  Keyboard, Platform,
-} from 'react-native';
+  Keyboard, Platform, type ScrollViewInstance } from 'react-native';
 import { Link, router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/hooks';
@@ -24,7 +24,7 @@ export default function LoginScreen() {
   const [rememberMe, setRememberMe] = useState(false);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const { login, loginWithOtp, isLoading } = useAuth();
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   // Device limit: the "choose a phone to sign out" list (null = closed).
   const [deviceChoice, setDeviceChoice] = useState<{
     devices: DeviceChoice[];
@@ -195,6 +195,7 @@ export default function LoginScreen() {
 
   return (
     <View style={styles.container}>
+      <StatusBar style="light" />
       <View style={styles.blob1} />
       <View style={styles.blob2} />
       <View style={styles.blob3} />
@@ -417,7 +418,7 @@ const styles = StyleSheet.create({
 
   subtitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 24, gap: 8 },
   subtitleDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#7c3aed' },
-  subtitleText: { color: '#94a3b8', fontSize: 14 },
+  subtitleText: { color: '#94a3b8', fontSize: 15 },
 
   card: {
     backgroundColor: '#1a1830', borderRadius: 16,
@@ -425,7 +426,7 @@ const styles = StyleSheet.create({
   },
 
   formGroup: { marginBottom: 18 },
-  label: { fontSize: 14, fontWeight: '700', color: '#e2e8f0', marginBottom: 8 },
+  label: { fontSize: 15, fontWeight: '700', color: '#e2e8f0', marginBottom: 8 },
   inputWrapper: {
     flexDirection: 'row', alignItems: 'center',
     backgroundColor: 'rgba(255,255,255,0.05)',
@@ -433,7 +434,7 @@ const styles = StyleSheet.create({
     borderRadius: 10, overflow: 'hidden',
   },
   inputIcon: { paddingHorizontal: 12, fontSize: 15 },
-  input: { flex: 1, paddingVertical: 13, paddingRight: 12, color: '#fff', fontSize: 14 },
+  input: { flex: 1, paddingVertical: 13, paddingRight: 12, color: '#fff', fontSize: 15 },
   eyeBtn: { padding: 12 },
 
   rememberRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 18, gap: 10 },
@@ -443,8 +444,8 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   checkboxChecked: { backgroundColor: '#7c3aed' },
-  checkmark: { color: '#fff', fontSize: 12, fontWeight: '700' },
-  rememberText: { color: '#94a3b8', fontSize: 13 },
+  checkmark: { color: '#fff', fontSize: 13, fontWeight: '700' },
+  rememberText: { color: '#94a3b8', fontSize: 14 },
 
   loginBtn: {
     backgroundColor: '#7c3aed', borderRadius: 10,
@@ -454,14 +455,14 @@ const styles = StyleSheet.create({
   loginBtnText: { color: '#fff', fontSize: 16, fontWeight: '700', letterSpacing: 0.5 },
 
   forgotRow: { alignItems: 'center', marginTop: 14 },
-  forgotText: { color: Colors.primary, fontSize: 13, fontWeight: '600' },
+  forgotText: { color: Colors.primary, fontSize: 14, fontWeight: '600' },
 
-  otpHint: { color: '#94a3b8', fontSize: 12, textAlign: 'center', marginTop: 16 },
+  otpHint: { color: '#94a3b8', fontSize: 13, textAlign: 'center', marginTop: 16 },
   otpToggleRow: { alignItems: 'center', marginTop: 6 },
-  otpToggleText: { color: '#a78bfa', fontSize: 13, fontWeight: '700' },
-  otpMsg: { fontSize: 12, fontWeight: '600', marginBottom: 12, textAlign: 'center' },
+  otpToggleText: { color: '#a78bfa', fontSize: 14, fontWeight: '700' },
+  otpMsg: { fontSize: 13, fontWeight: '600', marginBottom: 12, textAlign: 'center' },
 
   signupRow: { flexDirection: 'row', justifyContent: 'center', paddingBottom: 16 },
-  signupText: { color: '#94a3b8', fontSize: 13 },
-  signupLink: { color: '#6366f1', fontSize: 13, fontWeight: '600' },
+  signupText: { color: '#94a3b8', fontSize: 14 },
+  signupLink: { color: '#6366f1', fontSize: 14, fontWeight: '600' },
 });

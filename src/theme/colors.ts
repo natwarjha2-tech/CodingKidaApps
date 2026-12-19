@@ -43,6 +43,66 @@ export const Colors = {
   purple2: '#b251ff',
 } as const;
 
+// Light theme (same keys as Colors, so a screen switches with
+// `import { LightColors as Colors } from '@/theme'`). Matches the light Home /
+// Courses / Profile screens. Colours used as TEXT are darker than in the dark
+// theme so they stay readable on white. `white` stays white (text on buttons);
+// `ink` is the main dark text colour.
+export const LightColors = {
+  ...Colors,
+  bg: '#F6F7FB',
+  bg2: '#FFFFFF',
+  card: '#FFFFFF',
+  card2: '#FFFFFF',
+  cardAlt: '#FFFFFF',
+
+  success: '#16A34A',
+  danger: '#DC2626',
+  warning: '#D97706',
+
+  text: '#1E2233',
+  muted: '#6B7285',
+  ink: '#1E2233',
+
+  border: '#E6E8F0',
+  borderLight: '#EEF0F5',
+
+  coin: '#B7791F',
+  purple: '#7A3BFF',
+} as const;
+
+// Dark theme for the student's "Dark" choice (same keys as LightColors).
+// "Purple night": a deep version of the CodingKida purple, like a night sky —
+// keeps the brand feel for kids. Follows the usual dark-mode rules: never pure
+// black, cards clearly lighter than the page, hairline borders instead of
+// shadows, off-white text, softer accent shades.
+export const AppDarkColors = {
+  ...Colors,
+  primary: '#9472FF',  // brand purple, lifted so it reads on the dark page (white text on it still OK)
+  bg: '#17142B',       // page
+  bg2: '#221D3D',
+  card: '#221D3D',     // cards — clearly lighter than the page
+  card2: '#221D3D',
+  cardAlt: '#2B2550',  // raised / nested panels, inputs
+
+  success: '#4ADE80',
+  danger: '#F87171',
+  warning: '#FBBF24',
+
+  text: '#F1EEFB',     // off-white with a hint of lavender
+  muted: '#B7B0D4',
+  ink: '#F1EEFB',
+
+  border: 'rgba(196,174,255,0.12)',
+  borderLight: 'rgba(196,174,255,0.08)',
+
+  coin: '#FBBF24',
+  purple: '#A78BFA',
+} as const;
+
+export type AppPalette = { [K in keyof typeof LightColors]: string };
+
+
 // Exact desktop gradients
 export const Gradients = {
   primary: ['#6c47ff', '#ec4899'] as const,        // main gradient

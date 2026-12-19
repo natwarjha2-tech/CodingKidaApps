@@ -12,14 +12,15 @@ import { CertificateViewer } from '@/components/finalTest/CertificateViewer';
 import { useCourseStore } from '@/store';
 import { DownloadService } from '@/services';
 import { PdfViewer } from '@/components/lesson/PdfViewer';
+import { FunBanner } from '@/components/common/FunBanner';
 import type { ModuleMaterial } from '@/types';
 import { formatCourseDuration, courseLessonCount, courseStudents, courseDurationSeconds, courseRating, formatLessonDuration } from '@/utils/course.util';
-import { Colors, Spacing, Typography, FontWeight, Radius } from '@/theme';
+import { LightColors as Colors, Spacing, Typography, FontWeight, Radius, useThemedStyles, type Theme, useAppTheme } from '@/theme';
 
 // Icon + color per study-material file type (mirrors desktop)
 function materialIcon(fileType: string): { icon: string; color: string } {
   switch (fileType) {
-    case 'ppt':   return { icon: '📊', color: '#f59e0b' };
+    case 'ppt':   return { icon: '📊', color: '#B45309' };
     case 'image': return { icon: '🖼️', color: '#3b82f6' };
     case 'doc':   return { icon: '📃', color: '#2563eb' };
     default:      return { icon: '📄', color: '#ef4444' }; // pdf
@@ -27,6 +28,8 @@ function materialIcon(fileType: string): { icon: string; color: string } {
 }
 
 export default function CourseDetailScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const Colors = useAppTheme().colors;
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, isLoading } = useCourseDetail(id);
   // Course list is already cached (dashboard/courses/profile keep it warm) and
@@ -162,12 +165,20 @@ export default function CourseDetailScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView showsVerticalScrollIndicator={false}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
+      {/* App bar — same style as the other screens */}
+      <View style={styles.appBar}>
+        <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
           <Text style={styles.backText}>←</Text>
         </TouchableOpacity>
-
+        <Text style={styles.appBarTitle} numberOfLines={1}>Course details</Text>
+      </View>
+      <ScrollView showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
+          {/* Playful banner strip on top of the course card */}
+          <View style={styles.headerBand}>
+            <FunBanner />
+            <Text style={styles.headerBandEmoji}>🚀</Text>
+          </View>
           <Text style={styles.courseTitle}>{course.title}</Text>
           {/* Real metadata — duration summed from lesson durations, lesson count
               across modules, students from enrolledStudents (mirrors desktop). */}
@@ -183,7 +194,7 @@ export default function CourseDetailScreen() {
               const rating = courseRating(course, allCoursesData?.courses);
               return (
                 <View style={styles.badge}>
-                  <Text style={styles.badgeText}>⭐ {rating > 0 ? rating : '—'}</Text>
+                  <Text style={styles.badgeText}>{rating > 0 ? `⭐ ${Number(rating).toFixed(1)}` : '✨ New course'}</Text>
                 </View>
               );
             })()}
@@ -196,6 +207,31 @@ export default function CourseDetailScreen() {
               </View>
             )}
           </View>
+
+          {/* Your progress (enrolled only) — from the completed-lesson ids already loaded. */}
+          {course.isEnrolled && (() => {
+            const total = course.modules.reduce((n, m) => n + m.lessons.length, 0);
+            const done = course.modules.reduce((n, m) => n + m.lessons.filter((l) => completedSet.has(l.id)).length, 0);
+            const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+            return (
+              <View style={styles.progressWrap}>
+                <View style={styles.progressHead}>
+                  <Text style={styles.progressLabel}>Your progress</Text>
+                  <Text style={styles.progressPct}>{pct}%</Text>
+                </View>
+                <View style={styles.progressTrack}>
+                  <View style={[styles.progressFill, { width: `${Math.max(pct, 2)}%` as any }]} />
+                </View>
+                <Text style={styles.progressSub}>{done} of {total} lessons completed</Text>
+                <Text style={styles.progressCheer}>
+                  {done === 0 ? 'Start your first lesson — let’s go! 🚀'
+                    : pct >= 100 ? 'You finished every lesson! 🎉'
+                    : pct >= 50 ? 'More than halfway there — keep it up! ⭐'
+                    : 'Great start! Keep going 💪'}
+                </Text>
+              </View>
+            );
+          })()}
 
           {/* Not on this account: say so, nothing else (no price, plan or website). */}
           {!course.isEnrolled && (
@@ -211,9 +247,19 @@ export default function CourseDetailScreen() {
           )}
         </View>
 
-        {course.modules.map((mod) => (
+        {course.modules.map((mod, modIndex) => (
           <View key={mod.id} style={styles.module}>
-            <Text style={styles.moduleTitle}>{mod.title}</Text>
+            <View style={styles.moduleHead}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.moduleKicker}>MODULE {modIndex + 1}</Text>
+                <Text style={styles.moduleTitle}>{mod.title}</Text>
+              </View>
+              <Text style={styles.moduleCount}>
+                {course.isEnrolled
+                  ? `${mod.lessons.filter((l) => completedSet.has(l.id)).length}/${mod.lessons.length} done`
+                  : `${mod.lessons.length} lesson${mod.lessons.length === 1 ? '' : 's'}`}
+              </Text>
+            </View>
             {mod.lessons.map((lesson) => {
               const canAccess = course.isEnrolled || lesson.isFree;
               const isCompleted = completedSet.has(lesson.id);
@@ -360,13 +406,35 @@ export default function CourseDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (t: Theme) => {
+  const Colors = t.colors;
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
   loading: { color: Colors.muted, textAlign: 'center', marginTop: 80, fontSize: Typography.base },
-  backBtn: { padding: Spacing.xl, paddingBottom: Spacing.sm },
-  backText: { color: Colors.primary, fontSize: 20, fontWeight: FontWeight.semibold },
-  header: { paddingHorizontal: Spacing.xl, paddingBottom: Spacing.xl },
-  courseTitle: { color: Colors.white, fontSize: Typography.xxl, fontWeight: FontWeight.extrabold, marginBottom: Spacing.sm },
+  appBar: {
+    flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12,
+    backgroundColor: t.bg('#FFFFFF'), borderBottomWidth: 1, borderBottomColor: Colors.border,
+  },
+  backText: { color: Colors.ink, fontSize: 24, fontWeight: FontWeight.semibold, minWidth: 32 },
+  appBarTitle: { flex: 1, color: Colors.ink, fontSize: 18, fontWeight: FontWeight.extrabold },
+  header: {
+    margin: 16, padding: 16, borderRadius: 20, backgroundColor: t.bg('#FFFFFF'),
+    borderWidth: 1, borderColor: Colors.border, overflow: 'hidden',
+  },
+  headerBand: {
+    marginTop: -16, marginHorizontal: -16, marginBottom: 14, height: 64,
+    justifyContent: 'center', alignItems: 'flex-end', paddingRight: 18,
+  },
+  headerBandEmoji: { fontSize: 32 },
+  progressCheer: { color: t.fg('#6D28D9'), fontSize: Typography.sm, fontWeight: FontWeight.bold, marginTop: 8 },
+  progressWrap: { marginTop: 16 },
+  progressHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
+  progressLabel: { color: Colors.ink, fontSize: Typography.sm, fontWeight: FontWeight.bold },
+  progressPct: { color: Colors.primary, fontSize: Typography.sm, fontWeight: FontWeight.extrabold },
+  progressTrack: { height: 8, borderRadius: 8, backgroundColor: t.bg('#ECE8FB'), overflow: 'hidden' },
+  progressFill: { height: '100%', borderRadius: 8, backgroundColor: Colors.primary },
+  progressSub: { color: Colors.muted, fontSize: Typography.xs, marginTop: 6 },
+  courseTitle: { color: Colors.ink, fontSize: Typography.xxl, fontWeight: FontWeight.extrabold, marginBottom: Spacing.sm },
   courseMeta: { color: Colors.muted, fontSize: Typography.sm, marginBottom: Spacing.md },
   badges: { flexDirection: 'row', gap: Spacing.sm, flexWrap: 'wrap' },
   badge: {
@@ -375,46 +443,48 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: Colors.border,
   },
   badgeText: { color: Colors.muted, fontSize: Typography.xs, fontWeight: FontWeight.semibold },
-  module: { marginHorizontal: Spacing.xl, marginBottom: Spacing.xl },
+  module: {
+    marginHorizontal: 16, marginBottom: 16, paddingHorizontal: 14, paddingTop: 14, paddingBottom: 6,
+    borderRadius: 18, backgroundColor: t.bg('#FFFFFF'), borderWidth: 1, borderColor: Colors.border,
+  },
+  moduleHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginBottom: 6 },
+  moduleKicker: { color: Colors.primary, fontSize: Typography.xs, fontWeight: FontWeight.extrabold, letterSpacing: 0.6 },
+  moduleCount: { color: Colors.muted, fontSize: Typography.xs, fontWeight: FontWeight.semibold, marginTop: 2 },
   // Final test card
   finalCard: {
-    marginHorizontal: Spacing.xl, marginBottom: Spacing.xl, padding: Spacing.lg,
-    borderRadius: Radius.lg, backgroundColor: 'rgba(108,71,255,0.10)',
-    borderWidth: 1, borderColor: 'rgba(108,71,255,0.35)',
+    marginHorizontal: 16, marginBottom: Spacing.xl, padding: Spacing.lg,
+    borderRadius: 18, backgroundColor: t.bg('rgba(108,71,255,0.08)'),
+    borderWidth: 1, borderColor: t.line('rgba(108,71,255,0.35)'),
   },
   finalHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   finalIcon: { fontSize: 30 },
   finalLabel: { color: Colors.purple, fontSize: Typography.xs, fontWeight: FontWeight.bold, letterSpacing: 0.5 },
-  finalTitle: { color: Colors.white, fontSize: Typography.base, fontWeight: FontWeight.bold, marginTop: 2 },
-  finalBadge: { color: Colors.muted, fontSize: Typography.xs, fontWeight: FontWeight.bold, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: Radius.full, paddingHorizontal: 8, paddingVertical: 3, overflow: 'hidden' },
+  finalTitle: { color: Colors.ink, fontSize: Typography.base, fontWeight: FontWeight.bold, marginTop: 2 },
+  finalBadge: { color: Colors.muted, fontSize: Typography.xs, fontWeight: FontWeight.bold, backgroundColor: t.bg('rgba(15,23,42,0.072)'), borderRadius: Radius.full, paddingHorizontal: 8, paddingVertical: 3, overflow: 'hidden' },
   finalBadgeOk: { color: Colors.success, backgroundColor: Colors.successLight },
   finalMeta: { color: Colors.muted, fontSize: Typography.xs, marginTop: Spacing.sm, marginBottom: Spacing.md },
   finalBtns: { flexDirection: 'row', gap: Spacing.sm },
-  finalBtn: { flex: 1, backgroundColor: Colors.primary, borderRadius: Radius.md, paddingVertical: 12, alignItems: 'center' },
+  finalBtn: { flex: 1, backgroundColor: Colors.primary, borderRadius: Radius.md, paddingVertical: 12, alignItems: 'center', borderBottomWidth: 4, borderBottomColor: t.line('#4B2BD6') },
   finalBtnGhost: { backgroundColor: 'transparent', borderWidth: 1, borderColor: Colors.purple },
-  finalBtnText: { color: '#fff', fontSize: Typography.sm, fontWeight: FontWeight.bold },
+  finalBtnText: { color: t.fg('#fff'), fontSize: Typography.sm, fontWeight: FontWeight.bold },
   finalLock: { color: Colors.warning, fontSize: Typography.sm },
-  moduleTitle: {
-    color: Colors.muted, fontSize: Typography.xs, fontWeight: FontWeight.bold,
-    textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: Spacing.sm,
-  },
+  moduleTitle: { color: Colors.ink, fontSize: Typography.md, fontWeight: FontWeight.extrabold, marginTop: 2 },
   lessonItem: {
     flexDirection: 'row', alignItems: 'center', gap: Spacing.md,
-    backgroundColor: Colors.card, borderRadius: Radius.md, padding: Spacing.md,
-    marginBottom: Spacing.sm, borderWidth: 1, borderColor: Colors.border,
+    paddingVertical: 12, borderTopWidth: 1, borderTopColor: Colors.borderLight,
   },
   lessonLocked: { opacity: 0.6 },
-  lessonCompleted: { borderColor: 'rgba(34,197,94,0.3)', backgroundColor: 'rgba(34,197,94,0.05)' },
-  lessonIcon: { color: Colors.success, fontSize: Typography.sm, width: 16 },
-  lessonTitle: { color: Colors.white, fontSize: Typography.sm, fontWeight: FontWeight.medium },
+  lessonCompleted: {},
+  lessonIcon: { color: Colors.primary, fontSize: Typography.sm, width: 20, textAlign: 'center' },
+  lessonTitle: { color: Colors.ink, fontSize: Typography.sm, fontWeight: FontWeight.medium },
   lessonDuration: { color: Colors.muted, fontSize: Typography.xs, marginTop: 2 },
   lessonBadge: { borderRadius: Radius.full, paddingHorizontal: 8, paddingVertical: 2 },
   lessonBadgeText: { fontSize: Typography.xs, fontWeight: FontWeight.bold },
   lockedCard: {
-    backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: t.bg('rgba(15,23,42,0.048)'), borderWidth: 1, borderColor: Colors.border,
     borderRadius: Radius.md, padding: Spacing.md, marginTop: Spacing.lg, gap: 4,
   },
-  lockedTitle: { color: Colors.white, fontSize: Typography.sm, fontWeight: FontWeight.bold },
+  lockedTitle: { color: Colors.ink, fontSize: Typography.sm, fontWeight: FontWeight.bold },
   lockedText: { color: Colors.muted, fontSize: Typography.xs, lineHeight: 18 },
   lockedLink: { color: Colors.primary, fontSize: Typography.xs, fontWeight: FontWeight.bold, marginTop: 4 },
 
@@ -428,28 +498,29 @@ const styles = StyleSheet.create({
   materialCount: { color: Colors.muted, fontSize: Typography.xs, marginLeft: 'auto' },
   materialItem: {
     flexDirection: 'row', alignItems: 'center', gap: Spacing.sm,
-    backgroundColor: 'rgba(255,255,255,0.02)', borderRadius: Radius.md,
+    backgroundColor: t.bg('rgba(15,23,42,0.024)'), borderRadius: Radius.md,
     paddingHorizontal: Spacing.md, paddingVertical: 8,
-    marginBottom: 6, borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)',
+    marginBottom: 6, borderWidth: 1, borderColor: t.line('rgba(15,23,42,0.06)'),
   },
   materialLocked: { opacity: 0.5 },
   materialIcon: { fontSize: 15, width: 22, textAlign: 'center' },
-  materialTitle: { flex: 1, color: Colors.white, fontSize: Typography.sm, fontWeight: FontWeight.medium },
+  materialTitle: { flex: 1, color: Colors.ink, fontSize: Typography.sm, fontWeight: FontWeight.medium },
   materialBtns: { flexDirection: 'row', gap: 6 },
   materialViewBtn: {
-    backgroundColor: 'rgba(108,71,255,0.12)', borderWidth: 1, borderColor: 'rgba(108,71,255,0.3)',
+    backgroundColor: t.bg('rgba(108,71,255,0.12)'), borderWidth: 1, borderColor: t.line('rgba(108,71,255,0.3)'),
     borderRadius: 6, paddingHorizontal: 10, paddingVertical: 4,
   },
   materialViewText: { color: Colors.purple, fontSize: Typography.xs, fontWeight: FontWeight.semibold },
   materialDownloadBtn: {
-    backgroundColor: 'rgba(34,197,94,0.12)', borderWidth: 1, borderColor: 'rgba(34,197,94,0.3)',
+    backgroundColor: t.bg('rgba(34,197,94,0.12)'), borderWidth: 1, borderColor: t.line('rgba(34,197,94,0.3)'),
     borderRadius: 6, paddingHorizontal: 10, paddingVertical: 4,
   },
   materialDownloadText: { color: Colors.success, fontSize: Typography.xs, fontWeight: FontWeight.semibold },
   materialDownloadedBtn: {
-    backgroundColor: 'rgba(34,197,94,0.22)', borderColor: 'rgba(34,197,94,0.5)',
+    backgroundColor: t.bg('rgba(34,197,94,0.22)'), borderColor: t.line('rgba(34,197,94,0.5)'),
   },
   materialDownloadedText: { color: Colors.success, fontSize: Typography.xs, fontWeight: FontWeight.bold },
   materialBtnBusy: { minWidth: 58, alignItems: 'center', justifyContent: 'center' },
-  materialLock: { fontSize: 13, color: Colors.muted },
+  materialLock: { fontSize: 14, color: Colors.muted },
 });
+};

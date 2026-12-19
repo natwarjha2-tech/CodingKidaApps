@@ -1,51 +1,93 @@
 import { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert, TextInput, ActivityIndicator, KeyboardAvoidingView, Platform, Image, Animated } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Alert, TextInput, ActivityIndicator, KeyboardAvoidingView, Platform, Image, Animated } from 'react-native';
+import { PressableScale } from '@/components/fun';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import * as ImagePicker from 'expo-image-picker';
 import { useQueryClient } from '@tanstack/react-query';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth, useDashboard, useCoins, useWeeklyStreakCount, useRefreshAll } from '@/hooks';
-import { useAuthStore } from '@/store';
-import { StorageService, USER_KEY } from '@/services/storage.service';
-import { Colors } from '@/theme';
+import { useProfilePhoto } from '@/hooks/useProfilePhoto';
+import { Colors, useThemedStyles, type Theme, useAppTheme, useThemeMode, setThemeMode, THEME_SWITCH_ENABLED } from '@/theme';
 import { apiClient, studentApi, achievementsApi } from '@/api';
 import { CoinsModal } from '@/components/common/CoinsModal';
 import { getUnreadCount } from '@/services/notification.service';
 import { ProfileVerification } from '@/components/common/ProfileVerification';
-import type { Achievement } from '@/types';
+import { FunBanner } from '@/components/common/FunBanner';
 
 // Profile-section lavender palette (per provided color spec).
-const L = {
+const L_BASE = {
   bg: '#F1F0FF',          // Main app background — Very Soft Lavender
   ink: '#151A2E',         // Text — Deep Navy
   sub: '#68718A',         // Secondary text — Muted Blue-Gray
   blue: '#6538FF', blueSoft: '#E3DEFF',   // primary → Bright Purple; soft card → Soft Lavender
   purple: '#6538FF', purpleSoft: '#E3DEFF',
   green: '#22C55E', greenSoft: '#E4F8EC',
-  cyan: '#6538FF', amber: '#F5A623', amberSoft: '#FFF3DC', pink: '#F0316E', pinkSoft: '#FCE4EE',
+  amber: '#F5A623', amberSoft: '#FFF3DC', pink: '#F0316E', pinkSoft: '#FCE4EE',
   line: '#E6E3FA',        // soft lavender border
-  card: '#F8F7FF',        // Secondary/White cards — Light Lavender-White
+  card: '#FFFFFF',        // Cards — white on lavender (settings-list style)
 };
 
+type MenuItem = { emoji: string; label: string; sub: string; color: string; count?: number };
+
+// Settings grouped by purpose (the layout used by Google, Duolingo, Khan Academy…).
+// Same items and the same screens as before — only grouped, with a short hint each.
+const MENU_GROUPS: { title: string; items: MenuItem[] }[] = [
+  {
+    title: 'Learning',
+    items: [
+      { emoji: '📊', label: 'My Report', sub: 'Your learning report', color: Colors.primary },
+      { emoji: '📈', label: 'Student Progress', sub: 'Lessons, quizzes and scores', color: Colors.success },
+      { emoji: '📚', label: 'Course History', sub: 'Your courses', color: Colors.warning },
+    ],
+  },
+  {
+    title: 'Rewards',
+    items: [
+      { emoji: '🏪', label: 'CK Mall', sub: 'Use your coins', color: Colors.coin },
+      { emoji: '🎁', label: 'Refer & Earn', sub: 'Invite friends, earn coins', color: Colors.success },
+    ],
+  },
+  {
+    title: 'Account & privacy',
+    items: [
+      { emoji: '🔒', label: 'Change Password', sub: 'Keep your account safe', color: Colors.purple },
+      { emoji: '🙈', label: 'Hidden users', sub: 'Students you hid in chat', color: Colors.muted },
+    ],
+  },
+  {
+    title: 'Help & about',
+    items: [
+      { emoji: '❤️', label: 'Help & Support', sub: 'Chat, email or call us', color: Colors.secondary },
+      { emoji: '⭐', label: 'Rate Us', sub: 'Tell us what you think', color: Colors.warning },
+      { emoji: 'ℹ️', label: 'About Us', sub: 'CodingKida, terms and privacy', color: Colors.muted },
+    ],
+  },
+];
+
 export default function ProfileScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const L = useAppTheme().adapt(L_BASE);
   const { user, logout } = useAuth();
-  const token = useAuthStore((s) => s.token);
-  const updateUser = useAuthStore((s) => s.updateUser);
   const queryClient = useQueryClient();
 
-  // Real backend data for top bar + weekly streak tile
+  // Real backend data for top bar
   const { data: coinsData } = useCoins();
   const totalCoins = coinsData?.totalCoins ?? 0;
   const [coinsModalVisible, setCoinsModalVisible] = useState(false);
   const [notifUnread, setNotifUnread] = useState(0);
+  const themeMode = useThemeMode();
   useEffect(() => { getUnreadCount().then(setNotifUnread).catch(() => {}); }, []);
-  const { data: weeklyStreak } = useWeeklyStreakCount();
   const { refreshAll, refreshing, spin } = useRefreshAll();
 
-  // Enrolled courses + achievements for profile preview cards (mirrors desktop)
-  const { data: dashData } = useDashboard();
-  const enrolledCourses = dashData?.enrolledCourses ?? [];
+  // Kept as before: these also keep the dashboard / streak / achievements data
+  // warm for the screens that show them.
+  useWeeklyStreakCount();
+  useDashboard();
+  useQuery({
+    queryKey: ['achievements'],
+    queryFn: () => achievementsApi.get(),
+    staleTime: 1000 * 60 * 5,
+  });
 
   // Real profile (for joined date) — GET /api/student returns user.createdAt + enrolledSince
   const { data: profileData } = useQuery({
@@ -63,12 +105,6 @@ export default function ProfileScreen() {
     if (isNaN(d.getTime())) return null;
     return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
   })();
-  const { data: achievementsData } = useQuery({
-    queryKey: ['achievements'],
-    queryFn: () => achievementsApi.get(),
-    staleTime: 1000 * 60 * 5,
-  });
-  const achievements: Achievement[] = achievementsData?.achievements ?? [];
 
   // Pre-fetch data for sub-pages so they open instantly (no loading spinner)
   useEffect(() => {
@@ -94,63 +130,9 @@ export default function ProfileScreen() {
     });
   }, []);
 
-  // Coins modal state
-  const [avatarUri, setAvatarUri] = useState<string | null>(user?.avatarUrl ?? null);
-  const [uploading, setUploading] = useState(false);
+  // Profile photo: add / replace / remove (shared with Edit Profile)
+  const { avatarUri, uploading, handleAvatarPress } = useProfilePhoto();
 
-  // Sync avatarUri whenever user.avatarUrl changes (e.g. after app init fetches fresh presigned URL)
-  useEffect(() => {
-    if (user?.avatarUrl) {
-      setAvatarUri(user.avatarUrl);
-    }
-  }, [user?.avatarUrl]);
-
-  const pickAvatar = async () => {
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== 'granted') {
-      Alert.alert('Permission Required', 'Please allow photo access to change your avatar.');
-      return;
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.7,
-    });
-    if (!result.canceled && result.assets[0]) {
-      const uri = result.assets[0].uri;
-      setAvatarUri(uri); // show locally immediately
-      setUploading(true);
-      try {
-        const formData = new FormData();
-        formData.append('avatar', { uri, name: 'avatar.jpg', type: 'image/jpeg' } as any);
-        const res = await apiClient.post<{ success: boolean; avatarUrl: string }>(
-          '/api/student/avatar',
-          formData,
-          { headers: { 'Content-Type': 'multipart/form-data' } }
-        );
-        if (res.data?.success) {
-          // Fetch fresh presigned URL via GET — raw S3 URL from POST is private
-          const avatarRes = await studentApi.getAvatar();
-          const freshUrl = avatarRes?.avatarUrl ?? null;
-          if (freshUrl) {
-            setAvatarUri(freshUrl);
-            updateUser({ avatarUrl: freshUrl });
-            // Save fresh presigned URL in SecureStore for this session
-            const updatedUser = { ...user, avatarUrl: freshUrl };
-            await StorageService.setObject(USER_KEY, updatedUser);
-          }
-        }
-      } catch {
-        Alert.alert('Upload Failed', 'Could not upload avatar. Please try again.');
-        setAvatarUri(user?.avatarUrl ?? null); // revert on failure
-      } finally {
-        setUploading(false);
-      }
-    }
-  };
-
-  // Change password state
   const [showChangePassword, setShowChangePassword] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -236,20 +218,6 @@ export default function ProfileScreen() {
     }
   };
 
-  const menuItems: { emoji: string; label: string; color: string; count?: number }[] = [
-    { emoji: '📊', label: 'My Report', color: Colors.primary },
-    { emoji: '📈', label: 'Student Progress', color: Colors.success },
-    { emoji: '🙈', label: 'Hidden users', color: Colors.muted },
-    { emoji: '📚', label: 'Course History', color: Colors.warning },
-    { emoji: '🏪', label: 'CK Mall', color: Colors.coin },
-    { emoji: '🎁', label: 'Refer & Earn', color: Colors.success },
-    { emoji: '🔒', label: 'Change Password', color: Colors.purple },
-    { emoji: 'ℹ️', label: 'About Us', color: Colors.muted },
-    { emoji: '⭐', label: 'Rate Us', color: Colors.warning },
-    { emoji: '❤️', label: 'Help & Support', color: Colors.secondary },
-    { emoji: '🗑️', label: 'Delete Account', color: Colors.danger },
-  ];
-
   const initial = user?.name?.charAt(0).toUpperCase() ?? 'U';
 
   return (
@@ -263,21 +231,21 @@ export default function ProfileScreen() {
           <Text style={styles.tagline}>Learn  •  Practice  •  Grow</Text>
         </View>
         <View style={styles.topActions}>
-          <TouchableOpacity style={styles.coinPill} onPress={() => setCoinsModalVisible(true)} activeOpacity={0.7} accessibilityLabel="Coins">
+          <PressableScale style={styles.coinPill} onPress={() => setCoinsModalVisible(true)} activeOpacity={0.7} accessibilityLabel="Coins">
             <Text style={styles.coinTxt}>🪙 {totalCoins}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={[styles.iconBtn, styles.iconBtnAmber]} onPress={() => router.push('/leaderboard')} activeOpacity={0.7} accessibilityLabel="Leaderboard">
+          </PressableScale>
+          <PressableScale style={[styles.iconBtn, styles.iconBtnAmber]} onPress={() => router.push('/leaderboard')} activeOpacity={0.7} accessibilityLabel="Leaderboard">
             <Text>🏆</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.iconBtn} onPress={refreshAll} disabled={refreshing} activeOpacity={0.7}>
+          </PressableScale>
+          <PressableScale style={styles.iconBtn} onPress={refreshAll} disabled={refreshing} activeOpacity={0.7}>
             <Animated.Text style={{ transform: [{ rotate: spin }] }}>🔄</Animated.Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.iconBtn} onPress={() => router.push('/notifications')} activeOpacity={0.7} accessibilityLabel="Notifications">
+          </PressableScale>
+          <PressableScale style={styles.iconBtn} onPress={() => router.push('/notifications')} activeOpacity={0.7} accessibilityLabel="Notifications">
             <Text>🔔</Text>
             {notifUnread > 0 && (
               <View style={styles.bellBadge}><Text style={styles.bellBadgeText}>{notifUnread > 99 ? '99+' : notifUnread}</Text></View>
             )}
-          </TouchableOpacity>
+          </PressableScale>
         </View>
       </View>
 
@@ -286,17 +254,23 @@ export default function ProfileScreen() {
         {/* Heading + Keep Learning pill */}
         <View style={styles.headRow}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.pageTitle}>My Profile</Text>
+            <Text style={styles.pageTitle}>😊 My Profile</Text>
           </View>
           <View style={styles.klPill}><Text style={styles.klText}>Keep Learning{'\n'}Keep Growing 🚀</Text></View>
         </View>
 
-        {/* Profile Card */}
+        {/* Profile header card — centred photo, name, status, actions */}
         <View style={styles.profileCard}>
-          <TouchableOpacity style={styles.avatarWrap} onPress={pickAvatar} disabled={uploading}>
+          <View style={styles.profileBand}><FunBanner /></View>
+          <PressableScale
+            style={styles.avatarWrap}
+            onPress={handleAvatarPress}
+            disabled={uploading}
+            accessibilityLabel={avatarUri ? 'Change or remove profile photo' : 'Add profile photo'}
+          >
             <View style={styles.avatar}>
               {avatarUri ? (
-                <Image source={{ uri: avatarUri }} style={{ width: 64, height: 64, borderRadius: 32 }} />
+                <Image source={{ uri: avatarUri }} style={styles.avatarImg} />
               ) : (
                 <Text style={styles.avatarText}>{initial}</Text>
               )}
@@ -307,110 +281,152 @@ export default function ProfileScreen() {
               )}
             </View>
             <View style={styles.cameraBtn}>
-              <Text style={{ fontSize: 10 }}>📷</Text>
+              <Text style={{ fontSize: 13 }}>📷</Text>
             </View>
-          </TouchableOpacity>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.profileName} numberOfLines={1}>{user?.name ?? '—'}</Text>
-            <Text style={styles.profileEmail} numberOfLines={1}>{user?.email ?? '—'}</Text>
-            <View style={styles.badgeRow}>
-              {/* Profile status: Verified / Unverified (tap Unverified to verify) */}
-              <ProfileVerification variant="badge" />
-            </View>
-            <View style={styles.profileBtnRow}>
-              <TouchableOpacity style={[styles.editProfileBtn, styles.viewProfileBtn]} onPress={() => router.push({ pathname: '/edit-profile', params: { mode: 'view' } })}>
-                <Text style={[styles.editProfileText, styles.viewProfileText]}>👁️ View Profile</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.editProfileBtn} onPress={() => router.push('/edit-profile')}>
-                <Text style={styles.editProfileText}>✏️ Edit Profile</Text>
-              </TouchableOpacity>
-            </View>
+          </PressableScale>
+
+          <Text style={styles.profileName} numberOfLines={1}>{user?.name ?? '—'}</Text>
+          <Text style={styles.profileEmail} numberOfLines={1}>{user?.email ?? '—'}</Text>
+
+          <View style={styles.badgeRow}>
+            {/* Profile status: Verified / Unverified (tap Unverified to verify) */}
+            <ProfileVerification variant="badge" />
+            {/* Joined — only when backend provides the date (never fabricated).
+                Uses 🎓 (not the 📅 emoji, whose artwork always shows "Jul 17"). */}
+            {joinedDate && (
+              <View style={styles.joinedChip}>
+                <Text style={styles.joinedChipText}>🎓 Joined {joinedDate}</Text>
+              </View>
+            )}
           </View>
-          {/* Joined box — only when backend provides the date (never fabricated).
-              Uses 🎓 (not the 📅 emoji, whose artwork always shows "Jul 17"). */}
-          {joinedDate && (
-            <View style={styles.joinedBox}>
-              <Text style={styles.joinedIcon}>🎓</Text>
-              <Text style={styles.joinedLabel}>Joined</Text>
-              <Text style={styles.joinedVal}>{joinedDate}</Text>
-            </View>
-          )}
+
+          <View style={styles.profileBtnRow}>
+            <PressableScale style={[styles.profileBtn, styles.viewProfileBtn]} onPress={() => router.push({ pathname: '/edit-profile', params: { mode: 'view' } })}>
+              <Text style={[styles.profileBtnText, styles.viewProfileText]}>👁️  View Profile</Text>
+            </PressableScale>
+            <PressableScale style={[styles.profileBtn, styles.editProfileBtn]} onPress={() => router.push('/edit-profile')}>
+              <Text style={[styles.profileBtnText, styles.editProfileText]}>✏️  Edit Profile</Text>
+            </PressableScale>
+          </View>
         </View>
 
         {/* Enrolled Courses & Achievements previews removed here — they already
             live on the Dashboard, so showing them again on Profile was a
-            duplicate. The "Learning"/"Badges" stat tiles above still summarise
-            them, and the menu below links to the full pages. */}
+            duplicate. The menu below links to the full pages. */}
 
-        {/* Menu Items */}
-        <View style={styles.menuSection}>
-          {menuItems.map((item) => (
-            <View key={item.label}>
-              <TouchableOpacity
-                style={styles.menuItem}
-                onPress={() => handleMenuPress(item.label)}
-              >
-                <View style={[styles.menuIconWrap, { backgroundColor: `${item.color}20` }]}>
-                  <Text style={styles.menuEmoji}>{item.emoji}</Text>
+        {/* Light / Dark / Same as phone — development builds only until every screen supports dark */}
+        {THEME_SWITCH_ENABLED && (
+        <View style={styles.group}>
+          <Text style={styles.groupTitle}>APP</Text>
+          <View style={styles.groupCard}>
+              <View style={styles.menuItem}>
+                <View style={[styles.menuIconWrap, { backgroundColor: `${Colors.primary}20` }]}>
+                  <Text style={styles.menuEmoji}>🌗</Text>
                 </View>
-                <Text style={styles.menuLabel}>{item.label}</Text>
-                {item.count !== undefined && (
-                  <View style={styles.menuCount}><Text style={styles.menuCountText}>{item.count}</Text></View>
-                )}
-                <Text style={styles.menuArrow}>
-                  {item.label === 'Change Password' && showChangePassword ? '⌄' : '›'}
-                </Text>
-              </TouchableOpacity>
-
-              {/* Expandable Change Password Form */}
-              {item.label === 'Change Password' && showChangePassword && (
-                <View style={styles.changePasswordForm}>
-                  <TextInput
-                    style={styles.pwInput}
-                    placeholder="Current Password"
-                    placeholderTextColor={Colors.muted}
-                    secureTextEntry
-                    value={currentPassword}
-                    onChangeText={setCurrentPassword}
-                  />
-                  <TextInput
-                    style={styles.pwInput}
-                    placeholder="New Password"
-                    placeholderTextColor={Colors.muted}
-                    secureTextEntry
-                    value={newPassword}
-                    onChangeText={setNewPassword}
-                  />
-                  <TextInput
-                    style={styles.pwInput}
-                    placeholder="Confirm New Password"
-                    placeholderTextColor={Colors.muted}
-                    secureTextEntry
-                    value={confirmPassword}
-                    onChangeText={setConfirmPassword}
-                  />
-                  <TouchableOpacity
-                    style={styles.pwSubmitBtn}
-                    onPress={handleChangePassword}
-                    disabled={changingPassword}
-                  >
-                    {changingPassword ? (
-                      <ActivityIndicator color="#fff" size="small" />
-                    ) : (
-                      <Text style={styles.pwSubmitText}>Update Password</Text>
-                    )}
-                  </TouchableOpacity>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.menuLabel}>Theme</Text>
+                  <View style={styles.themeRow}>
+                    {([['light', '☀️ Light'], ['dark', '🌙 Dark'], ['system', '📱 Phone']] as const).map(([m, label]) => (
+                      <PressableScale
+                        key={m}
+                        style={[styles.themePill, themeMode === m && styles.themePillOn]}
+                        onPress={() => setThemeMode(m)}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: themeMode === m }}
+                      >
+                        <Text style={[styles.themePillText, themeMode === m && styles.themePillTextOn]}>{label}</Text>
+                      </PressableScale>
+                    ))}
+                  </View>
                 </View>
-              )}
-            </View>
-          ))}
+              </View>
+          </View>
         </View>
+        )}
+
+        {/* Grouped settings list */}
+        {MENU_GROUPS.map((group) => (
+          <View key={group.title} style={styles.group}>
+            <Text style={styles.groupTitle}>{group.title.toUpperCase()}</Text>
+            <View style={styles.groupCard}>
+              {group.items.map((item, i) => (
+                <View key={item.label}>
+                  <PressableScale
+                    style={[styles.menuItem, i > 0 && styles.menuItemDivider]}
+                    onPress={() => handleMenuPress(item.label)}
+                    activeOpacity={0.6}
+                  >
+                    <View style={[styles.menuIconWrap, { backgroundColor: `${item.color}20` }]}>
+                      <Text style={styles.menuEmoji}>{item.emoji}</Text>
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.menuLabel}>{item.label}</Text>
+                      <Text style={styles.menuSub} numberOfLines={1}>{item.sub}</Text>
+                    </View>
+                    {item.count !== undefined && (
+                      <View style={styles.menuCount}><Text style={styles.menuCountText}>{item.count}</Text></View>
+                    )}
+                    <Text style={styles.menuArrow}>
+                      {item.label === 'Change Password' && showChangePassword ? '⌄' : '›'}
+                    </Text>
+                  </PressableScale>
+
+                  {/* Expandable Change Password Form */}
+                  {item.label === 'Change Password' && showChangePassword && (
+                    <View style={styles.changePasswordForm}>
+                      <TextInput
+                        style={styles.pwInput}
+                        placeholder="Current Password"
+                        placeholderTextColor={Colors.muted}
+                        secureTextEntry
+                        value={currentPassword}
+                        onChangeText={setCurrentPassword}
+                      />
+                      <TextInput
+                        style={styles.pwInput}
+                        placeholder="New Password"
+                        placeholderTextColor={Colors.muted}
+                        secureTextEntry
+                        value={newPassword}
+                        onChangeText={setNewPassword}
+                      />
+                      <TextInput
+                        style={styles.pwInput}
+                        placeholder="Confirm New Password"
+                        placeholderTextColor={Colors.muted}
+                        secureTextEntry
+                        value={confirmPassword}
+                        onChangeText={setConfirmPassword}
+                      />
+                      <PressableScale
+                        style={styles.pwSubmitBtn}
+                        onPress={handleChangePassword}
+                        disabled={changingPassword}
+                      >
+                        {changingPassword ? (
+                          <ActivityIndicator color="#fff" size="small" />
+                        ) : (
+                          <Text style={styles.pwSubmitText}>Update Password</Text>
+                        )}
+                      </PressableScale>
+                    </View>
+                  )}
+                </View>
+              ))}
+            </View>
+          </View>
+        ))}
 
         {/* Logout */}
-        <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
+        <PressableScale style={styles.logoutBtn} onPress={handleLogout}>
           <Text style={styles.logoutEmoji}>🚪</Text>
           <Text style={styles.logoutText}>Logout</Text>
-        </TouchableOpacity>
+        </PressableScale>
+
+        {/* Delete account — kept apart at the bottom, as app stores expect */}
+        <PressableScale style={styles.deleteRow} onPress={() => handleMenuPress('Delete Account')}>
+          <Text style={styles.deleteText}>🗑️  Delete Account</Text>
+        </PressableScale>
 
         <View style={{ height: 32 }} />
       </ScrollView>
@@ -422,174 +438,115 @@ export default function ProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+// Light values for module-level helpers; components/styles use the themed copy.
+const L = L_BASE;
+
+const makeStyles = (t: Theme) => {
+  const L = t.adapt(L_BASE);
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: L.bg },
 
   // Top bar
   topbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 6, paddingBottom: 6 },
   logo: { fontSize: 20, fontWeight: '900', color: L.ink },
-  lk: { color: '#FA0514' }, li: { color: '#FCCE02' }, ld: { color: '#9BE900' }, la: { color: '#42C900' },
-  tagline: { fontSize: 10, fontWeight: '600', color: L.sub, marginTop: 1, letterSpacing: 0.3 },
+  lk: { color: t.fg('#FA0514') }, li: { color: t.fg('#FCCE02') }, ld: { color: t.fg('#9BE900') }, la: { color: t.fg('#42C900') },
+  tagline: { fontSize: 11.5, fontWeight: '600', color: L.sub, marginTop: 1, letterSpacing: 0.3 },
   topActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  coinPill: { backgroundColor: '#FFF3D6', borderRadius: 16, paddingHorizontal: 10, paddingVertical: 5 },
-  coinTxt: { fontSize: 12.5, fontWeight: '900', color: '#8A6D00' },
-  iconBtnAmber: { backgroundColor: '#FFF3DC' },
-  bellBadge: { position: 'absolute', top: -3, right: -3, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: '#ef4444', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1.5, borderColor: '#fff' },
-  bellBadgeText: { color: '#fff', fontSize: 9, fontWeight: '700' },
+  coinPill: { backgroundColor: t.bg('#FFF3D6'), borderRadius: 16, paddingHorizontal: 10, paddingVertical: 5 },
+  coinTxt: { fontSize: 13.5, fontWeight: '900', color: t.fg('#8A6D00') },
+  iconBtnAmber: { backgroundColor: t.bg('#FFF3DC') },
+  bellBadge: { position: 'absolute', top: -3, right: -3, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: t.bg('#ef4444'), alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1.5, borderColor: t.line('#fff') },
+  bellBadgeText: { color: t.fg('#fff'), fontSize: 11, fontWeight: '700' },
   iconBtn: { width: 32, height: 32, borderRadius: 11, backgroundColor: L.blueSoft, alignItems: 'center', justifyContent: 'center' },
 
   // Heading + keep-learning pill
   headRow: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12, gap: 10 },
   pageTitle: { fontSize: 24, fontWeight: '900', color: L.ink },
-  pageSubtitle: { fontSize: 12, color: L.sub, fontWeight: '500', marginTop: 3, lineHeight: 17 },
   klPill: { backgroundColor: L.purpleSoft, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 },
-  klText: { color: L.purple, fontSize: 10.5, fontWeight: '800', textAlign: 'center', lineHeight: 14 },
+  klText: { color: L.purple, fontSize: 12, fontWeight: '800', textAlign: 'center', lineHeight: 15.5 },
 
-  // Profile card
+  // Profile header card
   profileCard: {
-    marginHorizontal: 16, marginBottom: 14,
-    backgroundColor: '#E3DEFF',
-    borderRadius: 18, padding: 16,
-    flexDirection: 'row', alignItems: 'center', gap: 14,
+    marginHorizontal: 16, marginBottom: 18,
+    backgroundColor: L.card,
+    borderRadius: 24, paddingHorizontal: 16, paddingBottom: 18, paddingTop: 44,
+    alignItems: 'center', overflow: 'hidden',
     borderWidth: 1, borderColor: L.line,
-    shadowColor: L.blue, shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 2,
+    shadowColor: '#6C47FF', shadowOpacity: 0.12, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 4,
   },
-  profileGradientBg: {
-    position: 'absolute', right: 0, top: 0, bottom: 0, width: '30%',
-    backgroundColor: L.blueSoft,
-  },
-  avatarWrap: { position: 'relative' },
+  // Colourful brand banner behind the photo (purple → pink with bubbles & sparkles)
+  profileBand: { position: 'absolute', top: 0, left: 0, right: 0, height: 96, overflow: 'hidden', backgroundColor: t.bg('#6C47FF') },
+  avatarWrap: { position: 'relative', marginBottom: 10 },
   avatar: {
-    width: 64, height: 64, borderRadius: 32,
-    backgroundColor: L.blue,
+    width: 96, height: 96, borderRadius: 48,
+    backgroundColor: t.bg('#6C47FF'),
     alignItems: 'center', justifyContent: 'center',
+    borderWidth: 4, borderColor: t.line('#fff'), overflow: 'hidden',
+    shadowColor: '#3B1E9E', shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6,
   },
-  avatarText: { fontSize: 24, fontWeight: '800', color: '#fff' },
-  joinedBox: { backgroundColor: L.purpleSoft, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8, alignItems: 'center' },
-  joinedIcon: { fontSize: 15 },
-  joinedLabel: { color: L.sub, fontSize: 9, fontWeight: '700', marginTop: 2 },
-  joinedVal: { color: L.purple, fontSize: 11, fontWeight: '900' },
+  avatarImg: { width: '100%', height: '100%' },
+  avatarText: { fontSize: 32, fontWeight: '800', color: t.fg('#fff') },
   avatarUploadingOverlay: {
     position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-    borderRadius: 32, backgroundColor: 'rgba(0,0,0,0.55)',
+    backgroundColor: t.bg('rgba(0,0,0,0.55)'),
     alignItems: 'center', justifyContent: 'center',
   },
   cameraBtn: {
-    position: 'absolute', bottom: -4, right: -4,
-    width: 24, height: 24, borderRadius: 12,
-    backgroundColor: L.card,
+    position: 'absolute', bottom: 0, right: 0,
+    width: 32, height: 32, borderRadius: 16,
+    backgroundColor: t.bg('#FFD23F'),
     alignItems: 'center', justifyContent: 'center',
-    borderWidth: 2, borderColor: L.line,
+    borderWidth: 3, borderColor: t.line('#fff'), elevation: 7,
   },
-  profileName: { fontSize: 20, fontWeight: '800', color: L.ink, marginBottom: 4 },
-  profileEmail: { color: L.sub, fontSize: 13, marginBottom: 6 },
-  proBadge: {
-    alignSelf: 'flex-start',
-    backgroundColor: L.amberSoft, borderWidth: 1, borderColor: '#F3D9A8',
-    borderRadius: 20, paddingHorizontal: 10, paddingVertical: 3, marginBottom: 8,
-  },
-  proBadgeText: { color: '#9A6B00', fontSize: 11, fontWeight: '700' },
-  xpMini: {
-    marginHorizontal: 16, marginTop: 12, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 14,
-    backgroundColor: L.blueSoft, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8,
-  },
-  xpMiniText: { flex: 1, color: L.ink, fontSize: 13.5, fontWeight: '800' },
-  xpMiniLink: { color: L.blue, fontSize: 12, fontWeight: '800' },
-  // "Pro Member" + "Verified/Unverified" side by side (wraps on narrow phones).
-  badgeRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 8 },
-  editProfileBtn: {
-    paddingHorizontal: 12, paddingVertical: 4,
-    borderRadius: 50,
-    backgroundColor: L.blueSoft,
-    borderWidth: 1, borderColor: L.blue,
-  },
-  editProfileText: { fontSize: 11, fontWeight: '700', color: L.blue },
-  viewProfileBtn: {
-    backgroundColor: '#EEF0F5',
-    borderColor: L.line,
-  },
-  viewProfileText: { color: L.sub },
-  profileBtnRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginTop: 8,
-  },
+  profileName: { fontSize: 20, fontWeight: '800', color: L.ink, textAlign: 'center' },
+  profileEmail: { color: L.sub, fontSize: 14, marginTop: 2, textAlign: 'center' },
+  badgeRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 10 },
+  joinedChip: { backgroundColor: L.purpleSoft, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 4 },
+  joinedChipText: { color: L.purple, fontSize: 12, fontWeight: '800' },
+  profileBtnRow: { flexDirection: 'row', gap: 10, marginTop: 14, alignSelf: 'stretch' },
+  profileBtn: { flex: 1, borderRadius: 12, paddingVertical: 11, alignItems: 'center', borderWidth: 1 },
+  profileBtnText: { fontSize: 14, fontWeight: '800' },
+  viewProfileBtn: { backgroundColor: t.bg('#F4F3FB'), borderColor: L.line },
+  viewProfileText: { color: L.ink },
+  editProfileBtn: { backgroundColor: L.blue, borderColor: L.blue },
+  editProfileText: { color: t.fg('#fff') },
 
-  // XP Hero
-  xpHero: {
-    marginHorizontal: 16, marginBottom: 20,
-    backgroundColor: '#DDD7FF', borderRadius: 16, padding: 18,
-    borderWidth: 1, borderColor: L.line,
-    shadowColor: L.blue, shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 2,
+  // Grouped settings list
+  group: { paddingHorizontal: 16, marginBottom: 16 },
+  groupTitle: { color: L.sub, fontSize: 12, fontWeight: '800', letterSpacing: 0.8, marginBottom: 6, marginLeft: 4 },
+  groupCard: {
+    backgroundColor: L.card, borderRadius: 16,
+    borderWidth: 1, borderColor: L.line, overflow: 'hidden',
   },
-  xpTopRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 16 },
-  xpShield: {
-    width: 52, height: 52, borderRadius: 14,
-    backgroundColor: L.purpleSoft,
-    borderWidth: 1, borderColor: '#D8CCFF',
-    alignItems: 'center', justifyContent: 'center',
-  },
-  xpShieldNum: { color: L.purple, fontSize: 19, fontWeight: '900' },
-  xpLevelTitle: { color: L.ink, fontSize: 15, fontWeight: '900' },
-  xpLevelSub: { color: L.sub, fontSize: 11, fontWeight: '500', marginTop: 2 },
-  xpGoal: { backgroundColor: L.pinkSoft, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 6, maxWidth: 96 },
-  xpGoalText: { color: L.pink, fontSize: 9.5, fontWeight: '800' },
-  // 3 stat tiles
-  tilesRow: { flexDirection: 'row', gap: 10, paddingHorizontal: 16, marginBottom: 16 },
-  tile: { flex: 1, borderRadius: 14, paddingVertical: 12, alignItems: 'center' },
-  tileEmoji: { fontSize: 16 },
-  tileVal: { fontSize: 20, fontWeight: '900', marginTop: 2 },
-  tileLabel: { color: L.sub, fontSize: 9.5, fontWeight: '700', marginTop: 1 },
-  xpBarBg: { height: 8, backgroundColor: '#ECECF2', borderRadius: 50, overflow: 'hidden', marginBottom: 5 },
-  xpBarFill: { height: '100%', backgroundColor: L.purple, borderRadius: 50 },
-  xpBarLabels: { flexDirection: 'row', justifyContent: 'space-between' },
-  xpBarText: { color: L.sub, fontSize: 10, fontWeight: '600' },
-  xpStatsRow: { flexDirection: 'row', gap: 12 },
-  xpStatBox: {
-    flex: 1, backgroundColor: '#F6F8FC', borderRadius: 12, padding: 12,
-    borderWidth: 1, borderColor: L.line,
-  },
-  xpStatValue: { color: L.amber, fontSize: 22, fontWeight: '800' },
-  xpStatLabel: { color: L.sub, fontSize: 10, fontWeight: '600', marginTop: 2, marginBottom: 8 },
-  xpLearnSub: { color: L.sub, fontSize: 9, marginTop: -6, marginBottom: 8 },
-  xpPipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
-  xpPip: { fontSize: 12 },
-  xpPipOff: { opacity: 0.35 },
-  xpSpip: {
-    width: 12, height: 6, borderRadius: 3,
-    backgroundColor: '#ECECF2',
-  },
-  xpSpipOn: { backgroundColor: L.pink },
-
-  // Menu
-  menuSection: { paddingHorizontal: 16, gap: 8 },
-  menuItem: {
-    flexDirection: 'row', alignItems: 'center', gap: 14,
-    backgroundColor: '#E7E3FB',
-    borderRadius: 14, padding: 16,
-    borderWidth: 1, borderColor: '#DAD3F5',
-  },
+  menuItem: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12 },
+  menuItemDivider: { borderTopWidth: 1, borderTopColor: t.line('#EFEDFA') },
   menuIconWrap: {
-    width: 40, height: 40, borderRadius: 12,
+    width: 38, height: 38, borderRadius: 11,
     alignItems: 'center', justifyContent: 'center',
   },
-  menuEmoji: { fontSize: 18 },
-  menuLabel: { flex: 1, color: L.ink, fontSize: 14, fontWeight: '600' },
+  menuEmoji: { fontSize: 17 },
+  menuLabel: { color: L.ink, fontSize: 15, fontWeight: '700' },
+  menuSub: { color: L.sub, fontSize: 12.5, marginTop: 1 },
   menuCount: { backgroundColor: L.amberSoft, borderRadius: 10, minWidth: 24, paddingHorizontal: 8, paddingVertical: 2, alignItems: 'center', marginRight: 6 },
-  menuCountText: { color: '#8A6D00', fontSize: 12, fontWeight: '800' },
-  menuArrow: { color: L.sub, fontSize: 20 },
+  menuCountText: { color: t.fg('#8A6D00'), fontSize: 13, fontWeight: '800' },
+  menuArrow: { color: L.sub, fontSize: 22 },
+  themeRow: { flexDirection: 'row', gap: 6, marginTop: 8 },
+  themePill: { flex: 1, borderRadius: 12, paddingVertical: 7, alignItems: 'center', borderWidth: 1, borderColor: L.line, backgroundColor: L.card },
+  themePillOn: { backgroundColor: L.blue, borderColor: L.blue },
+  themePillText: { color: L.ink, fontSize: 12.5, fontWeight: '800' },
+  themePillTextOn: { color: '#FFFFFF' },
 
   // Change Password form
   changePasswordForm: {
-    backgroundColor: L.card,
-    borderRadius: 14, padding: 16, marginTop: 4,
-    borderWidth: 1, borderColor: L.line,
+    backgroundColor: t.bg('#F8F7FF'),
+    padding: 16,
+    borderTopWidth: 1, borderTopColor: L.line,
     gap: 12,
   },
   pwInput: {
-    backgroundColor: '#F3F4F8',
+    backgroundColor: t.bg('#F3F4F8'),
     borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12,
-    color: L.ink, fontSize: 14,
+    color: L.ink, fontSize: 15,
     borderWidth: 1, borderColor: L.line,
   },
   pwSubmitBtn: {
@@ -597,16 +554,21 @@ const styles = StyleSheet.create({
     borderRadius: 10, paddingVertical: 14,
     alignItems: 'center', justifyContent: 'center',
   },
-  pwSubmitText: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  pwSubmitText: { color: t.fg('#fff'), fontSize: 15, fontWeight: '700' },
 
   // Logout
   logoutBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 10,
-    marginHorizontal: 16, marginTop: 16,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
+    marginHorizontal: 16, marginTop: 4,
     backgroundColor: L.pinkSoft,
-    borderRadius: 14, padding: 16,
-    borderWidth: 1, borderColor: '#F8D3DF',
+    borderRadius: 14, padding: 15,
+    borderWidth: 1, borderColor: t.line('#F8D3DF'),
   },
   logoutEmoji: { fontSize: 18 },
-  logoutText: { color: L.pink, fontSize: 14, fontWeight: '700' },
+  logoutText: { color: L.pink, fontSize: 15, fontWeight: '800' },
+
+  // Delete account
+  deleteRow: { alignSelf: 'center', marginTop: 14, paddingVertical: 8, paddingHorizontal: 16 },
+  deleteText: { color: t.fg('#DC2626'), fontSize: 14, fontWeight: '700' },
 });
+};

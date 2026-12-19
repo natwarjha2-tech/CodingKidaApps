@@ -7,7 +7,7 @@ import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { aiMentorApi, sparksApi, type AiSource, type SparksStatus } from '@/api';
-import { Colors, Spacing, Typography, FontWeight, Radius } from '@/theme';
+import { LightColors as Colors, Spacing, Typography, FontWeight, Radius } from '@/theme';
 import { CodoAnswerCard } from '@/components/lesson/CodoHelp';
 import { codoErrorText } from '@/utils/apiErrors';
 import { sparksExhaustedText } from '@/utils/accessMessages';
@@ -239,15 +239,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between',
     gap: Spacing.sm, paddingHorizontal: Spacing.xl, paddingTop: Spacing.lg, paddingBottom: Spacing.md,
   },
-  title: { flexShrink: 1, color: Colors.white, fontSize: Typography.xl, fontWeight: FontWeight.extrabold },
+  title: { flexShrink: 1, color: Colors.ink, fontSize: Typography.xl, fontWeight: FontWeight.extrabold },
   titleActions: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, marginLeft: 'auto' },
   sparksPill: {
     backgroundColor: 'rgba(251,191,36,0.12)', borderWidth: 1, borderColor: 'rgba(251,191,36,0.4)',
     borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: 6,
   },
-  sparksPillText: { color: '#fcd34d', fontSize: Typography.xs, fontWeight: FontWeight.bold },
+  sparksPillText: { color: '#B45309', fontSize: Typography.xs, fontWeight: FontWeight.bold },
   newChatBtn: {
-    backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: 'rgba(15,23,42,0.06)', borderWidth: 1, borderColor: Colors.border,
     borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: 6,
   },
   newChatText: { color: Colors.text, fontSize: Typography.xs, fontWeight: FontWeight.bold },
@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
   aiCardWrap: { maxWidth: '92%', alignSelf: 'flex-start' },
   bubble: { maxWidth: '85%', borderRadius: Radius.md, padding: Spacing.md, borderWidth: 1 },
   userBubble: { alignSelf: 'flex-end', backgroundColor: 'rgba(108,71,255,0.18)', borderColor: Colors.primary },
-  aiBubble: { alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.04)', borderColor: Colors.border },
+  aiBubble: { alignSelf: 'flex-start', backgroundColor: 'rgba(15,23,42,0.048)', borderColor: Colors.border },
   bubbleLabel: { color: Colors.muted, fontSize: Typography.xs, fontWeight: FontWeight.bold, marginBottom: 4 },
   bubbleText: { color: Colors.text, fontSize: Typography.sm, lineHeight: 20 },
   inputRow: {
@@ -264,8 +264,8 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.bg,
   },
   input: {
-    flex: 1, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: Colors.border,
-    borderRadius: Radius.md, padding: Spacing.md, color: Colors.white,
+    flex: 1, backgroundColor: 'rgba(15,23,42,0.06)', borderWidth: 1, borderColor: Colors.border,
+    borderRadius: Radius.md, padding: Spacing.md, color: Colors.ink,
     fontSize: Typography.sm, minHeight: 44, maxHeight: 140, textAlignVertical: 'top',
   },
   sendBtn: {

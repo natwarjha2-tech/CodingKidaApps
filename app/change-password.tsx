@@ -3,7 +3,7 @@ import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityInd
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { apiClient } from '@/api';
-import { Colors, Spacing, Typography, FontWeight, Radius } from '@/theme';
+import { LightColors as Colors, Spacing, Typography, FontWeight, Radius } from '@/theme';
 
 export default function ChangePasswordScreen() {
   const [currentPassword, setCurrentPassword] = useState('');
@@ -43,7 +43,7 @@ export default function ChangePasswordScreen() {
         <TouchableOpacity onPress={() => router.back()}>
           <Text style={styles.backBtn}>←</Text>
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Change Password</Text>
+        <Text style={styles.headerTitle}>🔑 Change Password</Text>
         <View style={{ width: 50 }} />
       </View>
 
@@ -102,26 +102,26 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 16, paddingVertical: 14,
-    borderBottomWidth: 1, borderBottomColor: Colors.border,
+    borderBottomWidth: 1, borderBottomColor: Colors.border, backgroundColor: '#FFFFFF',
   },
-  backBtn: { color: Colors.primary, fontSize: 20, fontWeight: '600', paddingRight: 8 },
-  headerTitle: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  backBtn: { color: '#1E2233', fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
+  headerTitle: { color: '#1E2233', fontSize: 18, fontWeight: '800' },
   content: { padding: 16 },
   card: {
     backgroundColor: Colors.card2, borderRadius: 16, padding: 20,
     borderWidth: 1, borderColor: Colors.border,
   },
-  cardTitle: { color: '#fff', fontSize: 16, fontWeight: '700', marginBottom: 4 },
-  cardSubtitle: { color: Colors.muted, fontSize: 13, marginBottom: 20 },
-  label: { color: Colors.muted, fontSize: 12, fontWeight: '600', marginBottom: 6, marginTop: 12 },
+  cardTitle: { color: '#1E2233', fontSize: 16, fontWeight: '700', marginBottom: 4 },
+  cardSubtitle: { color: Colors.muted, fontSize: 14, marginBottom: 20 },
+  label: { color: Colors.muted, fontSize: 13, fontWeight: '600', marginBottom: 6, marginTop: 12 },
   input: {
-    backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: 'rgba(15,23,42,0.06)', borderWidth: 1, borderColor: Colors.border,
     borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12,
-    color: '#fff', fontSize: 14,
+    color: '#1E2233', fontSize: 15,
   },
   submitBtn: {
     backgroundColor: Colors.primary, borderRadius: 10,
     paddingVertical: 14, alignItems: 'center', marginTop: 24,
   },
-  submitText: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  submitText: { color: '#fff', fontSize: 15, fontWeight: '700' },
 });

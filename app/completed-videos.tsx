@@ -1,12 +1,13 @@
 import { useState, useCallback } from 'react';
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { EmptyState } from '@/components/fun';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
 import { useDashboard } from '@/hooks';
 import { coursesApi } from '@/api';
 import { formatLessonDuration } from '@/utils/course.util';
-import { Colors } from '@/theme';
+import { LightColors as Colors } from '@/theme';
 import type { CourseDetail } from '@/types';
 
 export default function CompletedVideosScreen() {
@@ -55,7 +56,7 @@ export default function CompletedVideosScreen() {
         <TouchableOpacity onPress={() => router.back()}>
           <Text style={styles.backBtn}>←</Text>
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Videos Completed</Text>
+        <Text style={styles.headerTitle}>🎬 Videos Completed</Text>
         <View style={{ width: 50 }} />
       </View>
 
@@ -75,9 +76,7 @@ export default function CompletedVideosScreen() {
             <Text style={styles.loadingText}>Loading...</Text>
           </View>
         ) : enrolled.length === 0 ? (
-          <View style={styles.emptyState}>
-            <Text style={styles.emptyText}>No progress yet. Start watching lessons!</Text>
-          </View>
+          <EmptyState emoji="🎬" title="No progress yet." message="Start watching lessons!" />
         ) : (
           <>
             <Text style={styles.sectionTitle}>Course Breakdown</Text>
@@ -107,7 +106,7 @@ export default function CompletedVideosScreen() {
                       <View style={{ flex: 1, minWidth: 0 }}>
                         <View style={styles.courseTitleRow}>
                           <Text style={styles.courseTitle} numberOfLines={1}>{course.title}</Text>
-                          <Text style={[styles.statusLabel, { color: isComplete ? Colors.success : '#6ee7b7' }]}>{statusLabel}</Text>
+                          <Text style={[styles.statusLabel, { color: isComplete ? Colors.success : '#15803D' }]}>{statusLabel}</Text>
                         </View>
                         <Text style={styles.courseMeta}>{course.completedLessons} of {course.totalLessons} lessons completed</Text>
                       </View>
@@ -198,10 +197,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
+    borderBottomColor: Colors.border, backgroundColor: '#FFFFFF',
   },
-  backBtn: { color: Colors.primary, fontSize: 20, fontWeight: '600', paddingRight: 8 },
-  headerTitle: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  backBtn: { color: '#1E2233', fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
+  headerTitle: { color: '#1E2233', fontSize: 18, fontWeight: '800' },
   content: { padding: 16 },
   summaryCard: {
     alignItems: 'center',
@@ -213,13 +212,13 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
   },
   summaryEmoji: { fontSize: 40, marginBottom: 8 },
-  summaryValue: { fontSize: 36, fontWeight: '800', color: '#fff', marginBottom: 4 },
-  summaryLabel: { fontSize: 14, color: Colors.muted, textAlign: 'center' },
+  summaryValue: { fontSize: 36, fontWeight: '800', color: '#1E2233', marginBottom: 4 },
+  summaryLabel: { fontSize: 15, color: Colors.muted, textAlign: 'center' },
   loadingCard: { alignItems: 'center', padding: 40 },
-  loadingText: { color: Colors.muted, fontSize: 14 },
+  loadingText: { color: Colors.muted, fontSize: 15 },
   emptyState: { alignItems: 'center', padding: 40 },
-  emptyText: { color: Colors.muted, fontSize: 14 },
-  sectionTitle: { color: '#fff', fontSize: 15, fontWeight: '700', marginBottom: 12 },
+  emptyText: { color: Colors.muted, fontSize: 15 },
+  sectionTitle: { color: '#1E2233', fontSize: 15, fontWeight: '700', marginBottom: 12 },
   courseCard: {
     backgroundColor: Colors.card2,
     borderRadius: 16,
@@ -253,48 +252,48 @@ const styles = StyleSheet.create({
   },
   courseIcon: { fontSize: 22, zIndex: 1 },
   courseTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 3 },
-  courseTitle: { color: '#fff', fontSize: 14, fontWeight: '700', flexShrink: 1 },
-  courseMeta: { color: Colors.muted, fontSize: 12 },
+  courseTitle: { color: '#1E2233', fontSize: 15, fontWeight: '700', flexShrink: 1 },
+  courseMeta: { color: Colors.muted, fontSize: 13 },
   percent: { fontSize: 16, fontWeight: '800' },
   // Completion ring (percentage circle — no SVG dependency)
   ring: {
     width: 52, height: 52, borderRadius: 26,
     borderWidth: 3, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.02)',
+    backgroundColor: 'rgba(15,23,42,0.024)',
   },
-  ringPct: { fontSize: 13, fontWeight: '800' },
-  statusLabel: { fontSize: 10, fontWeight: '700' },
+  ringPct: { fontSize: 14, fontWeight: '800' },
+  statusLabel: { fontSize: 11.5, fontWeight: '700' },
   courseFooterRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
-  motivational: { color: '#6ee7b7', fontSize: 11, fontWeight: '500', flexShrink: 1 },
-  watchAgain: { color: Colors.success, fontSize: 12, fontWeight: '700' },
-  chevron: { color: Colors.muted, fontSize: 10, marginLeft: 8 },
+  motivational: { color: '#15803D', fontSize: 12, fontWeight: '500', flexShrink: 1 },
+  watchAgain: { color: Colors.success, fontSize: 13, fontWeight: '700' },
+  chevron: { color: Colors.muted, fontSize: 11.5, marginLeft: 8 },
 
   // Dropdown: modules → completed lessons
-  moduleDropdown: { marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.06)' },
-  moduleEmpty: { color: Colors.muted, fontSize: 12, textAlign: 'center', paddingVertical: 8 },
+  moduleDropdown: { marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: 'rgba(15,23,42,0.072)' },
+  moduleEmpty: { color: Colors.muted, fontSize: 13, textAlign: 'center', paddingVertical: 8 },
   moduleBlock: { marginBottom: 12 },
   moduleHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
   moduleName: {
-    color: '#c4b5fd', fontSize: 12, fontWeight: '700', flex: 1, marginRight: 8,
+    color: '#6D28D9', fontSize: 13, fontWeight: '700', flex: 1, marginRight: 8,
     textTransform: 'uppercase', letterSpacing: 0.4,
   },
-  moduleCount: { color: Colors.muted, fontSize: 11, fontWeight: '600' },
+  moduleCount: { color: Colors.muted, fontSize: 12, fontWeight: '600' },
   lessonRow: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
     paddingVertical: 6, paddingHorizontal: 8,
-    backgroundColor: 'rgba(255,255,255,0.02)', borderRadius: 8, marginBottom: 4,
+    backgroundColor: 'rgba(15,23,42,0.024)', borderRadius: 8, marginBottom: 4,
   },
-  lessonCheck: { fontSize: 12, width: 18 },
-  lessonName: { color: 'rgba(255,255,255,0.7)', fontSize: 12.5 },
-  lessonNameDone: { color: '#fff' },
-  lessonDur: { color: Colors.muted, fontSize: 10.5, marginTop: 1 },
+  lessonCheck: { fontSize: 13, width: 18 },
+  lessonName: { color: 'rgba(30,34,51,0.7)', fontSize: 13.5 },
+  lessonNameDone: { color: '#1E2233' },
+  lessonDur: { color: Colors.muted, fontSize: 12, marginTop: 1 },
   lessonDoneTag: {
-    color: Colors.success, fontSize: 9.5, fontWeight: '700',
+    color: Colors.success, fontSize: 11, fontWeight: '700',
     backgroundColor: 'rgba(34,197,94,0.12)', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2,
   },
   progressBar: {
     height: 6,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: 'rgba(15,23,42,0.096)',
     borderRadius: 50,
     overflow: 'hidden',
   },

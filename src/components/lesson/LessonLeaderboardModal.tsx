@@ -9,7 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 import { lessonLeaderboardApi, type LessonBoardRow } from '@/api/misc.api';
 import { RankBoard, type BoardEntry } from '@/components/leaderboard/RankBoard';
-import { Colors } from '@/theme';
+import { LightColors as Colors } from '@/theme';
 
 type Kind = 'quiz' | 'exercise';
 
@@ -90,19 +90,19 @@ export function LessonLeaderboardModal({ visible, lessonId, lessonTitle, onClose
 const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: Colors.border },
-  title: { color: '#fff', fontSize: 16, fontWeight: '800' },
-  sub: { color: Colors.muted, fontSize: 12, marginTop: 2 },
-  close: { color: Colors.danger, fontSize: 13, fontWeight: '700' },
+  title: { color: '#1E2233', fontSize: 16, fontWeight: '800' },
+  sub: { color: Colors.muted, fontSize: 13, marginTop: 2 },
+  close: { color: Colors.danger, fontSize: 14, fontWeight: '700' },
   tabs: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingVertical: 12 },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  tab: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 12, backgroundColor: 'rgba(15,23,42,0.072)', borderWidth: 1, borderColor: 'rgba(15,23,42,0.12)' },
   tabOn: { backgroundColor: 'rgba(108,71,255,0.25)', borderColor: Colors.primary },
-  tabText: { color: Colors.muted, fontSize: 14, fontWeight: '700' },
-  tabTextOn: { color: '#fff' },
+  tabText: { color: Colors.muted, fontSize: 15, fontWeight: '700' },
+  tabTextOn: { color: Colors.primary },
   content: { paddingHorizontal: 16, paddingBottom: 40 },
   center: { alignItems: 'center', gap: 8, marginTop: 50 },
-  emptyTitle: { color: '#fff', fontSize: 15, fontWeight: '800' },
-  muted: { color: Colors.muted, fontSize: 13, textAlign: 'center' },
+  emptyTitle: { color: '#1E2233', fontSize: 15, fontWeight: '800' },
+  muted: { color: Colors.muted, fontSize: 14, textAlign: 'center' },
   retry: { backgroundColor: Colors.primaryLight, borderRadius: 8, paddingHorizontal: 20, paddingVertical: 10, marginTop: 6 },
   retryText: { color: Colors.primary, fontWeight: '700' },
-  hint: { color: Colors.muted, fontSize: 11.5, marginBottom: 10 },
+  hint: { color: Colors.muted, fontSize: 12.5, marginBottom: 10 },
 });

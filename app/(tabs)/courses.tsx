@@ -1,5 +1,7 @@
 import { useState, useMemo, useEffect, type FC } from 'react';
-import { View, Text, FlatList, TextInput, TouchableOpacity, StyleSheet, Image, ScrollView, ImageBackground, Animated } from 'react-native';
+import { View, Text, FlatList, TextInput, StyleSheet, Image, ImageBackground, RefreshControl } from 'react-native';
+import { useThemedStyles, type Theme, useAppTheme } from '@/theme';
+import { PressableScale } from '@/components/fun';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
@@ -10,7 +12,7 @@ import { getUnreadCount } from '@/services/notification.service';
 import { formatCourseDuration, courseLessonCount, courseStudents, courseAccessBadge } from '@/utils/course.util';
 
 // Light theme palette (UI only — consistent with Dashboard)
-const L = {
+const L_BASE = {
   bg: '#F6F8FC', ink: '#1E2233', sub: '#8A90A2', blue: '#2F6BFF', blueSoft: '#E6EEFF',
   purple: '#7A3BFF', purpleSoft: '#EEE9FF', green: '#22C55E', greenSoft: '#E4F8EC',
   amber: '#F5A623', line: '#EAEDF3', card: '#FFFFFF',
@@ -50,6 +52,9 @@ function courseThumb(title: string): { img?: any; Svg?: FC<any>; icon: string; t
 }
 
 export default function CoursesScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const theme = useAppTheme();
+  const L = theme.adapt(L_BASE);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('All');
   const { data, isLoading } = useCourses(category, search);
@@ -63,7 +68,7 @@ export default function CoursesScreen() {
   const [notifUnread, setNotifUnread] = useState(0);
   useEffect(() => { getUnreadCount().then(setNotifUnread).catch(() => {}); }, []);
   const queryClient = useQueryClient();
-  const { refreshAll, refreshing, spin } = useRefreshAll();
+  const { refreshAll, refreshing } = useRefreshAll();
 
   // Prefetch each course detail when list loads — instant open on tap
   useEffect(() => {
@@ -99,29 +104,32 @@ export default function CoursesScreen() {
           <Text style={styles.tagline}>Learn  •  Practice  •  Grow</Text>
         </View>
         <View style={styles.topActions}>
-          <TouchableOpacity style={styles.coinPill} onPress={() => setCoinsModalVisible(true)} activeOpacity={0.7} accessibilityLabel="Coins">
+          <PressableScale style={styles.coinPill} onPress={() => setCoinsModalVisible(true)} activeOpacity={0.7} accessibilityLabel="Coins">
             <Text style={styles.coinTxt}>🪙 {totalCoins}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={[styles.iconBtn, styles.iconBtnAmber]} onPress={() => router.push('/leaderboard')} activeOpacity={0.7} accessibilityLabel="Leaderboard">
+          </PressableScale>
+          <PressableScale style={[styles.iconBtn, styles.iconBtnAmber]} onPress={() => router.push('/leaderboard')} activeOpacity={0.7} accessibilityLabel="Leaderboard">
             <Text>🏆</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.iconBtn} onPress={refreshAll} disabled={refreshing} activeOpacity={0.7}>
-            <Animated.Text style={{ transform: [{ rotate: spin }] }}>🔄</Animated.Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.iconBtn} onPress={() => router.push('/notifications')} activeOpacity={0.7} accessibilityLabel="Notifications">
+          </PressableScale>
+          <PressableScale style={styles.iconBtn} onPress={() => router.push('/notifications')} activeOpacity={0.7} accessibilityLabel="Notifications">
             <Text>🔔</Text>
             {notifUnread > 0 && (
               <View style={styles.bellBadge}><Text style={styles.bellBadgeText}>{notifUnread > 99 ? '99+' : notifUnread}</Text></View>
             )}
-          </TouchableOpacity>
+          </PressableScale>
         </View>
       </View>
 
-      {/* Fixed Header Section (does not scroll) */}
+      {/* Courses grid. The header (title, banner, search, filters) scrolls away with
+          the list, like other learning apps; pull down to refresh. */}
+      <FlatList
+          style={styles.grid}
+          keyboardShouldPersistTaps="handled"
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refreshAll} tintColor={L.purple} />}
+          ListHeaderComponent={
       <View>
         {/* Page Header */}
         <View style={styles.pageHeader}>
-          <Text style={styles.pageTitle}>Explore Courses</Text>
+          <Text style={styles.pageTitle}>📚 Explore Courses</Text>
           <Text style={styles.pageSubtitle}>Learn from expert-led courses and level up your skills.</Text>
         </View>
 
@@ -160,21 +168,18 @@ export default function CoursesScreen() {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.categoryList}
           renderItem={({ item }) => (
-            <TouchableOpacity
+            <PressableScale
               style={[styles.filterTab, category === item && styles.filterTabActive]}
               onPress={() => setCategory(item)}
             >
               <Text style={[styles.filterTabText, category === item && styles.filterTabTextActive]}>
                 {item}
               </Text>
-            </TouchableOpacity>
+            </PressableScale>
           )}
         />
       </View>
-
-      {/* Courses Grid (scrolls independently below fixed header) */}
-      <FlatList
-          style={styles.grid}
+          }
           data={gridData}
           keyExtractor={(item) => item.id}
           numColumns={2}
@@ -194,14 +199,14 @@ export default function CoursesScreen() {
 
             const th = courseThumb(item.title || '');
             return (
-              <TouchableOpacity
+              <PressableScale
                 style={styles.courseCard}
                 onPress={() => router.push(`/course/${item.id}`)}
                 activeOpacity={0.9}
               >
                 {/* Thumbnail — real subject image (C/Java/Python), desktop SVG
                     banner (DSA/Web/Robotics/AI/Problem), else coloured emoji tile */}
-                <View style={[styles.thumb, { backgroundColor: th.tint }]}>
+                <View style={[styles.thumb, { backgroundColor: theme.bg(th.tint) }]}>
                   {th.img ? (
                     <Image source={th.img} style={styles.thumbImg} resizeMode="cover" />
                   ) : th.Svg ? (
@@ -218,7 +223,7 @@ export default function CoursesScreen() {
 
                 {/* Body */}
                 <View style={styles.cardBody}>
-                  <Text style={styles.courseTitle} numberOfLines={1}>{item.title}</Text>
+                  <Text style={styles.courseTitle} numberOfLines={2}>{item.title}</Text>
                   <Text style={styles.courseSubtitle} numberOfLines={1}>{item.subtitle}</Text>
 
                   {/* Meta chips — real backend values (Lessons · Duration · Students),
@@ -243,7 +248,12 @@ export default function CoursesScreen() {
                   })()}
 
                   <View style={styles.cardFooter}>
-                    <Text style={styles.rating}>⭐ {item.rating || '4.5'}</Text>
+                    {/* Real rating only. No ratings yet → a friendly "New" badge (as Udemy / Coursera do), never a made-up number. */}
+                    {Number(item.rating) > 0 ? (
+                      <Text style={styles.rating}>⭐ {Number(item.rating).toFixed(1)}</Text>
+                    ) : (
+                      <View style={styles.newBadge}><Text style={styles.newBadgeText}>✨ New</Text></View>
+                    )}
                     {(() => {
                       const badge = courseAccessBadge(item, enrolledIds);
                       if (!badge) return null;
@@ -256,7 +266,7 @@ export default function CoursesScreen() {
                     })()}
                   </View>
                 </View>
-              </TouchableOpacity>
+              </PressableScale>
             );
           }}
         />
@@ -267,20 +277,25 @@ export default function CoursesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+// Light values for module-level helpers; components/styles use the themed copy.
+const L = L_BASE;
+
+const makeStyles = (t: Theme) => {
+  const L = t.adapt(L_BASE);
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: L.bg },
 
   // Top bar
   topbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 6, paddingBottom: 6 },
   logo: { fontSize: 20, fontWeight: '900', color: L.ink },
-  lk: { color: '#FA0514' }, li: { color: '#FCCE02' }, ld: { color: '#9BE900' }, la: { color: '#42C900' },
-  tagline: { fontSize: 10, fontWeight: '600', color: L.sub, marginTop: 1, letterSpacing: 0.3 },
+  lk: { color: t.fg('#FA0514') }, li: { color: t.fg('#FCCE02') }, ld: { color: t.fg('#9BE900') }, la: { color: t.fg('#42C900') },
+  tagline: { fontSize: 11.5, fontWeight: '600', color: L.sub, marginTop: 1, letterSpacing: 0.3 },
   topActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  coinPill: { backgroundColor: '#FFF3D6', borderRadius: 16, paddingHorizontal: 10, paddingVertical: 5 },
-  coinTxt: { fontSize: 12.5, fontWeight: '900', color: '#8A6D00' },
-  iconBtnAmber: { backgroundColor: '#FFF3DC' },
-  bellBadge: { position: 'absolute', top: -3, right: -3, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: '#ef4444', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1.5, borderColor: '#fff' },
-  bellBadgeText: { color: '#fff', fontSize: 9, fontWeight: '700' },
+  coinPill: { backgroundColor: t.bg('#FFF3D6'), borderRadius: 16, paddingHorizontal: 10, paddingVertical: 5 },
+  coinTxt: { fontSize: 13.5, fontWeight: '900', color: t.fg('#8A6D00') },
+  iconBtnAmber: { backgroundColor: t.bg('#FFF3DC') },
+  bellBadge: { position: 'absolute', top: -3, right: -3, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: t.bg('#ef4444'), alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1.5, borderColor: t.line('#fff') },
+  bellBadgeText: { color: t.fg('#fff'), fontSize: 11, fontWeight: '700' },
   iconBtn: { width: 32, height: 32, borderRadius: 11, backgroundColor: L.blueSoft, alignItems: 'center', justifyContent: 'center' },
 
   // Page header
@@ -288,12 +303,12 @@ const styles = StyleSheet.create({
     marginHorizontal: 16, marginTop: 8, marginBottom: 12,
   },
   pageTitle: { fontSize: 23, fontWeight: '900', color: L.ink, marginBottom: 4 },
-  pageSubtitle: { fontSize: 12.5, color: L.sub, fontWeight: '500' },
+  pageSubtitle: { fontSize: 13.5, color: L.sub, fontWeight: '500' },
 
   // Promo banner — hero image fills the whole card (zoom/cover), text overlaid
   promoWrap: {
     marginHorizontal: 16, marginBottom: 14, borderRadius: 20, overflow: 'hidden',
-    backgroundColor: '#ECE7FF',
+    backgroundColor: t.bg('#ECE7FF'),
     shadowColor: L.purple, shadowOpacity: 0.12, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 3,
   },
   promo: { width: '100%', aspectRatio: 2.2, justifyContent: 'flex-start', paddingHorizontal: 16, paddingTop: 14 },
@@ -311,10 +326,10 @@ const styles = StyleSheet.create({
     borderRadius: 14, paddingHorizontal: 14,
   },
   searchIcon: { fontSize: 15, marginRight: 8 },
-  searchInput: { flex: 1, paddingVertical: 12, color: L.ink, fontSize: 14 },
+  searchInput: { flex: 1, paddingVertical: 12, color: L.ink, fontSize: 15 },
 
   // Filter tabs
-  categoryList: { paddingHorizontal: 16, paddingBottom: 12, gap: 8, height: 46 },
+  categoryList: { paddingHorizontal: 16, paddingBottom: 14, gap: 8 },
   filterTab: {
     paddingHorizontal: 16, paddingVertical: 8,
     borderRadius: 50, borderWidth: 1,
@@ -325,14 +340,14 @@ const styles = StyleSheet.create({
     backgroundColor: L.purple,
     borderColor: L.purple,
   },
-  filterTabText: { color: L.sub, fontSize: 12, fontWeight: '700' },
-  filterTabTextActive: { color: '#fff' },
+  filterTabText: { color: L.sub, fontSize: 13, fontWeight: '700' },
+  filterTabTextActive: { color: t.fg('#fff') },
 
   // Course list — grid fills the remaining height below the fixed header so it
   // scrolls the full screen (not just half).
   grid: { flex: 1 },
-  list: { paddingHorizontal: 12, paddingBottom: 32, paddingTop: 8 },
-  row: { gap: 12, marginBottom: 12 },
+  list: { paddingBottom: 32 },
+  row: { gap: 12, marginBottom: 12, paddingHorizontal: 12 },
 
   // Course card — light theme
   courseCard: {
@@ -342,31 +357,34 @@ const styles = StyleSheet.create({
     shadowColor: L.blue, shadowOpacity: 0.05, shadowRadius: 10, shadowOffset: { width: 0, height: 5 }, elevation: 2,
   },
   thumb: {
-    height: 96, alignItems: 'center', justifyContent: 'center',
+    height: 108, alignItems: 'center', justifyContent: 'center',
     position: 'relative', overflow: 'hidden',
   },
   thumbImg: { width: '100%', height: '100%' },
   thumbIcon: { fontSize: 34, zIndex: 1, color: L.purple, fontWeight: '900' },
   categoryBadge: {
     position: 'absolute', top: 8, right: 8,
-    backgroundColor: 'rgba(255,255,255,0.9)',
+    backgroundColor: t.bg('rgba(255,255,255,0.9)'),
     borderRadius: 50, paddingHorizontal: 8, paddingVertical: 3,
   },
-  categoryBadgeText: { color: L.ink, fontSize: 9, fontWeight: '800' },
+  categoryBadgeText: { color: L.ink, fontSize: 11, fontWeight: '800' },
 
   cardBody: { padding: 12 },
-  courseTitle: { color: L.ink, fontSize: 13, fontWeight: '900', marginBottom: 2, lineHeight: 17 },
-  courseSubtitle: { color: L.sub, fontSize: 11, fontWeight: '500', marginBottom: 8 },
+  courseTitle: { color: L.ink, fontSize: 15, fontWeight: '900', marginBottom: 2, lineHeight: 20, minHeight: 40 },
+  courseSubtitle: { color: L.sub, fontSize: 12, fontWeight: '500', marginBottom: 8 },
   metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 },
-  metaChip: { color: L.sub, fontSize: 10, fontWeight: '700', backgroundColor: '#F1F2F7', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
+  metaChip: { color: L.sub, fontSize: 11.5, fontWeight: '700', backgroundColor: t.bg('#F1F2F7'), borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
   cardFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  rating: { color: L.amber, fontSize: 12, fontWeight: '800' },
+  rating: { color: L.amber, fontSize: 13, fontWeight: '800' },
+  newBadge: { backgroundColor: t.bg('#EEE9FF'), borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 },
+  newBadgeText: { color: t.fg('#6D28D9'), fontSize: 12, fontWeight: '800' },
   priceBadge: { borderRadius: 50, paddingHorizontal: 10, paddingVertical: 3 },
-  priceText: { fontSize: 11, fontWeight: '800' },
-  students: { color: L.sub, fontSize: 10.5, fontWeight: '600', marginTop: 6 },
+  priceText: { fontSize: 12, fontWeight: '800' },
+  students: { color: L.sub, fontSize: 12, fontWeight: '600', marginTop: 6 },
 
   loadingWrap: { flex: 1, alignItems: 'center', paddingTop: 60 },
   loadingText: { color: L.sub },
   emptyWrap: { alignItems: 'center', paddingTop: 60 },
-  emptyText: { color: L.sub, fontSize: 14 },
+  emptyText: { color: L.sub, fontSize: 15 },
 });
+};

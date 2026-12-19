@@ -5,7 +5,7 @@
  * Data comes from the screens (server APIs); this file only draws it.
  */
 import { View, Text, StyleSheet } from 'react-native';
-import { Colors } from '@/theme';
+import { LightColors as Colors } from '@/theme';
 
 export interface BoardEntry {
   key: string;
@@ -67,7 +67,7 @@ function Avatar({ name, size, ring }: { name: string; size: number; ring?: strin
 
 const PODIUM: Record<number, { height: number; crown: string; ring: string; block: string; blockBorder: string }> = {
   1: { height: 96, crown: '👑', ring: '#fcd34d', block: 'rgba(251,191,36,0.28)', blockBorder: 'rgba(252,211,77,0.55)' },
-  2: { height: 64, crown: '🥈', ring: '#cbd5e1', block: 'rgba(203,213,225,0.18)', blockBorder: 'rgba(203,213,225,0.45)' },
+  2: { height: 64, crown: '🥈', ring: '#3F4659', block: 'rgba(203,213,225,0.18)', blockBorder: 'rgba(203,213,225,0.45)' },
   3: { height: 48, crown: '🥉', ring: '#fdba74', block: 'rgba(251,146,60,0.2)', blockBorder: 'rgba(253,186,116,0.45)' },
 };
 
@@ -152,41 +152,41 @@ const s = StyleSheet.create({
   },
   podiumCol: { flex: 1, alignItems: 'center' },
   crown: { fontSize: 20, marginBottom: 2 },
-  podiumName: { color: '#fff', fontSize: 12, fontWeight: '800', marginTop: 6, maxWidth: '100%' },
-  podiumNameMe: { color: '#ddd6fe' },
-  podiumValue: { color: '#fcd34d', fontSize: 12, fontWeight: '800' },
-  podiumDetail: { color: Colors.muted, fontSize: 9.5, textAlign: 'center', lineHeight: 13, marginTop: 1 },
+  podiumName: { color: '#1E2233', fontSize: 13, fontWeight: '800', marginTop: 6, maxWidth: '100%' },
+  podiumNameMe: { color: '#6D28D9' },
+  podiumValue: { color: '#B45309', fontSize: 13, fontWeight: '800' },
+  podiumDetail: { color: Colors.muted, fontSize: 11, textAlign: 'center', lineHeight: 14.5, marginTop: 1 },
   block: {
     width: '100%', marginTop: 6, borderTopLeftRadius: 12, borderTopRightRadius: 12, borderWidth: 1, borderBottomWidth: 0,
     alignItems: 'center', paddingTop: 4,
   },
-  blockRank: { color: 'rgba(255,255,255,0.85)', fontSize: 18, fontWeight: '900' },
+  blockRank: { color: 'rgba(30,34,51,0.85)', fontSize: 18, fontWeight: '900' },
 
   meCard: {
     flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, marginBottom: 14, borderRadius: 18,
-    backgroundColor: 'rgba(124,58,237,0.28)', borderWidth: 1, borderColor: 'rgba(167,139,250,0.45)',
+    backgroundColor: '#7A3BFF', borderWidth: 1, borderColor: '#6D28D9',
   },
-  meRankBox: { width: 52, height: 52, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.10)', alignItems: 'center', justifyContent: 'center' },
-  meRankLabel: { color: '#ddd6fe', fontSize: 9, fontWeight: '800' },
+  meRankBox: { width: 52, height: 52, borderRadius: 14, backgroundColor: 'rgba(15,23,42,0.12)', alignItems: 'center', justifyContent: 'center' },
+  meRankLabel: { color: '#ddd6fe', fontSize: 11, fontWeight: '800' },
   meRank: { color: '#fff', fontSize: 18, fontWeight: '900' },
-  meHeadline: { color: '#fff', fontSize: 14, fontWeight: '800' },
-  meSub: { color: 'rgba(237,233,254,0.85)', fontSize: 11.5, marginTop: 2 },
-  meTrack: { height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.10)', overflow: 'hidden', marginTop: 6 },
+  meHeadline: { color: '#fff', fontSize: 15, fontWeight: '800' },
+  meSub: { color: 'rgba(237,233,254,0.85)', fontSize: 12.5, marginTop: 2 },
+  meTrack: { height: 6, borderRadius: 3, backgroundColor: 'rgba(15,23,42,0.12)', overflow: 'hidden', marginTop: 6 },
   meFill: { height: '100%', borderRadius: 3, backgroundColor: '#f59e0b' },
 
   row: {
     flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 9, marginBottom: 6,
-    borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.04)',
+    borderRadius: 14, backgroundColor: 'rgba(15,23,42,0.048)',
   },
   rowMe: { borderWidth: 1, borderColor: 'rgba(167,139,250,0.6)', backgroundColor: 'rgba(124,58,237,0.2)' },
-  rowRank: { width: 30, textAlign: 'center', color: 'rgba(255,255,255,0.55)', fontSize: 12, fontWeight: '900' },
-  rowName: { color: '#fff', fontSize: 14, fontWeight: '700' },
-  rowDetail: { color: Colors.muted, fontSize: 11, marginTop: 1 },
+  rowRank: { width: 30, textAlign: 'center', color: 'rgba(30,34,51,0.55)', fontSize: 13, fontWeight: '900' },
+  rowName: { color: '#1E2233', fontSize: 15, fontWeight: '700' },
+  rowDetail: { color: Colors.muted, fontSize: 12, marginTop: 1 },
   statsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 4 },
   statsStacked: { alignItems: 'center', gap: 3, marginTop: 4, maxWidth: '100%' },
-  statChip: { backgroundColor: 'rgba(255,255,255,0.07)', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2, maxWidth: '100%' },
-  statText: { color: '#cbd5e1', fontSize: 10.5, fontWeight: '700' },
-  statValue: { color: '#fff', fontWeight: '900' },
+  statChip: { backgroundColor: 'rgba(15,23,42,0.084)', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2, maxWidth: '100%' },
+  statText: { color: '#3F4659', fontSize: 12, fontWeight: '700' },
+  statValue: { color: '#1E2233', fontWeight: '900' },
   valuePill: { backgroundColor: 'rgba(251,191,36,0.12)', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 3 },
-  valueText: { color: '#fcd34d', fontSize: 12, fontWeight: '800' },
+  valueText: { color: '#B45309', fontSize: 13, fontWeight: '800' },
 });

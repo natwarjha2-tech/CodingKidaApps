@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { sparksApi, type SparksStatus } from '@/api';
 import { serverMessage } from '@/utils/apiErrors';
-import { Colors } from '@/theme';
+import { LightColors as Colors } from '@/theme';
 
 const TX_ICON: Record<string, string> = { PURCHASE: '➕', BONUS: '🎁', REFUND: '↩️' };
 
@@ -126,27 +126,27 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: Colors.border,
+    paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: Colors.border, backgroundColor: '#FFFFFF',
   },
-  backBtn: { color: Colors.primary, fontSize: 20, fontWeight: '600', paddingRight: 8 },
-  headerTitle: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  backBtn: { color: '#1E2233', fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
+  headerTitle: { color: '#1E2233', fontSize: 18, fontWeight: '800' },
   content: { padding: 16, gap: 14, paddingBottom: 40 },
-  sub: { color: '#cbd5e1', fontSize: 13 },
+  sub: { color: '#3F4659', fontSize: 14 },
   notice: { borderRadius: 12, borderWidth: 1, padding: 12, backgroundColor: 'rgba(245,158,11,0.1)', borderColor: 'rgba(245,158,11,0.4)' },
-  noticeText: { fontSize: 13, fontWeight: '600', lineHeight: 19, color: '#fcd34d' },
+  noticeText: { fontSize: 14, fontWeight: '600', lineHeight: 20, color: '#B45309' },
   card: { backgroundColor: Colors.card2, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: Colors.border },
   sparkCard: { borderColor: 'rgba(251,191,36,0.3)' },
   freeCard: { borderColor: 'rgba(139,92,246,0.35)' },
-  cardLabel: { color: Colors.muted, fontSize: 13, fontWeight: '700' },
-  bigAmber: { color: '#fcd34d', fontSize: 40, fontWeight: '900', marginTop: 4 },
-  bigViolet: { color: '#ddd6fe', fontSize: 40, fontWeight: '900', marginTop: 4 },
-  bigVioletSmall: { color: '#a78bfa', fontSize: 22, fontWeight: '700' },
-  note: { color: Colors.muted, fontSize: 12, lineHeight: 18, marginTop: 6 },
-  sectionTitle: { color: '#fff', fontSize: 15, fontWeight: '700', marginBottom: 8 },
-  txRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.06)' },
+  cardLabel: { color: Colors.muted, fontSize: 14, fontWeight: '700' },
+  bigAmber: { color: '#B45309', fontSize: 40, fontWeight: '900', marginTop: 4 },
+  bigViolet: { color: '#6D28D9', fontSize: 40, fontWeight: '900', marginTop: 4 },
+  bigVioletSmall: { color: '#6D28D9', fontSize: 22, fontWeight: '700' },
+  note: { color: Colors.muted, fontSize: 13, lineHeight: 19, marginTop: 6 },
+  sectionTitle: { color: '#1E2233', fontSize: 15, fontWeight: '700', marginBottom: 8 },
+  txRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderTopWidth: 1, borderTopColor: 'rgba(15,23,42,0.072)' },
   txIcon: { fontSize: 18 },
-  txReason: { color: '#fff', fontSize: 13, fontWeight: '600' },
-  txDate: { color: Colors.muted, fontSize: 11, marginTop: 2 },
-  txAmount: { color: '#cbd5e1', fontSize: 13, fontWeight: '900' },
-  txPlus: { color: '#6ee7b7' },
+  txReason: { color: '#1E2233', fontSize: 14, fontWeight: '600' },
+  txDate: { color: Colors.muted, fontSize: 12, marginTop: 2 },
+  txAmount: { color: '#3F4659', fontSize: 14, fontWeight: '900' },
+  txPlus: { color: '#15803D' },
 });

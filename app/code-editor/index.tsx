@@ -19,7 +19,7 @@ import { loadMyProblems, saveMyProblems } from '@/components/coding/playgroundSt
 import type { CodingScore, CodingSolvedRow } from '@/api/xp.api';
 import { useCodingScore } from '@/hooks';
 import { ActivityCard, activityWhen } from '@/components/common/ActivityCard';
-import { Colors } from '@/theme';
+import { LightColors as Colors } from '@/theme';
 
 type Tab = 'all' | 'my' | 'score';
 const DIFF_COLORS: Record<string, string> = { easy: '#22c55e', medium: '#f59e0b', hard: '#ef4444' };
@@ -147,7 +147,7 @@ export default function CodeEditorHome() {
           data={filtered}
           keyExtractor={(p) => p.id}
           contentContainerStyle={{ padding: 12, paddingBottom: 40, flexGrow: 1 }}
-          refreshControl={tab === 'all' ? <RefreshControl refreshing={isRefetching} onRefresh={() => refetch()} tintColor={Colors.primary} /> : undefined}
+          refreshControl={tab === 'all' ? <RefreshControl refreshing={isRefetching} onRefresh={async () => { await refetch(); }} tintColor={Colors.primary} /> : undefined}
           ListEmptyComponent={
             tab === 'my' && myProblems.length === 0 ? (
               <View style={styles.empty}>
@@ -219,7 +219,7 @@ export default function CodeEditorHome() {
                   {lb && lb.list.length === 0 ? (
                     <Text style={[styles.muted, { padding: 24, textAlign: 'center' }]}>No submissions yet. Be the first!</Text>
                   ) : lb?.list.map((e) => {
-                    const rc = e.rank <= 3 ? '#fbbf24' : e.rank <= 20 ? '#22c55e' : e.rank <= 50 ? '#60a5fa' : '#94a3b8';
+                    const rc = e.rank <= 3 ? '#B45309' : e.rank <= 20 ? '#16A34A' : e.rank <= 50 ? '#2563EB' : '#6B7285';
                     return (
                       <View key={`${e.rank}-${e.name}`} style={styles.lbRow}>
                         <Text style={[styles.lbRank, { color: rc }]}>#{e.rank}</Text>
@@ -372,7 +372,7 @@ function ScoreTab({ server, error, onRetry, onRank }: {
               <View key={s.id} style={styles.solvedCard}>
                 <View style={styles.rowBetween}>
                   <Text style={styles.solvedTitle} numberOfLines={2}>{s.passed ? '✅' : '❌'} {s.title}</Text>
-                  <Text style={{ color: s.passed ? '#22c55e' : '#f87171', fontSize: 11, fontWeight: '800' }}>
+                  <Text style={{ color: s.passed ? '#16A34A' : '#DC2626', fontSize: 12, fontWeight: '800' }}>
                     {s.passed ? 'PASSED' : 'NOT PASSED'}
                   </Text>
                 </View>
@@ -465,49 +465,49 @@ function AddProblemModal({ visible, onClose, onAdd, categories }: {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: Colors.border },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: Colors.border, backgroundColor: '#FFFFFF' },
   back: { color: Colors.primary, fontSize: 22, fontWeight: '700', paddingRight: 4 },
-  title: { flex: 1, color: '#fff', fontSize: 17, fontWeight: '800' },
+  title: { flex: 1, color: '#1E2233', fontSize: 17, fontWeight: '800' },
   addBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center' },
   addText: { color: '#fff', fontSize: 20, fontWeight: '700', marginTop: -2 },
   tabs: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: Colors.border },
   tab: { flex: 1, alignItems: 'center', paddingVertical: 10, borderBottomWidth: 2, borderBottomColor: 'transparent' },
   tabOn: { borderBottomColor: Colors.primary },
-  tabText: { color: Colors.muted, fontSize: 12, fontWeight: '700' },
-  tabTextOn: { color: '#fff' },
+  tabText: { color: Colors.muted, fontSize: 13, fontWeight: '700' },
+  tabTextOn: { color: Colors.primary },
   filters: { paddingHorizontal: 12, paddingVertical: 8, gap: 8 },
-  catBtn: { alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: Colors.border, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 7, maxWidth: '100%' },
-  catText: { color: Colors.text, fontSize: 13, fontWeight: '700' },
-  chip: { borderRadius: 14, borderWidth: 1, borderColor: Colors.border, paddingHorizontal: 12, paddingVertical: 6, backgroundColor: 'rgba(255,255,255,0.04)' },
+  catBtn: { alignSelf: 'flex-start', backgroundColor: 'rgba(15,23,42,0.072)', borderWidth: 1, borderColor: Colors.border, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 7, maxWidth: '100%' },
+  catText: { color: Colors.text, fontSize: 14, fontWeight: '700' },
+  chip: { borderRadius: 14, borderWidth: 1, borderColor: Colors.border, paddingHorizontal: 12, paddingVertical: 6, backgroundColor: 'rgba(15,23,42,0.048)' },
   chipOn: { backgroundColor: Colors.primary, borderColor: Colors.primary },
-  chipText: { color: Colors.text, fontSize: 12, fontWeight: '600' },
+  chipText: { color: Colors.text, fontSize: 13, fontWeight: '600' },
   centerFill: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
-  muted: { color: Colors.muted, fontSize: 13 },
+  muted: { color: Colors.muted, fontSize: 14 },
   retry: { backgroundColor: Colors.primary, borderRadius: 8, paddingHorizontal: 18, paddingVertical: 8 },
   retryText: { color: '#fff', fontWeight: '700' },
   empty: { alignItems: 'center', paddingVertical: 40, gap: 6 },
   emptyIcon: { fontSize: 30 },
-  emptyTitle: { color: Colors.text, fontSize: 14, fontWeight: '700' },
-  card: { flexDirection: 'row', alignItems: 'center', padding: 14, marginBottom: 8, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: Colors.border },
-  cardTitle: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  emptyTitle: { color: Colors.text, fontSize: 15, fontWeight: '700' },
+  card: { flexDirection: 'row', alignItems: 'center', padding: 14, marginBottom: 8, borderRadius: 12, backgroundColor: 'rgba(15,23,42,0.048)', borderWidth: 1, borderColor: Colors.border },
+  cardTitle: { color: '#1E2233', fontSize: 15, fontWeight: '700' },
   cardMeta: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
-  cat: { flex: 1, color: Colors.purple, fontSize: 11, fontWeight: '600' },
+  cat: { flex: 1, color: Colors.purple, fontSize: 12, fontWeight: '600' },
   diff: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
-  diffText: { fontSize: 11, fontWeight: '700', textTransform: 'capitalize' },
+  diffText: { fontSize: 12, fontWeight: '700', textTransform: 'capitalize' },
   menuBtn: { paddingLeft: 12 },
   menuText: { fontSize: 18 },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', padding: 20 },
-  sheet: { backgroundColor: '#1a1a2e', borderRadius: 16, borderWidth: 1, borderColor: 'rgba(108,71,255,0.3)', padding: 16, maxHeight: '75%' },
+  sheet: { backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: 'rgba(108,71,255,0.3)', padding: 16, maxHeight: '75%' },
   sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6 },
-  sheetTitle: { flex: 1, color: '#fff', fontSize: 15, fontWeight: '800', marginBottom: 8 },
-  sheetRow: { paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.05)' },
-  sheetRowText: { color: Colors.text, fontSize: 14 },
-  close: { color: '#fff', fontSize: 16, paddingHorizontal: 6 },
-  participants: { color: '#94a3b8', fontSize: 12, marginBottom: 10 },
-  lbRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 12, marginBottom: 4, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.03)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)' },
-  lbRank: { width: 40, fontSize: 13, fontWeight: '800' },
-  lbName: { flex: 1, color: '#fff', fontSize: 13, fontWeight: '600' },
-  lbCoins: { color: '#fbbf24', fontSize: 12, fontWeight: '700' },
+  sheetTitle: { flex: 1, color: '#1E2233', fontSize: 15, fontWeight: '800', marginBottom: 8 },
+  sheetRow: { paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: 'rgba(15,23,42,0.06)' },
+  sheetRowText: { color: Colors.text, fontSize: 15 },
+  close: { color: '#1E2233', fontSize: 16, paddingHorizontal: 6 },
+  participants: { color: '#6B7285', fontSize: 13, marginBottom: 10 },
+  lbRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 12, marginBottom: 4, borderRadius: 8, backgroundColor: 'rgba(15,23,42,0.036)', borderWidth: 1, borderColor: 'rgba(15,23,42,0.06)' },
+  lbRank: { width: 40, fontSize: 14, fontWeight: '800' },
+  lbName: { flex: 1, color: '#1E2233', fontSize: 14, fontWeight: '600' },
+  lbCoins: { color: '#B45309', fontSize: 13, fontWeight: '700' },
 
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   coinHero: {
@@ -522,33 +522,33 @@ const styles = StyleSheet.create({
     backgroundColor: '#fbbf24', borderWidth: 4, borderColor: '#fde68a', transform: [{ rotate: '-8deg' }],
   },
   coinBadgeEmoji: { fontSize: 34 },
-  coinHeroLabel: { color: '#fde68a', fontSize: 11, fontWeight: '900', letterSpacing: 1 },
+  coinHeroLabel: { color: '#B45309', fontSize: 12, fontWeight: '900', letterSpacing: 1 },
   coinHeroNum: { color: '#fff', fontSize: 38, fontWeight: '900', lineHeight: 44 },
-  coinHeroSub: { color: 'rgba(255,255,255,0.88)', fontSize: 12.5, fontWeight: '700', marginTop: 2 },
+  coinHeroSub: { color: 'rgba(30,34,51,0.88)', fontSize: 13.5, fontWeight: '700', marginTop: 2 },
 
-  solvedHead: { color: Colors.muted, fontSize: 12, fontWeight: '700', marginBottom: 8 },
+  solvedHead: { color: Colors.muted, fontSize: 13, fontWeight: '700', marginBottom: 8 },
   subTabRow: {
     flexDirection: 'row', marginHorizontal: 12, marginTop: 10, marginBottom: 2,
-    backgroundColor: 'rgba(255,255,255,0.04)', borderRadius: 12, padding: 3,
+    backgroundColor: 'rgba(15,23,42,0.048)', borderRadius: 12, padding: 3,
     borderWidth: 1, borderColor: Colors.border,
   },
   subTab: {
     flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 10,
   },
   subTabOn: { backgroundColor: Colors.primary },
-  subTabText: { color: Colors.muted, fontSize: 11, fontWeight: '700' },
+  subTabText: { color: Colors.muted, fontSize: 12, fontWeight: '700' },
   subTabTextOn: { color: '#fff' },
-  solvedCard: { padding: 12, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: Colors.border, marginBottom: 8 },
-  solvedTitle: { flex: 1, color: '#fff', fontSize: 13, fontWeight: '700' },
-  solvedMeta: { flex: 1, color: Colors.muted, fontSize: 11 },
+  solvedCard: { padding: 12, borderRadius: 10, backgroundColor: 'rgba(15,23,42,0.048)', borderWidth: 1, borderColor: Colors.border, marginBottom: 8 },
+  solvedTitle: { flex: 1, color: '#1E2233', fontSize: 14, fontWeight: '700' },
+  solvedMeta: { flex: 1, color: Colors.muted, fontSize: 12 },
   rankBtn: { backgroundColor: 'rgba(108,71,255,0.1)', borderWidth: 1, borderColor: 'rgba(108,71,255,0.25)', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4 },
-  rankBtnText: { color: '#a78bfa', fontSize: 11, fontWeight: '700' },
+  rankBtnText: { color: '#6D28D9', fontSize: 12, fontWeight: '700' },
 
-  label: { color: Colors.muted, fontSize: 12, fontWeight: '700', marginTop: 12, marginBottom: 6 },
-  input: { backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: Colors.border, borderRadius: 10, padding: 10, color: Colors.text, fontSize: 14 },
-  mono: { fontFamily: MONO, fontSize: 13 },
+  label: { color: Colors.muted, fontSize: 13, fontWeight: '700', marginTop: 12, marginBottom: 6 },
+  input: { backgroundColor: 'rgba(15,23,42,0.06)', borderWidth: 1, borderColor: Colors.border, borderRadius: 10, padding: 10, color: Colors.text, fontSize: 15 },
+  mono: { fontFamily: MONO, fontSize: 14 },
   pickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  err: { color: Colors.danger, marginTop: 12, fontSize: 13 },
-  saveBtn: { marginTop: 20, backgroundColor: Colors.primary, borderRadius: 10, paddingVertical: 12, alignItems: 'center' },
+  err: { color: Colors.danger, marginTop: 12, fontSize: 14 },
+  saveBtn: { marginTop: 20, backgroundColor: Colors.primary, borderRadius: 10, paddingVertical: 12, alignItems: 'center', borderBottomWidth: 4, borderBottomColor: '#4B2BD6' },
   saveText: { color: '#fff', fontSize: 15, fontWeight: '800' },
 });

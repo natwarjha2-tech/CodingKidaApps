@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/api';
 import { useAuthStore } from '@/store';
-import { Colors } from '@/theme';
+import { LightColors as Colors } from '@/theme';
 
 const FEEDBACK_MAX = 500;
 
@@ -13,12 +13,12 @@ const FEEDBACK_MAX = 500;
 const RATING_META: Record<number, { label: string; emoji: string; color: string }> = {
   1: { label: 'Very Poor', emoji: '😞', color: '#ef4444' },
   2: { label: 'Needs Improvement', emoji: '😕', color: '#f97316' },
-  3: { label: 'Average', emoji: '🙂', color: '#f59e0b' },
-  4: { label: 'Good', emoji: '😊', color: '#a78bfa' },
-  5: { label: 'Excellent', emoji: '🤩', color: '#22c55e' },
+  3: { label: 'Average', emoji: '🙂', color: '#B45309' },
+  4: { label: 'Good', emoji: '😊', color: '#6D28D9' },
+  5: { label: 'Excellent', emoji: '🤩', color: '#16A34A' },
 };
 function rateColor(r: number): string {
-  return RATING_META[r]?.color || '#94a3b8';
+  return RATING_META[r]?.color || '#6B7285';
 }
 
 function formatDate(dateStr?: string): string {
@@ -109,7 +109,7 @@ export default function RateUsScreen() {
         <TouchableOpacity onPress={() => router.back()}>
           <Text style={styles.backBtn}>←</Text>
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Rate Us</Text>
+        <Text style={styles.headerTitle}>⭐ Rate Us</Text>
         <View style={{ width: 50 }} />
       </View>
 
@@ -226,10 +226,10 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 16, paddingVertical: 14,
-    borderBottomWidth: 1, borderBottomColor: Colors.border,
+    borderBottomWidth: 1, borderBottomColor: Colors.border, backgroundColor: '#FFFFFF',
   },
-  backBtn: { color: Colors.primary, fontSize: 20, fontWeight: '600', paddingRight: 8 },
-  headerTitle: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  backBtn: { color: '#1E2233', fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
+  headerTitle: { color: '#1E2233', fontSize: 18, fontWeight: '800' },
   content: { padding: 16 },
 
   // Rate Card
@@ -238,27 +238,27 @@ const styles = StyleSheet.create({
     alignItems: 'center', marginBottom: 20,
     borderWidth: 1, borderColor: Colors.border,
   },
-  rateTitle: { color: '#fff', fontSize: 16, fontWeight: '700', marginBottom: 16 },
+  rateTitle: { color: '#1E2233', fontSize: 16, fontWeight: '700', marginBottom: 16 },
   starsRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
-  star: { fontSize: 36, color: 'rgba(255,255,255,0.3)' },
+  star: { fontSize: 36, color: 'rgba(30,34,51,0.3)' },
   moodLabel: {
     alignSelf: 'center', borderWidth: 1, borderRadius: 20,
     paddingHorizontal: 14, paddingVertical: 5, marginBottom: 14,
   },
-  moodLabelText: { fontSize: 13, fontWeight: '700' },
+  moodLabelText: { fontSize: 14, fontWeight: '700' },
   feedbackInput: {
-    width: '100%', backgroundColor: 'rgba(255,255,255,0.04)',
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', borderRadius: 12,
-    paddingHorizontal: 14, paddingVertical: 12, color: '#fff', fontSize: 14,
+    width: '100%', backgroundColor: 'rgba(15,23,42,0.048)',
+    borderWidth: 1, borderColor: 'rgba(15,23,42,0.12)', borderRadius: 12,
+    paddingHorizontal: 14, paddingVertical: 12, color: '#1E2233', fontSize: 15,
     textAlignVertical: 'top', marginBottom: 6, minHeight: 80,
   },
-  charCount: { alignSelf: 'flex-end', color: Colors.muted, fontSize: 11, marginBottom: 14 },
+  charCount: { alignSelf: 'flex-end', color: Colors.muted, fontSize: 12, marginBottom: 14 },
   submitBtn: {
     backgroundColor: Colors.primary, borderRadius: 12, paddingVertical: 14,
     paddingHorizontal: 32, alignItems: 'center',
   },
-  submitBtnText: { color: '#fff', fontSize: 14, fontWeight: '700' },
-  message: { marginTop: 12, fontSize: 13, fontWeight: '600' },
+  submitBtnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  message: { marginTop: 12, fontSize: 14, fontWeight: '600' },
 
   // Reviews Card
   reviewsCard: {
@@ -267,25 +267,25 @@ const styles = StyleSheet.create({
   },
   reviewsSummary: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 16 },
   avgSection: { alignItems: 'center' },
-  avgValue: { fontSize: 32, fontWeight: '800', color: '#fbbf24', marginBottom: 2 },
-  avgLabel: { fontSize: 11, color: Colors.muted },
+  avgValue: { fontSize: 32, fontWeight: '800', color: '#B45309', marginBottom: 2 },
+  avgLabel: { fontSize: 12, color: Colors.muted },
   barRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 3 },
-  barLabel: { fontSize: 10, color: Colors.muted, width: 18 },
-  barBg: { flex: 1, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden' },
+  barLabel: { fontSize: 11.5, color: Colors.muted, width: 18 },
+  barBg: { flex: 1, height: 5, borderRadius: 3, backgroundColor: 'rgba(15,23,42,0.096)', overflow: 'hidden' },
   barFill: { height: 5, borderRadius: 3, backgroundColor: '#fbbf24' },
-  barCount: { fontSize: 10, color: Colors.muted, width: 18, textAlign: 'right' },
+  barCount: { fontSize: 11.5, color: Colors.muted, width: 18, textAlign: 'right' },
 
   // Recent reviews
   recentSection: { borderTopWidth: 1, borderTopColor: Colors.border, paddingTop: 14, marginTop: 14 },
-  recentTitle: { color: '#fff', fontSize: 13, fontWeight: '700', marginBottom: 12 },
-  reviewItem: { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.04)' },
+  recentTitle: { color: '#1E2233', fontSize: 14, fontWeight: '700', marginBottom: 12 },
+  reviewItem: { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: 'rgba(15,23,42,0.048)' },
   reviewHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 3 },
-  reviewName: { color: '#fff', fontSize: 13, fontWeight: '600' },
-  reviewDate: { color: Colors.muted, fontSize: 11 },
-  reviewStars: { color: '#fbbf24', fontSize: 12, marginBottom: 3 },
-  reviewText: { color: 'rgba(255,255,255,0.6)', fontSize: 12, lineHeight: 18 },
+  reviewName: { color: '#1E2233', fontSize: 14, fontWeight: '600' },
+  reviewDate: { color: Colors.muted, fontSize: 12 },
+  reviewStars: { color: '#B45309', fontSize: 13, marginBottom: 3 },
+  reviewText: { color: 'rgba(30,34,51,0.6)', fontSize: 13, lineHeight: 19 },
 
   // Empty
   emptyReviews: { alignItems: 'center', padding: 24, backgroundColor: Colors.card2, borderRadius: 14, borderWidth: 1, borderColor: Colors.border },
-  emptyText: { color: Colors.muted, fontSize: 13 },
+  emptyText: { color: Colors.muted, fontSize: 14 },
 });

@@ -20,11 +20,10 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Alert, BackHandler,
-  ScrollView, TextInput, Platform, Image, Linking, AppState, Animated,
-} from 'react-native';
+  ScrollView, TextInput, Platform, Image, Linking, AppState, Animated, type ScrollViewInstance } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { PermissionsAndroid } from 'react-native';
+import { PermissionsAndroid, type Permission } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   KeyboardAvoidingView as KCKeyboardAvoidingView,
@@ -81,7 +80,7 @@ type ReactionAgg = Record<string, { counts: Record<string, number>; mine: Record
 async function requestMediaPermissions(): Promise<boolean> {
   if (Platform.OS !== 'android') return true;
   try {
-    const perms = [
+    const perms: Permission[] = [
       PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
       PermissionsAndroid.PERMISSIONS.CAMERA,
     ];
@@ -343,7 +342,7 @@ export default function LiveRoomScreen() {
   const connectIdRef = useRef(0);
   const chatCursorRef = useRef<string | undefined>(undefined);
   const chatSeenRef = useRef<Set<string>>(new Set());
-  const chatScrollRef = useRef<ScrollView>(null);
+  const chatScrollRef = useRef<ScrollViewInstance>(null);
   const startedAtRef = useRef<number>(0);
   const attMapRef = useRef<Record<string, string>>({});
   const rosterRef = useRef<Record<string, LiveParticipant>>({});
@@ -1764,10 +1763,10 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 24 },
   stageEmoji: { fontSize: 48 },
   statusText: { color: '#fff', fontSize: 17, fontWeight: '700', textAlign: 'center' },
-  subText: { color: Colors.muted, fontSize: 14, textAlign: 'center' },
+  subText: { color: Colors.muted, fontSize: 15, textAlign: 'center' },
   retryBtn: { marginTop: 10, backgroundColor: Colors.primary, paddingVertical: 10, paddingHorizontal: 22, borderRadius: 10, alignItems: 'center' },
   secondaryBtn: { backgroundColor: 'rgba(255,255,255,0.12)' },
-  retryText: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  retryText: { color: '#fff', fontSize: 15, fontWeight: '700' },
 
   topBar: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
@@ -1776,20 +1775,20 @@ const styles = StyleSheet.create({
   },
   topLeft: { flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, marginRight: 10 },
   liveDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: Colors.danger },
-  topTitle: { color: '#fff', fontSize: 14, fontWeight: '700', flexShrink: 1 },
+  topTitle: { color: '#fff', fontSize: 15, fontWeight: '700', flexShrink: 1 },
   recBadge: { backgroundColor: 'rgba(239,68,68,0.2)', paddingVertical: 2, paddingHorizontal: 6, borderRadius: 6 },
-  recText: { color: '#F87171', fontSize: 10, fontWeight: '800' },
+  recText: { color: '#F87171', fontSize: 11.5, fontWeight: '800' },
   topRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  timer: { color: Colors.muted, fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  timer: { color: Colors.muted, fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] },
   peopleBtn: { backgroundColor: 'rgba(255,255,255,0.08)', paddingVertical: 6, paddingHorizontal: 10, borderRadius: 8 },
-  peopleText: { color: '#fff', fontSize: 12, fontWeight: '700' },
+  peopleText: { color: '#fff', fontSize: 13, fontWeight: '700' },
   leaveBtn: { backgroundColor: Colors.danger, paddingVertical: 6, paddingHorizontal: 14, borderRadius: 8 },
-  leaveText: { color: '#fff', fontSize: 13, fontWeight: '700' },
+  leaveText: { color: '#fff', fontSize: 14, fontWeight: '700' },
 
   banner: { paddingVertical: 6, paddingHorizontal: 12, alignItems: 'center' },
   bannerWarn: { backgroundColor: 'rgba(234,179,8,0.9)' },
   bannerErr: { backgroundColor: 'rgba(239,68,68,0.9)' },
-  bannerText: { color: '#fff', fontSize: 12, fontWeight: '700' },
+  bannerText: { color: '#fff', fontSize: 13, fontWeight: '700' },
 
   stage: { flex: 1, position: 'relative' },
   tileGrid: { flexDirection: 'row', flexWrap: 'wrap', padding: 6, gap: 6 },
@@ -1817,7 +1816,7 @@ const styles = StyleSheet.create({
   },
   shareBarCircleOff: { backgroundColor: '#DC2626' },
   shareBarCircleOn: { backgroundColor: Colors.primary },
-  shareBarLabel: { color: Colors.text, fontSize: 9, fontWeight: '600' },
+  shareBarLabel: { color: Colors.text, fontSize: 11, fontWeight: '600' },
   reactPop: {
     position: 'absolute', top: 62, left: 8, right: 8, zIndex: 5,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly',
@@ -1830,13 +1829,13 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: 'rgba(168,85,247,0.35)', elevation: 6,
   },
   menuItem: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12 },
-  menuText: { color: Colors.text, fontSize: 14, fontWeight: '600', flexShrink: 1 },
+  menuText: { color: Colors.text, fontSize: 15, fontWeight: '600', flexShrink: 1 },
   miniTile: {
     width: 64, height: 86, borderRadius: 10, overflow: 'hidden',
     backgroundColor: 'rgba(17,17,17,0.85)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)',
   },
   miniLabel: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.6)', paddingVertical: 1, paddingHorizontal: 4 },
-  miniLabelText: { color: '#fff', fontSize: 9, fontWeight: '600' },
+  miniLabelText: { color: '#fff', fontSize: 11, fontWeight: '600' },
   avatarMini: { width: 36, height: 36, borderRadius: 18, backgroundColor: Colors.card2, alignItems: 'center', justifyContent: 'center' },
   avatarMiniTxt: { color: '#fff', fontSize: 16, fontWeight: '700' },
   layoutBtns: { position: 'absolute', top: 8, right: 8, gap: 8 },
@@ -1851,13 +1850,13 @@ const styles = StyleSheet.create({
   avatarBigTxt: { color: '#fff', fontSize: 28, fontWeight: '700' },
   tileVideo: { flex: 1, width: '100%', height: '100%' },
   tileLabelWrap: { position: 'absolute', left: 6, bottom: 6, maxWidth: '90%', backgroundColor: 'rgba(0,0,0,0.55)', paddingVertical: 2, paddingHorizontal: 8, borderRadius: 6 },
-  tileLabelText: { color: '#fff', fontSize: 11, fontWeight: '600' },
+  tileLabelText: { color: '#fff', fontSize: 12, fontWeight: '600' },
 
   reactionFloatLayer: { position: 'absolute', left: 0, right: 0, bottom: 10, alignItems: 'center' },
   reactionFloat: { fontSize: 32 },
   toastLayer: { position: 'absolute', top: 10, alignSelf: 'center', gap: 6 },
   toast: { backgroundColor: 'rgba(0,0,0,0.7)', paddingVertical: 6, paddingHorizontal: 14, borderRadius: 999 },
-  toastText: { color: '#fff', fontSize: 12, fontWeight: '600' },
+  toastText: { color: '#fff', fontSize: 13, fontWeight: '600' },
 
   reactionBar: {
     flexDirection: 'row', justifyContent: 'center', gap: 6,
@@ -1876,7 +1875,7 @@ const styles = StyleSheet.create({
   dockBtnOn: { backgroundColor: 'rgba(124,58,237,0.25)' },
   dockBtnLocked: { opacity: 0.5 },
   dockIcon: { fontSize: 20 },
-  dockLabel: { color: Colors.text, fontSize: 9, fontWeight: '600' },
+  dockLabel: { color: Colors.text, fontSize: 11, fontWeight: '600' },
 
   // Slide-up panels (people / chat / audio / background)
   panel: {
@@ -1893,25 +1892,25 @@ const styles = StyleSheet.create({
   optionIcon: { fontSize: 20 },
   optionText: { color: Colors.text, fontSize: 15, flex: 1 },
   optionCheck: { color: '#C4B5FD', fontSize: 16, fontWeight: '800' },
-  optionHint: { color: Colors.muted, fontSize: 12, textAlign: 'center', paddingHorizontal: 12, paddingVertical: 8 },
+  optionHint: { color: Colors.muted, fontSize: 13, textAlign: 'center', paddingHorizontal: 12, paddingVertical: 8 },
 
   bgGrid: { flexDirection: 'row', flexWrap: 'wrap', padding: 10, gap: 10, justifyContent: 'center' },
   bgCell: { width: '30%', aspectRatio: 16 / 9, borderRadius: 10, overflow: 'hidden', borderWidth: 2, borderColor: 'transparent' },
   bgCellActive: { borderColor: '#A78BFA' },
   bgThumb: { width: '100%', height: '100%' },
   bgNone: { backgroundColor: Colors.card2, alignItems: 'center', justifyContent: 'center' },
-  bgNoneText: { color: Colors.text, fontSize: 12, fontWeight: '600' },
+  bgNoneText: { color: Colors.text, fontSize: 13, fontWeight: '600' },
   panelHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 14, borderBottomWidth: 1, borderBottomColor: Colors.border },
   panelTitle: { color: '#fff', fontSize: 15, fontWeight: '700' },
   panelClose: { color: Colors.muted, fontSize: 18, fontWeight: '700' },
   panelBody: { flex: 1, padding: 12 },
-  panelEmpty: { color: Colors.muted, fontSize: 13, textAlign: 'center', marginTop: 20 },
+  panelEmpty: { color: Colors.muted, fontSize: 14, textAlign: 'center', marginTop: 20 },
 
   personRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
   personAvatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: Colors.card2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  personAvatarTxt: { color: '#fff', fontSize: 14, fontWeight: '700' },
-  personName: { color: Colors.text, fontSize: 14, flex: 1 },
-  personMedia: { color: Colors.muted, fontSize: 13 },
+  personAvatarTxt: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  personName: { color: Colors.text, fontSize: 15, flex: 1 },
+  personMedia: { color: Colors.muted, fontSize: 14 },
 
   // Chat bubbles: explicit line heights + roomy padding so text (and emoji,
   // which are taller than letters) never touch the bubble's top/bottom edge.
@@ -1925,10 +1924,10 @@ const styles = StyleSheet.create({
   },
   msgMine: { backgroundColor: 'rgba(124,58,237,0.35)', borderTopLeftRadius: 14, borderTopRightRadius: 4 },
   msgSelected: { borderWidth: 1, borderColor: 'rgba(196,181,253,0.7)' },
-  msgWho: { color: Colors.muted, fontSize: 12, lineHeight: 16, fontWeight: '700', marginBottom: 3 },
+  msgWho: { color: Colors.muted, fontSize: 13, lineHeight: 17, fontWeight: '700', marginBottom: 3 },
   msgWhoTeacher: { color: '#FBBF24' },
   msgText: { color: Colors.text, fontSize: 15, lineHeight: 21 },
-  msgTime: { color: 'rgba(255,255,255,0.45)', fontSize: 10, lineHeight: 14, alignSelf: 'flex-end', marginTop: 3 },
+  msgTime: { color: 'rgba(255,255,255,0.45)', fontSize: 11.5, lineHeight: 15.5, alignSelf: 'flex-end', marginTop: 3 },
   badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: -4 },
   badgeRowMine: { justifyContent: 'flex-end' },
   badge: {
@@ -1936,7 +1935,7 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)',
   },
   badgeMine: { backgroundColor: 'rgba(124,58,237,0.5)', borderColor: 'rgba(196,181,253,0.6)' },
-  badgeText: { color: Colors.text, fontSize: 12, lineHeight: 16 },
+  badgeText: { color: Colors.text, fontSize: 13, lineHeight: 17 },
   picker: {
     flexDirection: 'row', gap: 2, marginBottom: 6, backgroundColor: '#241f38', borderRadius: 26,
     paddingHorizontal: 6, paddingVertical: 4,
@@ -1947,13 +1946,13 @@ const styles = StyleSheet.create({
   pickerBtnMine: { backgroundColor: 'rgba(124,58,237,0.45)' },
   pickerEmoji: { fontSize: 26, lineHeight: 34 },
   reportLink: { color: Colors.muted, fontSize: 18, fontWeight: '800', lineHeight: 18, marginTop: 4, alignSelf: 'flex-end', paddingHorizontal: 6 },
-  chatNotice: { color: Colors.warning, fontSize: 13, paddingHorizontal: 12, paddingTop: 8 },
+  chatNotice: { color: Colors.warning, fontSize: 14, paddingHorizontal: 12, paddingTop: 8 },
   chatInputRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingVertical: 10, borderTopWidth: 1, borderTopColor: Colors.border, backgroundColor: '#14121f' },
   chatInput: { flex: 1, minHeight: 44, backgroundColor: Colors.card2, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, color: Colors.text, fontSize: 15 },
   chatInputLocked: { opacity: 0.5 },
   msgRemovedText: { fontStyle: 'italic', opacity: 0.6 },
   chatSend: { backgroundColor: Colors.primary, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 16 },
-  chatSendText: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  chatSendText: { color: '#fff', fontSize: 15, fontWeight: '700' },
 
   overlay: {
     position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
@@ -1965,5 +1964,5 @@ const styles = StyleSheet.create({
   },
   overlayIcon: { fontSize: 40, textAlign: 'center' },
   overlayTitle: { color: '#fff', fontSize: 18, fontWeight: '800', textAlign: 'center' },
-  overlayMsg: { color: Colors.muted, fontSize: 14, textAlign: 'center', marginBottom: 6 },
+  overlayMsg: { color: Colors.muted, fontSize: 15, textAlign: 'center', marginBottom: 6 },
 });

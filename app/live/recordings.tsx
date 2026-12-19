@@ -8,15 +8,14 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  View, Text, ScrollView, StyleSheet, TouchableOpacity, ActivityIndicator, RefreshControl, Alert, Animated, Easing,
-} from 'react-native';
+  View, Text, ScrollView, StyleSheet, TouchableOpacity, ActivityIndicator, RefreshControl, Alert, Animated, Easing, type ScrollViewInstance } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 import Video from 'react-native-video';
 import { liveApi, type MyRecordingClass, type MyRecordingCourse, type RecordingReplay } from '@/api/live.api';
 import { cloudFrontCookieHeader } from '@/api/courses.api';
-import { Colors } from '@/theme';
+import { LightColors as Colors } from '@/theme';
 
 function formatDate(iso?: string | null): string {
   if (!iso) return '';
@@ -68,7 +67,7 @@ export default function LiveRecordingsScreen() {
   const [floaters, setFloaters] = useState<{ key: number; emoji: string; left: number }[]>([]);
   const lastT = useRef(0);
   const floatKey = useRef(0);
-  const chatRef = useRef<ScrollView>(null);
+  const chatRef = useRef<ScrollViewInstance>(null);
 
   useEffect(() => {
     setReplay(null); setCurTime(0); setFloaters([]); lastT.current = 0;
@@ -151,7 +150,7 @@ export default function LiveRecordingsScreen() {
         <TouchableOpacity onPress={() => router.back()}>
           <Text style={styles.backBtn}>←</Text>
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Class Recordings</Text>
+        <Text style={styles.headerTitle}>🎞️ Class Recordings</Text>
         <View style={{ width: 28 }} />
       </View>
 
@@ -230,7 +229,7 @@ export default function LiveRecordingsScreen() {
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
           refreshControl={
-            <RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={Colors.primary} />
+            <RefreshControl refreshing={isRefetching} onRefresh={async () => { await refetch(); }} tintColor={Colors.primary} />
           }
         >
           {courses.length === 0 ? (
@@ -283,10 +282,10 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 16, paddingVertical: 14,
-    borderBottomWidth: 1, borderBottomColor: Colors.border,
+    borderBottomWidth: 1, borderBottomColor: Colors.border, backgroundColor: '#FFFFFF',
   },
-  backBtn: { color: Colors.primary, fontSize: 20, fontWeight: '600', paddingRight: 8, width: 28 },
-  headerTitle: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  backBtn: { color: '#1E2233', fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
+  headerTitle: { color: '#1E2233', fontSize: 18, fontWeight: '800' },
   content: { padding: 16, gap: 16 },
 
   playerWrap: { backgroundColor: '#000' },
@@ -295,32 +294,32 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 14, paddingVertical: 8, backgroundColor: Colors.card2,
   },
-  playerTitle: { color: '#fff', fontSize: 13, fontWeight: '600', flex: 1, marginRight: 10 },
-  playerClose: { color: Colors.primary, fontSize: 13, fontWeight: '700' },
+  playerTitle: { color: '#1E2233', fontSize: 14, fontWeight: '600', flex: 1, marginRight: 10 },
+  playerClose: { color: Colors.primary, fontSize: 14, fontWeight: '700' },
 
   chatPanel: { backgroundColor: Colors.card2, paddingHorizontal: 14, paddingTop: 8 },
-  chatHead: { color: Colors.muted, fontSize: 12, fontWeight: '700', marginBottom: 4 },
+  chatHead: { color: Colors.muted, fontSize: 13, fontWeight: '700', marginBottom: 4 },
   chatList: { maxHeight: 130 },
-  chatEmpty: { color: Colors.muted, fontSize: 12, paddingVertical: 6 },
+  chatEmpty: { color: Colors.muted, fontSize: 13, paddingVertical: 6 },
   chatMsg: { paddingVertical: 3, flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chatName: { color: Colors.primary, fontSize: 12, fontWeight: '700' },
-  chatTeacher: { color: '#f59e0b' },
-  chatText: { color: '#fff', fontSize: 13, flexShrink: 1 },
+  chatName: { color: Colors.primary, fontSize: 13, fontWeight: '700' },
+  chatTeacher: { color: '#B45309' },
+  chatText: { color: '#1E2233', fontSize: 14, flexShrink: 1 },
 
   courseBlock: { gap: 10 },
-  courseTitle: { color: Colors.muted, fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
+  courseTitle: { color: Colors.muted, fontSize: 14, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
   classCard: {
     backgroundColor: Colors.card2, borderRadius: 14, padding: 14,
     borderWidth: 1, borderColor: Colors.border, gap: 8,
   },
-  classTitle: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  classMeta: { color: Colors.muted, fontSize: 12 },
-  playBtn: { backgroundColor: Colors.primary, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 14, alignSelf: 'flex-start' },
-  playBtnText: { color: '#fff', fontSize: 13, fontWeight: '700' },
-  playBtnPending: { backgroundColor: 'rgba(255,255,255,0.1)' },
+  classTitle: { color: '#1E2233', fontSize: 15, fontWeight: '700' },
+  classMeta: { color: Colors.muted, fontSize: 13 },
+  playBtn: { backgroundColor: Colors.primary, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 14, alignSelf: 'flex-start', borderBottomWidth: 4, borderBottomColor: '#4B2BD6' },
+  playBtnText: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  playBtnPending: { backgroundColor: 'rgba(15,23,42,0.12)' },
 
   state: { alignItems: 'center', padding: 48, gap: 10 },
   emoji: { fontSize: 44 },
-  stateTitle: { color: '#fff', fontSize: 17, fontWeight: '700', textAlign: 'center' },
-  stateText: { color: Colors.muted, fontSize: 14, textAlign: 'center', lineHeight: 20 },
+  stateTitle: { color: '#1E2233', fontSize: 17, fontWeight: '700', textAlign: 'center' },
+  stateText: { color: Colors.muted, fontSize: 15, textAlign: 'center', lineHeight: 21 },
 });

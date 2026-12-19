@@ -14,7 +14,8 @@ import { AuthService, AttendanceService, stopCodoVoice } from '@/services';
 import { isRememberMeValid, isSessionValid, refreshSession, StorageService, USER_KEY } from '@/services/storage.service';
 import { studentApi, apiClient, authApi } from '@/api';
 import { setSignedOutHandler, setConsentRequiredHandler } from '@/api/client';
-import { Colors } from '@/theme';
+import { useAppTheme } from '@/theme';
+import { ConfettiHost } from '@/components/fun';
 import {
   registerPushToken,
 } from '@/services/notification.service';
@@ -288,7 +289,7 @@ function AuthInitializer() {
         const user = useAuthStore.getState().user;
         if (user?.id) persistCache(user.id);
       }
-      if (appState.current.match(/inactive|background/) && nextState === 'active') {
+      if (appState.current?.match(/inactive|background/) && nextState === 'active') {
         AttendanceService.recordStart();
         // Extend session by 1h when user brings app to foreground
         refreshSession();
@@ -310,6 +311,7 @@ export default function RootLayout() {
   // Learning time: tell the tracker which screen is open and when the keyboard
   // is up (only learning screens, playing videos and recent touches count).
   const pathname = usePathname();
+  const theme = useAppTheme();
   useEffect(() => { AttendanceService.setScreen(pathname); }, [pathname]);
   useEffect(() => {
     const show = Keyboard.addListener('keyboardDidShow', () => AttendanceService.setKeyboardOpen(true));
@@ -331,8 +333,10 @@ export default function RootLayout() {
         <KeyboardProvider enabled={false}>
         <QueryClientProvider client={queryClient}>
           <AuthInitializer />
-          <StatusBar style="light" backgroundColor={Colors.bg} />
-          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: Colors.bg } }}>
+          {/* Light app → dark status-bar icons. Screens that stay dark (code editor,
+              exercise, video, login) set style="light" themselves while open. */}
+          <StatusBar style={theme.isDark ? 'light' : 'dark'} />
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.bg } }}>
             <Stack.Screen name="index" options={{ headerShown: false }} />
             <Stack.Screen name="(auth)" />
             <Stack.Screen name="(tabs)" />
@@ -371,6 +375,8 @@ export default function RootLayout() {
             <Stack.Screen name="live/recordings" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="live/[id]" options={{ animation: 'slide_from_bottom' }} />
           </Stack>
+          {/* Confetti layer for celebrations (lesson done, quiz done, challenge solved…) */}
+          <ConfettiHost />
         </QueryClientProvider>
         </KeyboardProvider>
       </SafeAreaProvider>

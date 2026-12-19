@@ -7,6 +7,7 @@
  * share sheet (PNG → system share sheet, which includes WhatsApp).
  */
 import { useMemo } from 'react';
+import { StatusBar } from 'expo-status-bar';
 import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -34,6 +35,7 @@ export default function DrawItScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+      <StatusBar style="light" />
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} hitSlop={10} accessibilityLabel="Back">
           <Text style={styles.back}>←</Text>
@@ -61,5 +63,5 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: Colors.border },
   back: { color: Colors.primary, fontSize: 22, fontWeight: '700' },
   title: { color: '#fff', fontSize: 17, fontWeight: '800' },
-  sub: { flex: 1, color: Colors.purple, fontSize: 12, fontWeight: '700', textAlign: 'right' },
+  sub: { flex: 1, color: Colors.purple, fontSize: 13, fontWeight: '700', textAlign: 'right' },
 });

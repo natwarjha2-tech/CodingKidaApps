@@ -17,10 +17,10 @@
  */
 import React, { useState, useCallback } from 'react';
 import {
-  View, Text, TouchableOpacity, Image, StyleSheet, ActivityIndicator, Linking,
+  View, Text, TouchableOpacity, Image, StyleSheet, ActivityIndicator, Linking, Alert,
 } from 'react-native';
-import { Colors, Spacing, Typography, FontWeight, Radius } from '@/theme';
-import { lessonHelpApi, mediaApi, type AiSource, type LessonHelpData } from '@/api';
+import { LightColors as Colors, Spacing, Typography, FontWeight, Radius } from '@/theme';
+import { lessonHelpApi, mediaApi, chatApi, type AiSource, type LessonHelpData } from '@/api';
 import {
   toggleCodoVoice, speakCodo, seedVoiceCache, getHelpCache, stopCodoVoice, isVoiceAvailable,
   loadCodoScripts, codoScriptText, speakCodoSolution, onCodoVoiceStop,
@@ -211,6 +211,47 @@ export function CodoListenButton({
 }
 
 // ─────────────────────────────────────────────────────────────────────────
+// "Report" link under a Codo answer (Google Play AI-content policy: users can
+// flag AI answers in the app). Sends the answer text to /api/codo/report; the
+// support team sees it in the admin chat-reports queue as "Codo (AI) answer".
+// ─────────────────────────────────────────────────────────────────────────
+export function CodoReportLink({ text, context }: { text: string; context?: string }) {
+  const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle');
+
+  const send = async (reasonCode: 'off_topic' | 'abusive') => {
+    setState('sending');
+    try {
+      const r = await chatApi.reportCodo(text, reasonCode, context);
+      setState('done');
+      Alert.alert('Thank you', r?.message || 'Our team will check this answer.');
+    } catch (e) {
+      setState('idle');
+      const msg = (e as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      Alert.alert('Could not send', msg || 'Please try again in a moment.');
+    }
+  };
+
+  const onPress = () => {
+    if (state !== 'idle') return;
+    // Android shows at most 3 buttons in an Alert.
+    Alert.alert('Report this answer', 'What is wrong with Codo’s answer?', [
+      { text: 'Wrong answer', onPress: () => send('off_topic') },
+      { text: 'Harmful or inappropriate', onPress: () => send('abusive') },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  };
+
+  if (!text) return null;
+  return (
+    <TouchableOpacity onPress={onPress} disabled={state !== 'idle'} activeOpacity={0.7} style={styles.reportBtn}>
+      <Text style={styles.reportText}>
+        {state === 'done' ? '✓ Reported' : state === 'sending' ? 'Sending…' : '⚑ Report answer'}
+      </Text>
+    </TouchableOpacity>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────
 // Full Codo answer bubble (avatar + label + text + sources + Listen).
 // Reused by the AI mentor screen and the AskNow chat for 'ai' messages.
 // ─────────────────────────────────────────────────────────────────────────
@@ -239,6 +280,7 @@ export function CodoAnswerCard({
       </View>
       <CodoText text={text} />
       <CodoSources source={source} sources={sources} onOpenPdf={onOpenPdf} />
+      <CodoReportLink text={text} context="chat" />
     </View>
   );
 }
@@ -306,8 +348,8 @@ export function CodoHelpButton({
   }, [kind, quizId, exerciseId]);
 
   const accent = Colors.success;
-  const bg = 'rgba(34,197,94,0.08)';
-  const border = 'rgba(34,197,94,0.25)';
+  const bg = '#ECFDF3';
+  const border = '#BBF0CF';
 
   // Prefix/postfix text to show around the solution.
   const prefixText = codoScriptText('codo_solution_prefix', '');
@@ -348,6 +390,7 @@ export function CodoHelpButton({
             </Text>
           )}
           <CodoSources source={result.source} sources={result.sources} onOpenPdf={onOpenPdf} />
+          <CodoReportLink text={result.help} context={`${kind}:${(kind === 'quiz' ? quizId : exerciseId) || ''}`} />
         </View>
       )}
 
@@ -362,13 +405,13 @@ export function CodoHelpButton({
 
 const styles = StyleSheet.create({
   answerText: { fontSize: Typography.base, lineHeight: 21, color: Colors.text },
-  boldText: { fontWeight: FontWeight.bold, color: Colors.white },
+  boldText: { fontWeight: FontWeight.bold, color: Colors.ink },
   inlineCode: {
-    fontFamily: 'monospace', color: '#c4b5fd',
+    fontFamily: 'monospace', color: '#6D28D9',
     backgroundColor: 'rgba(108,71,255,0.15)',
   },
   codeBlock: {
-    backgroundColor: 'rgba(0,0,0,0.4)', borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: '#F4F1FF', borderWidth: 1, borderColor: '#E4DCFF',
     borderRadius: Radius.sm, padding: Spacing.md, marginVertical: Spacing.sm,
   },
   codeText: { fontFamily: 'monospace', color: Colors.purple, fontSize: Typography.sm },
@@ -376,53 +419,56 @@ const styles = StyleSheet.create({
   // Sources
   sourcesWrap: {
     marginTop: Spacing.md, paddingTop: Spacing.sm,
-    borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.12)',
+    borderTopWidth: 1, borderTopColor: 'rgba(15,23,42,0.12)',
   },
-  sourcesTitle: { fontSize: Typography.xs, fontWeight: FontWeight.bold, color: '#86efac', marginBottom: 6 },
+  sourcesTitle: { fontSize: Typography.xs, fontWeight: FontWeight.bold, color: '#15803D', marginBottom: 6 },
   sourceRow: {
     marginVertical: 6, padding: Spacing.sm, borderRadius: Radius.sm,
-    backgroundColor: 'rgba(255,255,255,0.03)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: 'rgba(15,23,42,0.036)', borderWidth: 1, borderColor: 'rgba(15,23,42,0.072)',
   },
-  sourceLink: { color: '#60a5fa', fontSize: Typography.sm, fontWeight: FontWeight.semibold },
-  sourceName: { color: '#cbd5e1', fontSize: Typography.sm, fontWeight: FontWeight.semibold },
-  sourceSnippet: { marginTop: 6, fontSize: Typography.xs, color: '#94a3b8', lineHeight: 17 },
+  sourceLink: { color: '#2563EB', fontSize: Typography.sm, fontWeight: FontWeight.semibold },
+  sourceName: { color: '#3F4659', fontSize: Typography.sm, fontWeight: FontWeight.semibold },
+  sourceSnippet: { marginTop: 6, fontSize: Typography.xs, color: '#6B7285', lineHeight: 17 },
   sourceNote: {
     marginTop: Spacing.md, paddingTop: Spacing.sm, borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.12)', fontSize: Typography.xs, color: '#cbd5e1',
+    borderTopColor: 'rgba(15,23,42,0.12)', fontSize: Typography.xs, color: '#3F4659',
   },
 
   // Listen button
   listenBtn: {
     borderWidth: 1, borderRadius: Radius.full,
     paddingHorizontal: 12, paddingVertical: 5,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: 'rgba(15,23,42,0.072)',
   },
   listenText: { fontSize: Typography.xs, fontWeight: FontWeight.bold },
 
   // Codo answer card (mentor / chat)
   answerCard: {
-    backgroundColor: 'rgba(96,165,250,0.08)', borderWidth: 1, borderColor: 'rgba(96,165,250,0.25)',
+    backgroundColor: '#EEF4FF', borderWidth: 1, borderColor: '#D3E2FF',
     borderRadius: Radius.md, padding: Spacing.md,
   },
   answerHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
   avatar: { width: 26, height: 26, borderRadius: 13 },
-  codoLabel: { fontSize: Typography.xs, fontWeight: FontWeight.extrabold, color: '#93c5fd' },
+  codoLabel: { fontSize: Typography.xs, fontWeight: FontWeight.extrabold, color: '#2563EB' },
 
   // Codo help button (quiz/exercise)
   codoHelpBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start',
-    backgroundColor: 'rgba(96,165,250,0.12)', borderWidth: 1, borderColor: 'rgba(96,165,250,0.35)',
+    backgroundColor: '#EEF4FF', borderWidth: 1, borderColor: '#C7D9FF',
     borderRadius: Radius.md, paddingVertical: 6, paddingHorizontal: 14,
   },
   codoHelpImg: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#0b0e14' },
   codoHelpRow: { flexDirection: 'row', alignItems: 'center' },
-  codoHelpText: { fontSize: Typography.sm, fontWeight: FontWeight.bold, color: '#93c5fd' },
+  codoHelpText: { fontSize: Typography.sm, fontWeight: FontWeight.bold, color: '#2563EB' },
 
   helpPanel: {
     marginTop: Spacing.md, padding: Spacing.md, borderWidth: 1, borderRadius: Radius.md,
   },
   helpHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
   helpTitle: { fontSize: Typography.sm, fontWeight: FontWeight.extrabold },
+
+  reportBtn: { alignSelf: 'flex-end', marginTop: Spacing.sm, paddingVertical: 4, paddingHorizontal: 6 },
+  reportText: { fontSize: Typography.xs, color: '#6B7285', fontWeight: FontWeight.semibold },
 
   errorPanel: {
     marginTop: Spacing.md, padding: Spacing.md, borderRadius: Radius.md,

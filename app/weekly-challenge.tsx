@@ -9,7 +9,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 import { weeklyCodingApi } from '@/api';
-import { Colors } from '@/theme';
+import { LightColors as Colors } from '@/theme';
 
 const LANG_LABEL: Record<string, string> = { c: 'C', cpp: 'C++', java: 'Java', python: 'Python' };
 const DIFF_COLOR: Record<string, string> = { easy: '#22c55e', medium: '#f59e0b', hard: '#ef4444' };
@@ -38,7 +38,7 @@ export default function WeeklyChallengeScreen() {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} hitSlop={10}><Text style={styles.back}>←</Text></TouchableOpacity>
-        <Text style={styles.headerTitle}>Weekly Challenge</Text>
+        <Text style={styles.headerTitle}>🔥 Weekly Challenge</Text>
         <View style={{ width: 24 }} />
       </View>
 
@@ -121,45 +121,45 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: Colors.border,
+    paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: Colors.border, backgroundColor: '#FFFFFF',
   },
   back: { color: Colors.primary, fontSize: 20, fontWeight: '600' },
-  headerTitle: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  headerTitle: { color: '#1E2233', fontSize: 18, fontWeight: '800' },
   content: { padding: 16 },
   center: { alignItems: 'center', marginTop: 60, gap: 12 },
-  muted: { color: Colors.muted, fontSize: 13, textAlign: 'center' },
+  muted: { color: Colors.muted, fontSize: 14, textAlign: 'center' },
   retry: { backgroundColor: Colors.primaryLight, borderRadius: 8, paddingHorizontal: 20, paddingVertical: 10 },
   retryText: { color: Colors.primary, fontWeight: '700' },
   card: {
     backgroundColor: 'rgba(108,71,255,0.1)', borderRadius: 18, padding: 18,
     borderWidth: 1, borderColor: 'rgba(108,71,255,0.3)', marginBottom: 22,
   },
-  week: { color: Colors.muted, fontSize: 12, fontWeight: '700', marginBottom: 6 },
-  title: { color: '#fff', fontSize: 20, fontWeight: '800', marginBottom: 10 },
+  week: { color: Colors.muted, fontSize: 13, fontWeight: '700', marginBottom: 6 },
+  title: { color: '#1E2233', fontSize: 20, fontWeight: '800', marginBottom: 10 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 12 },
   tag: {
-    color: '#c4b5fd', fontSize: 11.5, fontWeight: '700', borderWidth: 1, borderColor: 'rgba(196,181,253,0.4)',
+    color: '#6D28D9', fontSize: 12.5, fontWeight: '700', borderWidth: 1, borderColor: 'rgba(196,181,253,0.4)',
     borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3, overflow: 'hidden', textTransform: 'capitalize',
   },
-  coinTag: { color: '#fbbf24', borderColor: 'rgba(251,191,36,0.5)', textTransform: 'none', flexShrink: 1, lineHeight: 17, paddingVertical: 4 },
-  desc: { color: '#e2e8f0', fontSize: 13.5, lineHeight: 20, marginBottom: 16 },
-  startBtn: { backgroundColor: Colors.primary, borderRadius: 14, paddingVertical: 14, alignItems: 'center' },
+  coinTag: { color: '#B45309', borderColor: 'rgba(251,191,36,0.5)', textTransform: 'none', flexShrink: 1, lineHeight: 17, paddingVertical: 4 },
+  desc: { color: '#1E2233', fontSize: 14.5, lineHeight: 21, marginBottom: 16 },
+  startBtn: { backgroundColor: Colors.primary, borderRadius: 14, paddingVertical: 14, alignItems: 'center', borderBottomWidth: 4, borderBottomColor: '#4B2BD6' },
   startText: { color: '#fff', fontSize: 15, fontWeight: '800' },
   doneBox: { backgroundColor: 'rgba(34,197,94,0.12)', borderRadius: 12, padding: 12, gap: 6 },
-  doneText: { color: '#4ade80', fontSize: 13.5, fontWeight: '700' },
-  link: { color: '#a78bfa', fontSize: 13, fontWeight: '700' },
+  doneText: { color: '#15803D', fontSize: 14.5, fontWeight: '700' },
+  link: { color: '#6D28D9', fontSize: 14, fontWeight: '700' },
   tiers: { marginTop: 14, gap: 5 },
-  tiersHead: { color: '#e2e8f0', fontSize: 12.5, fontWeight: '700', marginBottom: 2 },
-  tierLine: { color: '#cbd5e1', fontSize: 12.5, lineHeight: 18 },
-  note: { color: Colors.muted, fontSize: 11.5, marginTop: 10, textAlign: 'center' },
-  section: { color: '#fff', fontSize: 16, fontWeight: '800', marginBottom: 10 },
-  myRank: { color: '#a78bfa', fontSize: 13, fontWeight: '700', marginBottom: 8 },
+  tiersHead: { color: '#1E2233', fontSize: 13.5, fontWeight: '700', marginBottom: 2 },
+  tierLine: { color: '#3F4659', fontSize: 13.5, lineHeight: 19 },
+  note: { color: Colors.muted, fontSize: 12.5, marginTop: 10, textAlign: 'center' },
+  section: { color: '#1E2233', fontSize: 16, fontWeight: '800', marginBottom: 10 },
+  myRank: { color: '#6D28D9', fontSize: 14, fontWeight: '700', marginBottom: 8 },
   row: {
     flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, marginBottom: 6, borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: 'rgba(15,23,42,0.048)', borderWidth: 1, borderColor: 'rgba(15,23,42,0.072)',
   },
   rowMe: { borderColor: 'rgba(167,139,250,0.6)', backgroundColor: 'rgba(108,71,255,0.12)' },
-  rank: { color: '#fff', fontSize: 15, fontWeight: '800', width: 38 },
-  name: { flex: 1, color: '#fff', fontSize: 14, fontWeight: '600' },
-  weeks: { color: Colors.muted, fontSize: 12, fontWeight: '700' },
+  rank: { color: '#1E2233', fontSize: 15, fontWeight: '800', width: 38 },
+  name: { flex: 1, color: '#1E2233', fontSize: 15, fontWeight: '600' },
+  weeks: { color: Colors.muted, fontSize: 13, fontWeight: '700' },
 });

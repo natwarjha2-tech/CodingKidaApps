@@ -311,7 +311,7 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)',
   },
   qPillOpen: { backgroundColor: 'rgba(108,71,255,0.85)' },
-  qPillText: { color: '#fff', fontSize: 12, fontWeight: '700' },
+  qPillText: { color: '#fff', fontSize: 13, fontWeight: '700' },
   qMenu: {
     position: 'absolute', top: 38, right: 8, minWidth: 110, paddingVertical: 4,
     backgroundColor: 'rgba(15,15,26,0.96)', borderRadius: 10,
@@ -319,23 +319,23 @@ const styles = StyleSheet.create({
   },
   qItem: { paddingHorizontal: 12, paddingVertical: 7 },
   qItemActive: { backgroundColor: 'rgba(108,71,255,0.25)' },
-  qItemText: { color: 'rgba(255,255,255,0.8)', fontSize: 13, fontWeight: '600' },
+  qItemText: { color: 'rgba(255,255,255,0.8)', fontSize: 14, fontWeight: '600' },
   qItemTextActive: { color: '#fff' },
-  pillBtnText: { color: Colors.primary, fontSize: 12, fontWeight: '700' },
+  pillBtnText: { color: Colors.primary, fontSize: 13, fontWeight: '700' },
 
   chipRow: {
     flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8,
     paddingHorizontal: 12, paddingBottom: 10, paddingTop: 2,
     backgroundColor: '#0a0a14',
   },
-  chipRowLabel: { color: Colors.muted, fontSize: 12, fontWeight: '600', marginRight: 2 },
+  chipRowLabel: { color: Colors.muted, fontSize: 13, fontWeight: '600', marginRight: 2 },
   chip: {
     paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16,
     backgroundColor: 'rgba(255,255,255,0.06)',
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)',
   },
   chipActive: { backgroundColor: 'rgba(108,71,255,0.25)', borderColor: Colors.primary },
-  chipText: { color: 'rgba(255,255,255,0.7)', fontSize: 13, fontWeight: '500' },
+  chipText: { color: 'rgba(255,255,255,0.7)', fontSize: 14, fontWeight: '500' },
   chipTextActive: { color: '#fff', fontWeight: '700' },
-  chipHint: { width: '100%', color: 'rgba(255,255,255,0.35)', fontSize: 11 },
+  chipHint: { width: '100%', color: 'rgba(255,255,255,0.35)', fontSize: 12 },
 });

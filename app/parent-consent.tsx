@@ -1,18 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator,
-  KeyboardAvoidingView, Platform, ScrollView, Linking,
+  KeyboardAvoidingView, Platform, ScrollView, Linking, BackHandler,
 } from 'react-native';
-import { router, useNavigation } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { studentApi } from '@/api';
 import { useAuth } from '@/hooks';
-import { Colors } from '@/theme';
+import { LightColors as Colors } from '@/theme';
 import type { ConsentState } from '@/types';
 import { dobError, isEmail, isMinor, formatDobInput, cleanName, validateName } from '@/utils/signupValidation';
 
 // Public page where a parent withdraws consent (no login needed).
-const WITHDRAW_CONSENT_URL = 'https://www.codingkida.com/parent/withdraw-consent';
+const WITHDRAW_CONSENT_URL = 'https://www.codingkida.com/parent/withdraw-consent?embed=1';
 
 /**
  * Parent verification (students under 18, and anyone whose age is not on file).
@@ -67,17 +67,16 @@ export default function ParentConsentScreen() {
 
   useEffect(() => { load(); }, [load]);
 
-  // Back swipe / back button must not close this screen (gestureEnabled=false in
-  // the layout only works on iOS). The screen's own buttons (Continue, Skip for
-  // now, Do this later, Sign out) use replace, so they are not affected.
-  const navigation = useNavigation();
-  useEffect(() => {
-    const sub = navigation.addListener('beforeRemove', (e: { preventDefault: () => void; data: { action: { type: string } } }) => {
-      const type = e.data.action.type;
-      if (type === 'GO_BACK' || type === 'POP') e.preventDefault();
-    });
-    return sub;
-  }, [navigation]);
+  // Back swipe / back button must not close this screen. iOS swipe-back is off
+  // via gestureEnabled=false in the layout; this blocks the Android back button
+  // while the screen is open. The screen's own buttons (Continue, Skip for now,
+  // Do this later, Sign out) use router.replace, so they are not affected.
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => true);
+      return () => sub.remove();
+    }, [])
+  );
 
   // What is saved on the server vs. what is typed now.
   const dirty =
@@ -371,24 +370,24 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28, gap: 12 },
   content: { padding: 18 },
   bigEmoji: { fontSize: 48 },
-  title: { color: '#fff', fontSize: 22, fontWeight: '800', marginBottom: 6, textAlign: 'center' },
-  hint: { color: Colors.muted, fontSize: 13, lineHeight: 19, marginBottom: 10 },
-  small: { color: Colors.muted, fontSize: 12, marginTop: 6 },
-  ok: { color: Colors.success, fontSize: 14, fontWeight: '700' },
+  title: { color: '#1E2233', fontSize: 22, fontWeight: '800', marginBottom: 6, textAlign: 'center' },
+  hint: { color: Colors.muted, fontSize: 14, lineHeight: 20, marginBottom: 10 },
+  small: { color: Colors.muted, fontSize: 13, marginTop: 6 },
+  ok: { color: Colors.success, fontSize: 15, fontWeight: '700' },
   banner: { backgroundColor: 'rgba(245,158,11,0.12)', borderColor: 'rgba(245,158,11,0.4)', borderWidth: 1, borderRadius: 10, padding: 12, marginBottom: 12 },
   bannerRed: { backgroundColor: 'rgba(239,68,68,0.12)', borderColor: 'rgba(239,68,68,0.4)' },
-  bannerText: { color: '#fff', fontSize: 13, fontWeight: '600', lineHeight: 18 },
-  card: { backgroundColor: 'rgba(255,255,255,0.04)', borderColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderRadius: 14, padding: 14, marginBottom: 12 },
-  cardTitle: { color: '#fff', fontSize: 15, fontWeight: '800', marginBottom: 8 },
-  label: { color: '#e2e8f0', fontSize: 12.5, fontWeight: '600', marginTop: 8, marginBottom: 6 },
+  bannerText: { color: '#1E2233', fontSize: 14, fontWeight: '600', lineHeight: 19 },
+  card: { backgroundColor: 'rgba(15,23,42,0.048)', borderColor: 'rgba(15,23,42,0.096)', borderWidth: 1, borderRadius: 14, padding: 14, marginBottom: 12 },
+  cardTitle: { color: '#1E2233', fontSize: 15, fontWeight: '800', marginBottom: 8 },
+  label: { color: '#1E2233', fontSize: 13.5, fontWeight: '600', marginTop: 8, marginBottom: 6 },
   input: {
-    backgroundColor: 'rgba(255,255,255,0.05)', borderColor: 'rgba(255,255,255,0.12)', borderWidth: 1,
-    borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, color: '#fff', fontSize: 14,
+    backgroundColor: 'rgba(15,23,42,0.06)', borderColor: 'rgba(15,23,42,0.12)', borderWidth: 1,
+    borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, color: '#1E2233', fontSize: 15,
   },
   codeRow: { flexDirection: 'row', gap: 8, alignItems: 'center', marginBottom: 8 },
   codeInput: { flex: 1, letterSpacing: 4, textAlign: 'center' },
-  btn: { backgroundColor: Colors.primary, borderRadius: 10, paddingVertical: 12, alignItems: 'center', marginTop: 10, alignSelf: 'stretch' },
-  btnSmall: { backgroundColor: Colors.primary, borderRadius: 10, paddingVertical: 12, paddingHorizontal: 16, alignItems: 'center' },
-  btnText: { color: '#fff', fontSize: 14, fontWeight: '700' },
-  link: { color: Colors.primary, fontSize: 14, fontWeight: '600', textAlign: 'center', marginTop: 12 },
+  btn: { backgroundColor: Colors.primary, borderRadius: 10, paddingVertical: 12, alignItems: 'center', marginTop: 10, alignSelf: 'stretch', borderBottomWidth: 4, borderBottomColor: '#4B2BD6' },
+  btnSmall: { backgroundColor: Colors.primary, borderRadius: 10, paddingVertical: 12, paddingHorizontal: 16, alignItems: 'center', borderBottomWidth: 4, borderBottomColor: '#4B2BD6' },
+  btnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  link: { color: Colors.primary, fontSize: 15, fontWeight: '600', textAlign: 'center', marginTop: 12 },
 });

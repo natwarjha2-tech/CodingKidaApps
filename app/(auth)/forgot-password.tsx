@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { StatusBar } from 'expo-status-bar';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -28,6 +29,7 @@ export default function ForgotPasswordScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
+      <StatusBar style="light" />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
 
@@ -93,33 +95,33 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
   scroll: { padding: 20, justifyContent: 'center', flexGrow: 1 },
   backRow: { marginBottom: 20 },
-  backBtn: { color: Colors.primary, fontSize: 14, fontWeight: '600' },
+  backBtn: { color: Colors.primary, fontSize: 15, fontWeight: '600' },
   card: {
     backgroundColor: Colors.card2, borderRadius: 16, padding: 24,
     borderWidth: 1, borderColor: Colors.border,
   },
   title: { color: '#fff', fontSize: 20, fontWeight: '800', marginBottom: 8 },
-  subtitle: { color: Colors.muted, fontSize: 13, lineHeight: 20, marginBottom: 24 },
-  label: { color: Colors.muted, fontSize: 12, fontWeight: '600', marginBottom: 6 },
+  subtitle: { color: Colors.muted, fontSize: 14, lineHeight: 21, marginBottom: 24 },
+  label: { color: Colors.muted, fontSize: 13, fontWeight: '600', marginBottom: 6 },
   input: {
     backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: Colors.border,
     borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12,
-    color: '#fff', fontSize: 14,
+    color: '#fff', fontSize: 15,
   },
   submitBtn: {
     backgroundColor: Colors.primary, borderRadius: 10,
     paddingVertical: 14, alignItems: 'center', marginTop: 20,
   },
   submitBtnDisabled: { opacity: 0.5 },
-  submitText: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  submitText: { color: '#fff', fontSize: 15, fontWeight: '700' },
   successEmoji: { fontSize: 48, textAlign: 'center', marginBottom: 16 },
   successTitle: { color: '#fff', fontSize: 18, fontWeight: '800', textAlign: 'center', marginBottom: 12 },
-  successText: { color: Colors.muted, fontSize: 13, lineHeight: 20, textAlign: 'center', marginBottom: 12 },
-  successNote: { color: Colors.warning, fontSize: 12, textAlign: 'center', marginBottom: 24 },
+  successText: { color: Colors.muted, fontSize: 14, lineHeight: 21, textAlign: 'center', marginBottom: 12 },
+  successNote: { color: Colors.warning, fontSize: 13, textAlign: 'center', marginBottom: 24 },
   backToLoginBtn: {
     backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 10,
     paddingVertical: 12, alignItems: 'center',
     borderWidth: 1, borderColor: Colors.border,
   },
-  backToLoginText: { color: Colors.primary, fontSize: 14, fontWeight: '600' },
+  backToLoginText: { color: Colors.primary, fontSize: 15, fontWeight: '600' },
 });

@@ -9,7 +9,7 @@
  */
 import React, { useEffect } from 'react';
 import { Modal, View, Text, TouchableOpacity, Image, StyleSheet } from 'react-native';
-import { Colors, Spacing, Typography, FontWeight, Radius } from '@/theme';
+import { LightColors as Colors, Spacing, Typography, FontWeight, Radius } from '@/theme';
 import { speakCodo, stopCodoVoice, isVoiceAvailable } from '@/services';
 
 const CODO_IMG = require('../../../assets/codo.jpg');
@@ -79,15 +79,15 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 400,
-    backgroundColor: '#1a1230',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: 'rgba(168,85,247,0.35)',
+    borderColor: 'rgba(168,85,247,0.25)',
     borderRadius: Radius.lg,
     padding: Spacing.lg,
     alignItems: 'center',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.5,
+    shadowOpacity: 0.2,
     shadowRadius: 20,
     elevation: 24,
   },
@@ -99,7 +99,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.md,
   },
   message: {
-    color: '#e2e8f0',
+    color: '#1E2233',
     fontSize: Typography.md,
     lineHeight: 22,
     textAlign: 'center',
@@ -121,6 +121,6 @@ const styles = StyleSheet.create({
   },
   acceptBtn: { backgroundColor: Colors.purple },
   acceptText: { color: '#fff', fontSize: Typography.sm, fontWeight: FontWeight.bold },
-  rejectBtn: { backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)' },
-  rejectText: { color: '#cbd5e1', fontSize: Typography.sm, fontWeight: FontWeight.bold },
+  rejectBtn: { backgroundColor: 'rgba(15,23,42,0.096)', borderWidth: 1, borderColor: 'rgba(15,23,42,0.12)' },
+  rejectText: { color: '#3F4659', fontSize: Typography.sm, fontWeight: FontWeight.bold },
 });

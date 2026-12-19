@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, TextInput, Alert, Keyboard, Platform, ActivityIndicator, BackHandler, Modal } from 'react-native';
-import { useLocalSearchParams, router, useNavigation } from 'expo-router';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, TextInput, Alert, Keyboard, Platform, ActivityIndicator, BackHandler, Modal, type ScrollViewInstance } from 'react-native';
+import { useLocalSearchParams, router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQueryClient, useQuery } from '@tanstack/react-query';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -15,6 +15,7 @@ import { PdfViewer } from '@/components/lesson/PdfViewer';
 import { CoinsModal } from '@/components/common/CoinsModal';
 import { LiveIcon } from '@/components/live/LiveIcons';
 import { CoinRewardToast } from '@/components/common/CoinRewardToast';
+import { celebrate } from '@/components/fun';
 import { CodoHelpButton, CodoAnswerCard } from '@/components/lesson/CodoHelp';
 import { CodoPromptModal } from '@/components/lesson/CodoPromptModal';
 import { QuizDonePopup } from '@/components/lesson/QuizDonePopup';
@@ -24,7 +25,7 @@ import { serverMessage } from '@/utils/apiErrors';
 import { ChatMessageMenu, type MenuTarget } from '@/components/chat/ChatMessageMenu';
 import { ChatRulesNotice } from '@/components/chat/ChatRulesNotice';
 import { getPlayCache, setPlayCache, getHlsAuthCache, setHlsAuthCache, type PlayData } from '@/utils/playCache.util';
-import { Colors, Spacing, Typography, FontWeight, Radius } from '@/theme';
+import { LightColors as Colors, Spacing, Typography, FontWeight, Radius } from '@/theme';
 
 // 'asknow' is the lesson Q&A tab (desktop calls it "AskNow"). Renamed from the
 // earlier 'doubts' key so the tab, deep-link, and empty-state all read "AskNow".
@@ -116,7 +117,6 @@ export default function LessonScreen() {
   const [menuTarget, setMenuTarget] = useState<MenuTarget | null>(null);
   const [reportedIds, setReportedIds] = useState<Set<string>>(() => new Set());
   const [lessonCompleted, setLessonCompleted] = useState(false);
-  const navigation = useNavigation();
 
   // ── Codo "lesson complete → take a quiz?" nudge ──────────────────────────
   // Fixed Codo lines (same for everyone, DB-backed, no AI). Fetched once.
@@ -187,11 +187,11 @@ export default function LessonScreen() {
   const totalCoins = coinsData?.totalCoins ?? 0;
   const [coinsModalVisible, setCoinsModalVisible] = useState(false);
 
-  const scrollViewRef = useRef<ScrollView>(null);
+  const scrollViewRef = useRef<ScrollViewInstance>(null);
   // Dedicated scroll ref for the AskNow message list (its own bounded, scrollable
   // area so a long conversation scrolls independently and the composer stays
   // pinned/visible below it).
-  const chatScrollRef = useRef<ScrollView>(null);
+  const chatScrollRef = useRef<ScrollViewInstance>(null);
 
   // Track keyboard visibility — collapse video when keyboard is open (like YouTube)
   const [keyboardVisible, setKeyboardVisible] = useState(false);
@@ -626,7 +626,9 @@ export default function LessonScreen() {
     if (lessonCompleted || !lessonId) return;
     setLessonCompleted(true);
     // Award XP for completing the lesson (once per lesson — anti-farming key)
-    XPService.awardXP(`lesson-complete:${lessonId}`, XP_REWARDS.lessonComplete);
+    const firstTime = XPService.awardXP(`lesson-complete:${lessonId}`, XP_REWARDS.lessonComplete);
+    // Confetti only the first time a lesson is finished (not on every rewatch).
+    if (firstTime) celebrate('small');
     try {
       await progressApi.markComplete(lessonId);
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
@@ -655,34 +657,13 @@ export default function LessonScreen() {
     quizThanksShownRef.current = false;
   }, [lessonId]);
 
-  // Intercept leaving the lesson AFTER the student has watched ≥90% (lessonCompleted)
-  // and still hasn't done/attempted the quiz. Show Codo's "take a quiz?" nudge
-  // once; "Not now" resumes the navigation, "Take the Quiz" jumps to the tab.
-  useEffect(() => {
-    const sub = navigation.addListener('beforeRemove', (e: { preventDefault: () => void; data: { action: unknown } }) => {
-      const quizDone = quizCompleted || quizAttemptedBefore;
-      // Already prompted for this lesson this session → let navigation proceed.
-      if (lessonId && _codoPromptedLessons.has(lessonId)) return;
-      if (!lessonCompleted || quizDone || quizPromptShownRef.current || quizzes.length === 0) {
-        return; // let navigation proceed normally
-      }
-      // Hold the leave; show the prompt instead.
-      e.preventDefault();
-      quizPromptShownRef.current = true;
-      if (lessonId) _codoPromptedLessons.add(lessonId); // remember for this session
-      pendingLeaveRef.current = () => navigation.dispatch(e.data.action as never);
-      setShowQuizPrompt(true);
-    });
-    return sub;
-  }, [navigation, lessonId, lessonCompleted, quizCompleted, quizAttemptedBefore, quizzes.length]);
-
-
-  // Shared gate used by the header back arrow (and any explicit leave action).
-  // If the lesson is ≥90% watched, has an unattempted quiz, and we haven't
-  // nagged yet → show Codo's prompt and return true (caller should NOT proceed;
-  // "Not now" runs `proceed`). Otherwise returns false (caller proceeds).
-  // This complements the beforeRemove listener, which isn't always reliable for
-  // the custom back button in Expo Router.
+  // Shared gate used by the header back arrow and the Android back button.
+  // Intercepts leaving the lesson AFTER the student has watched ≥90%
+  // (lessonCompleted) and still hasn't done/attempted the quiz.
+  // If we haven't nagged yet → show Codo's prompt and return true (caller should
+  // NOT proceed; "Not now" runs `proceed`). Otherwise returns false (caller proceeds).
+  // (The old 'beforeRemove' listener was removed: that navigation event no longer
+  // exists in this Expo Router version, so it never fired.)
   const maybeShowQuizNudge = useCallback((proceed: () => void): boolean => {
     const quizDone = quizCompleted || quizAttemptedBefore;
     // Already prompted for THIS lesson this session (even if the screen was
@@ -1340,7 +1321,7 @@ export default function LessonScreen() {
           <Text style={[styles.resultText, { color: Colors.warning, fontWeight: '800' }]}>
             ⚠️ You attempted this quiz before. Try again only for Practice.
           </Text>
-          <Text style={{ color: Colors.muted, fontSize: 11, marginTop: 4 }}>No coins or leaderboard changes on re-attempts.</Text>
+          <Text style={{ color: Colors.muted, fontSize: 12, marginTop: 4 }}>No coins or leaderboard changes on re-attempts.</Text>
         </View>
       )}
 
@@ -1623,7 +1604,7 @@ export default function LessonScreen() {
                   style={{ backgroundColor: 'rgba(108,71,255,0.15)', borderWidth: 1, borderColor: 'rgba(108,71,255,0.35)', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6 }}
                   activeOpacity={0.7}
                 >
-                  <Text style={{ color: Colors.primary, fontSize: 12, fontWeight: '700' }}>⤢ Open</Text>
+                  <Text style={{ color: Colors.primary, fontSize: 13, fontWeight: '700' }}>⤢ Open</Text>
                 </TouchableOpacity>
               )}
             </View>
@@ -1642,7 +1623,7 @@ export default function LessonScreen() {
                 <Text style={[styles.resultText, { color: Colors.warning, fontWeight: '800' }]}>
                   ⚠️ You attempted this exercise before. Try again only for Practice.
                 </Text>
-                <Text style={{ color: Colors.muted, fontSize: 11, marginTop: 4 }}>No coins or achievements on re-attempts.</Text>
+                <Text style={{ color: Colors.muted, fontSize: 12, marginTop: 4 }}>No coins or achievements on re-attempts.</Text>
               </View>
             )}
             {exercises.length > 0 ? exercises.map((ex, exIndex) => ex.type === 'coding' ? (
@@ -2158,20 +2139,20 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row', alignItems: 'center', gap: Spacing.md,
     paddingHorizontal: Spacing.xl, paddingVertical: Spacing.md,
-    borderBottomWidth: 1, borderBottomColor: Colors.border,
+    borderBottomWidth: 1, borderBottomColor: Colors.border, backgroundColor: '#FFFFFF',
   },
   backText: { color: Colors.primary, fontSize: 20, fontWeight: FontWeight.semibold },
-  lessonTitle: { flex: 1, color: Colors.white, fontSize: Typography.base, fontWeight: FontWeight.bold },
+  lessonTitle: { flex: 1, color: Colors.ink, fontSize: Typography.base, fontWeight: FontWeight.bold },
   // Coding exercise card (opens the Code Editor screen)
-  exCounter: { color: Colors.purple, fontSize: 11, fontWeight: '800', letterSpacing: 0.5, marginBottom: 8 },
+  exCounter: { color: Colors.purple, fontSize: 12, fontWeight: '800', letterSpacing: 0.5, marginBottom: 8 },
   codingTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
   codingDiff: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
-  codingDiffText: { fontSize: 11, fontWeight: '700', textTransform: 'capitalize' },
-  codingDesc: { color: Colors.text, fontSize: 14, lineHeight: 21, marginBottom: 10 },
+  codingDiffText: { fontSize: 12, fontWeight: '700', textTransform: 'capitalize' },
+  codingDesc: { color: Colors.text, fontSize: 15, lineHeight: 22, marginBottom: 10 },
   codingHint: { backgroundColor: 'rgba(245,158,11,0.08)', borderWidth: 1, borderColor: 'rgba(245,158,11,0.25)', borderRadius: 10, padding: 10, marginBottom: 10 },
-  codingHintText: { color: '#fcd34d', fontSize: 13, lineHeight: 19 },
-  codingOpenBtn: { backgroundColor: Colors.primary, borderRadius: 10, paddingVertical: 12, alignItems: 'center' },
-  codingOpenText: { color: '#fff', fontSize: 14, fontWeight: '800' },
+  codingHintText: { color: '#B45309', fontSize: 14, lineHeight: 20 },
+  codingOpenBtn: { backgroundColor: Colors.primary, borderRadius: 10, paddingVertical: 12, alignItems: 'center', borderBottomWidth: 4, borderBottomColor: '#4B2BD6' },
+  codingOpenText: { color: '#fff', fontSize: 15, fontWeight: '800' },
   actionBar: {
     flexDirection: 'row', justifyContent: 'space-around',
     paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: Colors.border,
@@ -2180,19 +2161,19 @@ const styles = StyleSheet.create({
   // One row under the video: [👍 n | 👎] 👁 n ...... Save  Download  Coins
   likePill: {
     flexDirection: 'row', alignItems: 'center', borderRadius: 16,
-    backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)',
+    backgroundColor: 'rgba(15,23,42,0.096)', borderWidth: 1, borderColor: 'rgba(15,23,42,0.12)',
   },
   likeHalf: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 5 },
-  likeDivider: { width: 1, height: 16, backgroundColor: 'rgba(255,255,255,0.2)' },
-  likeIcon: { fontSize: 14, opacity: 0.75 },
+  likeDivider: { width: 1, height: 16, backgroundColor: 'rgba(15,23,42,0.12)' },
+  likeIcon: { fontSize: 15, opacity: 0.75 },
   likeIconOn: { opacity: 1 },
-  likeCount: { color: Colors.text, fontSize: 12, fontWeight: '700' },
+  likeCount: { color: Colors.text, fontSize: 13, fontWeight: '700' },
   viewsChip: { flexDirection: 'row', alignItems: 'center', gap: 3, marginLeft: 4 },
-  viewsIcon: { fontSize: 12 },
-  viewsText: { color: Colors.muted, fontSize: 11, fontWeight: '600' },
+  viewsIcon: { fontSize: 13 },
+  viewsText: { color: Colors.muted, fontSize: 12, fontWeight: '600' },
   actionBtn: { alignItems: 'center', gap: 1, minWidth: 44, paddingHorizontal: 1 },
   actionIcon: { fontSize: 16 },
-  actionLabel: { color: Colors.muted, fontSize: 9, fontWeight: '600' },
+  actionLabel: { color: Colors.muted, fontSize: 11, fontWeight: '600' },
 
   // Engagement bar (like / dislike / views)
   engagementBar: {
@@ -2203,12 +2184,12 @@ const styles = StyleSheet.create({
   engBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
     paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: 'rgba(15,23,42,0.06)', borderWidth: 1, borderColor: 'rgba(15,23,42,0.12)',
   },
   engBtnLike: { backgroundColor: 'rgba(34,197,94,0.15)', borderColor: 'rgba(34,197,94,0.5)' },
   engBtnDislike: { backgroundColor: 'rgba(239,68,68,0.15)', borderColor: 'rgba(239,68,68,0.5)' },
-  engIcon: { fontSize: 14 },
-  engCount: { color: '#fff', fontSize: 12, fontWeight: '700' },
+  engIcon: { fontSize: 15 },
+  engCount: { color: '#1E2233', fontSize: 13, fontWeight: '700' },
   engViews: { flexDirection: 'row', alignItems: 'center', gap: 6, marginLeft: 'auto' },
 
   // "Next Lesson" button (continuous across modules — industry-standard "up next")
@@ -2220,43 +2201,43 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: 'rgba(99,102,241,0.5)',
   },
   nextBtnLabel: {
-    color: Colors.muted, fontSize: 10, fontWeight: '700',
+    color: Colors.muted, fontSize: 11.5, fontWeight: '700',
     letterSpacing: 1, marginBottom: 2,
   },
-  nextBtnTitle: { color: '#fff', fontSize: 14, fontWeight: '700' },
-  nextBtnArrow: { color: '#a5b4fc', fontSize: 14, fontWeight: '800' },
+  nextBtnTitle: { color: '#1E2233', fontSize: 15, fontWeight: '700' },
+  nextBtnArrow: { color: '#4F46E5', fontSize: 15, fontWeight: '800' },
 
   // Rate tab
-  ratePrompt: { color: 'rgba(255,255,255,0.7)', fontSize: 14, textAlign: 'center', marginBottom: 8 },
+  ratePrompt: { color: 'rgba(30,34,51,0.7)', fontSize: 15, textAlign: 'center', marginBottom: 8 },
   rateStarsRow: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginBottom: 16 },
-  rateStar: { fontSize: 34, color: 'rgba(255,255,255,0.3)' },
-  rateStarActive: { color: '#fbbf24' },
+  rateStar: { fontSize: 34, color: 'rgba(30,34,51,0.3)' },
+  rateStarActive: { color: '#B45309' },
   rateFeedbackInput: {
-    width: '100%', backgroundColor: 'rgba(255,255,255,0.04)',
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', borderRadius: 12,
-    paddingHorizontal: 14, paddingVertical: 12, color: '#fff', fontSize: 14,
+    width: '100%', backgroundColor: 'rgba(15,23,42,0.048)',
+    borderWidth: 1, borderColor: 'rgba(15,23,42,0.12)', borderRadius: 12,
+    paddingHorizontal: 14, paddingVertical: 12, color: '#1E2233', fontSize: 15,
     textAlignVertical: 'top', marginBottom: 14, minHeight: 80,
   },
   rateFeedbackInputLocked: { opacity: 0.6 },
-  rateLockedBtn: { backgroundColor: 'rgba(255,255,255,0.1)' },
-  rateMessage: { marginTop: 12, fontSize: 13, fontWeight: '600', textAlign: 'center' },
+  rateLockedBtn: { backgroundColor: 'rgba(15,23,42,0.12)' },
+  rateMessage: { marginTop: 12, fontSize: 14, fontWeight: '600', textAlign: 'center' },
   rateReviewsSection: { borderTopWidth: 1, borderTopColor: Colors.border, paddingTop: 16, marginTop: 16 },
   rateSummaryRow: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 16 },
   rateAvgBox: { alignItems: 'center' },
-  rateAvgValue: { fontSize: 30, fontWeight: '800', color: '#fbbf24', marginBottom: 2 },
-  rateAvgLabel: { fontSize: 11, color: Colors.muted },
+  rateAvgValue: { fontSize: 30, fontWeight: '800', color: '#B45309', marginBottom: 2 },
+  rateAvgLabel: { fontSize: 12, color: Colors.muted },
   rateBarRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 3 },
-  rateBarLabel: { fontSize: 10, color: Colors.muted, width: 18 },
-  rateBarBg: { flex: 1, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden' },
+  rateBarLabel: { fontSize: 11.5, color: Colors.muted, width: 18 },
+  rateBarBg: { flex: 1, height: 5, borderRadius: 3, backgroundColor: 'rgba(15,23,42,0.096)', overflow: 'hidden' },
   rateBarFill: { height: 5, borderRadius: 3, backgroundColor: '#fbbf24' },
-  rateBarCount: { fontSize: 10, color: Colors.muted, width: 18, textAlign: 'right' },
-  rateReviewsTitle: { color: '#fff', fontSize: 13, fontWeight: '700', marginBottom: 10 },
-  rateReviewItem: { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.04)' },
+  rateBarCount: { fontSize: 11.5, color: Colors.muted, width: 18, textAlign: 'right' },
+  rateReviewsTitle: { color: '#1E2233', fontSize: 14, fontWeight: '700', marginBottom: 10 },
+  rateReviewItem: { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: 'rgba(15,23,42,0.048)' },
   rateReviewHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 3 },
-  rateReviewName: { color: '#fff', fontSize: 13, fontWeight: '600' },
-  rateReviewDate: { color: Colors.muted, fontSize: 11 },
-  rateReviewStars: { color: '#fbbf24', fontSize: 12, marginBottom: 3 },
-  rateReviewText: { color: 'rgba(255,255,255,0.6)', fontSize: 12, lineHeight: 18 },
+  rateReviewName: { color: '#1E2233', fontSize: 14, fontWeight: '600' },
+  rateReviewDate: { color: Colors.muted, fontSize: 12 },
+  rateReviewStars: { color: '#B45309', fontSize: 13, marginBottom: 3 },
+  rateReviewText: { color: 'rgba(30,34,51,0.6)', fontSize: 13, lineHeight: 19 },
 
   // Doubts / Q&A chat
   chatHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: Spacing.lg },
@@ -2264,8 +2245,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12, paddingVertical: 6, borderRadius: 9,
     backgroundColor: 'rgba(108,71,255,0.12)', borderWidth: 1, borderColor: 'rgba(108,71,255,0.25)',
   },
-  chatRefreshBtnText: { color: Colors.purple, fontSize: 12, fontWeight: '700' },
-  chatRoleTag: { color: Colors.muted, fontSize: 11, fontWeight: '500' },
+  chatRefreshBtnText: { color: Colors.purple, fontSize: 13, fontWeight: '700' },
+  chatRoleTag: { color: Colors.muted, fontSize: 12, fontWeight: '500' },
   // Bounded, independently-scrollable message list so a long conversation
   // scrolls inside this box and the composer below it stays visible.
   chatScroll: { maxHeight: 360, marginBottom: 12 },
@@ -2276,14 +2257,14 @@ const styles = StyleSheet.create({
   chatAvatarInstructor: { backgroundColor: '#f59e0b' },
   chatAvatarMine: { backgroundColor: '#10b981' },
   chatAvatarOther: { backgroundColor: Colors.primary },
-  chatAvatarText: { color: '#fff', fontSize: 11, fontWeight: '700' },
+  chatAvatarText: { color: '#fff', fontSize: 12, fontWeight: '700' },
   chatBubbleWrap: { maxWidth: '78%' },
-  chatWho: { fontSize: 10.5, color: Colors.muted, marginBottom: 3 },
+  chatWho: { fontSize: 12, color: Colors.muted, marginBottom: 3 },
   chatWhoMine: { textAlign: 'right' },
   chatBubble: { borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1 },
-  chatBubbleOther: { backgroundColor: 'rgba(255,255,255,0.04)', borderColor: Colors.border },
+  chatBubbleOther: { backgroundColor: 'rgba(15,23,42,0.048)', borderColor: Colors.border },
   chatBubbleMine: { backgroundColor: 'rgba(108,71,255,0.15)', borderColor: 'rgba(108,71,255,0.3)' },
-  chatBubbleText: { color: Colors.text, fontSize: 13.5, lineHeight: 20 },
+  chatBubbleText: { color: Colors.text, fontSize: 14.5, lineHeight: 21 },
   chatError: { color: Colors.warning, fontSize: Typography.sm, marginTop: 8 },
   chatComposer: {
     flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginTop: 8,
@@ -2291,9 +2272,9 @@ const styles = StyleSheet.create({
   },
   chatRemovedText: { fontStyle: 'italic', opacity: 0.6 },
   chatInput: {
-    flex: 1, backgroundColor: 'rgba(255,255,255,0.04)',
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', borderRadius: 12,
-    paddingHorizontal: 14, paddingVertical: 10, color: '#fff', fontSize: 14,
+    flex: 1, backgroundColor: 'rgba(15,23,42,0.048)',
+    borderWidth: 1, borderColor: 'rgba(15,23,42,0.12)', borderRadius: 12,
+    paddingHorizontal: 14, paddingVertical: 10, color: '#1E2233', fontSize: 15,
     maxHeight: 100, textAlignVertical: 'top',
   },
   chatSendBtn: {
@@ -2301,7 +2282,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18, paddingVertical: 12, alignItems: 'center', justifyContent: 'center',
   },
   chatSendBtnDisabled: { opacity: 0.5 },
-  chatSendBtnText: { color: Colors.white, fontSize: 14, fontWeight: '700' },
+  chatSendBtnText: { color: Colors.white, fontSize: 15, fontWeight: '700' },
 
   // "Connect with our Expert" button under Codo AI answers
   expertBtn: {
@@ -2310,23 +2291,23 @@ const styles = StyleSheet.create({
     borderRadius: 20, paddingHorizontal: 14, paddingVertical: 6,
   },
   expertBtnDone: { backgroundColor: 'rgba(34,197,94,0.12)', borderColor: 'rgba(34,197,94,0.4)' },
-  expertBtnText: { color: Colors.coin, fontSize: 12, fontWeight: '700' },
+  expertBtnText: { color: Colors.coin, fontSize: 13, fontWeight: '700' },
 
   // "Codo is typing…" indicator while polling for the AI reply
   chatTypingRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 4 },
-  chatTypingText: { color: Colors.muted, fontSize: 13, fontStyle: 'italic' },
+  chatTypingText: { color: Colors.muted, fontSize: 14, fontStyle: 'italic' },
 
   // Exercise rank
   exRankBox: {
     marginTop: 20, padding: 16, borderRadius: 12,
     backgroundColor: 'rgba(34,197,94,0.08)', borderWidth: 1, borderColor: 'rgba(34,197,94,0.2)',
   },
-  exRankLoading: { color: Colors.muted, fontSize: 13, textAlign: 'center' },
-  exRankEmpty: { color: Colors.muted, fontSize: 13, textAlign: 'center' },
+  exRankLoading: { color: Colors.muted, fontSize: 14, textAlign: 'center' },
+  exRankEmpty: { color: Colors.muted, fontSize: 14, textAlign: 'center' },
   exRankBolt: { fontSize: 22, marginBottom: 4 },
-  exRankLabel: { color: '#fff', fontSize: 13, fontWeight: '700' },
+  exRankLabel: { color: '#1E2233', fontSize: 14, fontWeight: '700' },
   exRankValue: { color: Colors.success, fontSize: 26, fontWeight: '800', marginVertical: 4 },
-  exRankMeta: { color: Colors.muted, fontSize: 12 },
+  exRankMeta: { color: Colors.muted, fontSize: 13 },
   tabsWrap: {
     borderBottomWidth: 1, borderBottomColor: Colors.border,
     backgroundColor: Colors.cardAlt,
@@ -2336,7 +2317,7 @@ const styles = StyleSheet.create({
   tabs: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12 },
   tab: { paddingVertical: Spacing.md, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
   tabActive: { borderBottomWidth: 2, borderBottomColor: Colors.primary },
-  tabText: { color: Colors.muted, fontSize: 12, fontWeight: FontWeight.medium, textAlign: 'center' },
+  tabText: { color: Colors.muted, fontSize: 13, fontWeight: FontWeight.medium, textAlign: 'center' },
   tabTextActive: { color: Colors.primary, fontWeight: FontWeight.bold },
   tabContent: { flex: 1 },
   reportLink: { color: Colors.muted, fontSize: 18, fontWeight: '800', lineHeight: 18, marginTop: 4, marginLeft: 4, paddingHorizontal: 6 },
@@ -2345,11 +2326,11 @@ const styles = StyleSheet.create({
     borderRadius: Radius.lg, padding: Spacing.lg,
     borderWidth: 1, borderColor: Colors.border,
   },
-  cardTitle: { color: Colors.white, fontSize: Typography.md, fontWeight: FontWeight.bold, marginBottom: Spacing.lg },
+  cardTitle: { color: Colors.ink, fontSize: Typography.md, fontWeight: FontWeight.bold, marginBottom: Spacing.lg },
   notesText: { color: Colors.text, fontSize: Typography.sm, lineHeight: 22 },
   emptyText: { color: Colors.muted, fontSize: Typography.sm, textAlign: 'center', paddingVertical: Spacing.xxxl },
   quizCounter: { color: Colors.muted, fontSize: Typography.xs, fontWeight: FontWeight.semibold, marginBottom: Spacing.md },
-  question: { color: Colors.white, fontSize: Typography.base, fontWeight: FontWeight.semibold, marginBottom: Spacing.lg, lineHeight: 22 },
+  question: { color: Colors.ink, fontSize: Typography.base, fontWeight: FontWeight.semibold, marginBottom: Spacing.lg, lineHeight: 22 },
   option: {
     flexDirection: 'row', alignItems: 'center', gap: Spacing.md,
     borderRadius: Radius.md, padding: Spacing.md,
@@ -2357,11 +2338,11 @@ const styles = StyleSheet.create({
   },
   optionLetter: {
     width: 28, height: 28, borderRadius: 14,
-    backgroundColor: Colors.bg, color: Colors.white,
+    backgroundColor: Colors.bg, color: Colors.ink,
     fontSize: Typography.sm, fontWeight: FontWeight.bold,
     textAlign: 'center', lineHeight: 28,
   },
-  optionText: { flex: 1, color: Colors.white, fontSize: Typography.sm },
+  optionText: { flex: 1, color: Colors.ink, fontSize: Typography.sm },
   submitBtn: {
     backgroundColor: Colors.primary, borderRadius: Radius.md,
     padding: Spacing.md, alignItems: 'center', marginTop: Spacing.md,
@@ -2375,7 +2356,7 @@ const styles = StyleSheet.create({
   resultCorrect: { backgroundColor: Colors.successLight, borderColor: Colors.success },
   resultWrong: { backgroundColor: Colors.dangerLight, borderColor: Colors.danger },
   resultWarn: { backgroundColor: Colors.warningLight, borderColor: Colors.warning },
-  resultText: { color: Colors.white, fontSize: Typography.sm, fontWeight: FontWeight.semibold },
+  resultText: { color: Colors.ink, fontSize: Typography.sm, fontWeight: FontWeight.semibold },
   exerciseBlock: { marginBottom: Spacing.xl },
   hint: {
     backgroundColor: Colors.warningLight, borderRadius: Radius.sm,
@@ -2396,7 +2377,7 @@ const styles = StyleSheet.create({
   hwNote: { color: Colors.muted, fontSize: Typography.xs, textAlign: 'center', marginTop: Spacing.md },
   streakWeekBadge: { alignSelf: 'flex-start', backgroundColor: Colors.dangerLight, borderRadius: Radius.sm, paddingHorizontal: 10, paddingVertical: 4, marginBottom: Spacing.md },
   streakWeekText: { color: Colors.danger, fontSize: Typography.xs, fontWeight: FontWeight.bold },
-  streakProblemBox: { backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: Radius.md, padding: Spacing.md, marginVertical: Spacing.md, borderWidth: 1, borderColor: Colors.border },
+  streakProblemBox: { backgroundColor: 'rgba(15,23,42,0.036)', borderRadius: Radius.md, padding: Spacing.md, marginVertical: Spacing.md, borderWidth: 1, borderColor: Colors.border },
   streakProblemLabel: { color: Colors.warning, fontSize: Typography.xs, fontWeight: FontWeight.bold, marginBottom: Spacing.sm },
   streakProblemText: { color: Colors.text, fontSize: Typography.sm, lineHeight: 22 },
   pdfBtnRow: { flexDirection: 'row', gap: 12, marginTop: 16 },
@@ -2415,11 +2396,11 @@ const styles = StyleSheet.create({
   // Module study-material rows (Notes tab)
   materialRow: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: 'rgba(15,23,42,0.048)',
     borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.md,
     paddingHorizontal: 14, paddingVertical: 12,
   },
-  materialTitle: { color: '#fff', fontSize: Typography.sm, fontWeight: FontWeight.bold },
+  materialTitle: { color: '#1E2233', fontSize: Typography.sm, fontWeight: FontWeight.bold },
   materialMeta: { color: Colors.muted, fontSize: Typography.xs, marginTop: 2 },
   materialBtn: {
     backgroundColor: Colors.primaryLight, borderRadius: Radius.sm,

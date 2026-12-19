@@ -18,6 +18,8 @@
  * Code runs on the SERVER (Judge0) — the phone only edits text.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { StatusBar } from 'expo-status-bar';
+import { celebrate } from '@/components/fun';
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView, TextInput, ActivityIndicator, Keyboard, Platform, Alert,
 } from 'react-native';
@@ -333,6 +335,7 @@ export default function CodingEditorScreen() {
         if (data?.success) {
           setSubmitView({ kind: 'result', data });
           if (data.passed) {
+            celebrate('big');
             XPService.awardXP(`weekly-code:${weeklyData?.week.key ?? ''}`, XP_REWARDS.exerciseComplete);
             queryClient.invalidateQueries({ queryKey: ['weekly-coding'] });
             queryClient.invalidateQueries({ queryKey: ['weekly-coding-board'] });
@@ -364,6 +367,7 @@ export default function CodingEditorScreen() {
       if (data?.success) {
         setSubmitView({ kind: 'result', data });
         if (data.passed) {
+          celebrate('small');
           XPService.awardXP(`exercise-complete:${exercise.id}`, XP_REWARDS.exerciseComplete);
           // Coins are given by the server on the first solve: refresh them everywhere.
           queryClient.invalidateQueries({ queryKey: ['coins'] });
@@ -523,6 +527,7 @@ export default function CodingEditorScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+      <StatusBar style="light" />
       {/* Header: back · title · difficulty · theme · font */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} hitSlop={10} accessibilityLabel="Back">
@@ -792,101 +797,101 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   hidden: { display: 'none' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', flexDirection: 'row' },
-  muted: { color: Colors.muted, fontSize: 13 },
+  muted: { color: Colors.muted, fontSize: 14 },
 
   header: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: Colors.border },
   back: { color: Colors.primary, fontSize: 22, fontWeight: '700', paddingRight: 4 },
   title: { flex: 1, color: '#fff', fontSize: 15, fontWeight: '700' },
   diff: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
-  diffText: { fontSize: 11, fontWeight: '700', textTransform: 'capitalize' },
+  diffText: { fontSize: 12, fontWeight: '700', textTransform: 'capitalize' },
   iconBtn: { minWidth: 34, height: 32, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)', paddingHorizontal: 6 },
-  iconBtnText: { fontSize: 14 },
-  fontBtn: { color: Colors.text, fontSize: 12, fontWeight: '800' },
+  iconBtnText: { fontSize: 15 },
+  fontBtn: { color: Colors.text, fontSize: 13, fontWeight: '800' },
 
   toolbar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: 'rgba(255,255,255,0.03)' },
   langBtn: { backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: Colors.border, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7 },
-  langText: { color: Colors.text, fontSize: 13, fontWeight: '700' },
+  langText: { color: Colors.text, fontSize: 14, fontWeight: '700' },
   langRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 12, paddingBottom: 8 },
   langChip: { borderRadius: 14, borderWidth: 1, borderColor: Colors.border, paddingHorizontal: 10, paddingVertical: 5, backgroundColor: 'rgba(255,255,255,0.04)' },
   langChipOn: { backgroundColor: Colors.primary, borderColor: Colors.primary },
-  langChipText: { color: Colors.text, fontSize: 12, fontWeight: '600' },
+  langChipText: { color: Colors.text, fontSize: 13, fontWeight: '600' },
   runBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(34,197,94,0.15)', borderWidth: 1, borderColor: 'rgba(34,197,94,0.3)', borderRadius: 8, paddingHorizontal: 14, paddingVertical: 8 },
-  runText: { color: '#22c55e', fontSize: 13, fontWeight: '800' },
+  runText: { color: '#22c55e', fontSize: 14, fontWeight: '800' },
   submitBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: Colors.primary, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 8 },
-  submitText: { color: '#fff', fontSize: 13, fontWeight: '800' },
+  submitText: { color: '#fff', fontSize: 14, fontWeight: '800' },
   dim: { opacity: 0.55 },
 
   paneTabs: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: Colors.border },
   paneTab: { flex: 1, alignItems: 'center', paddingVertical: 9, borderBottomWidth: 2, borderBottomColor: 'transparent' },
   paneTabOn: { borderBottomColor: Colors.primary },
-  paneTabText: { color: Colors.muted, fontSize: 12, fontWeight: '700' },
+  paneTabText: { color: Colors.muted, fontSize: 13, fontWeight: '700' },
   paneTabTextOn: { color: '#fff' },
 
   fileBar: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 12, paddingVertical: 5, backgroundColor: '#0b0b12' },
-  fileName: { color: Colors.muted, fontSize: 11, fontFamily: MONO },
-  cursor: { color: Colors.muted, fontSize: 11, fontFamily: MONO },
+  fileName: { color: Colors.muted, fontSize: 12, fontFamily: MONO },
+  cursor: { color: Colors.muted, fontSize: 12, fontFamily: MONO },
 
   inputSection: { borderTopWidth: 1, borderTopColor: Colors.border, backgroundColor: Colors.bg2 },
   inputHeader: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 9, gap: 8 },
-  inputTitle: { flex: 1, color: Colors.text, fontSize: 12, fontWeight: '700', fontFamily: MONO },
+  inputTitle: { flex: 1, color: Colors.text, fontSize: 13, fontWeight: '700', fontFamily: MONO },
   sampleBtn: { backgroundColor: 'rgba(108,71,255,0.15)', borderRadius: 6, paddingHorizontal: 9, paddingVertical: 4 },
-  sampleBtnText: { color: Colors.purple, fontSize: 11, fontWeight: '700' },
-  toggle: { color: Colors.muted, fontSize: 11 },
-  stdin: { minHeight: 70, maxHeight: 140, marginHorizontal: 12, marginBottom: 10, padding: 10, borderRadius: 8, backgroundColor: 'rgba(0,0,0,0.4)', borderWidth: 1, borderColor: Colors.border, color: Colors.text, fontFamily: MONO, fontSize: 13, textAlignVertical: 'top' },
+  sampleBtnText: { color: Colors.purple, fontSize: 12, fontWeight: '700' },
+  toggle: { color: Colors.muted, fontSize: 12 },
+  stdin: { minHeight: 70, maxHeight: 140, marginHorizontal: 12, marginBottom: 10, padding: 10, borderRadius: 8, backgroundColor: 'rgba(0,0,0,0.4)', borderWidth: 1, borderColor: Colors.border, color: Colors.text, fontFamily: MONO, fontSize: 14, textAlignVertical: 'top' },
 
   paneBody: { padding: 14, paddingBottom: 40 },
   section: { marginBottom: 14 },
-  sectionTitle: { color: Colors.purple, fontSize: 12, fontWeight: '800', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.4 },
-  body: { color: Colors.text, fontSize: 14, lineHeight: 21 },
+  sectionTitle: { color: Colors.purple, fontSize: 13, fontWeight: '800', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.4 },
+  body: { color: Colors.text, fontSize: 15, lineHeight: 22 },
   hint: { backgroundColor: 'rgba(245,158,11,0.08)', borderWidth: 1, borderColor: 'rgba(245,158,11,0.25)', borderRadius: 10, padding: 10, marginBottom: 14 },
-  hintText: { color: '#fcd34d', fontSize: 13, lineHeight: 19 },
+  hintText: { color: '#fcd34d', fontSize: 14, lineHeight: 20 },
   sample: { marginBottom: 10, padding: 10, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.03)', borderWidth: 1, borderColor: Colors.border },
-  sampleTitle: { color: '#fff', fontSize: 13, fontWeight: '700', marginBottom: 6 },
-  sampleLabel: { color: Colors.muted, fontSize: 11, fontWeight: '700', marginTop: 4, marginBottom: 3 },
+  sampleTitle: { color: '#fff', fontSize: 14, fontWeight: '700', marginBottom: 6 },
+  sampleLabel: { color: Colors.muted, fontSize: 12, fontWeight: '700', marginTop: 4, marginBottom: 3 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 6 },
-  tag: { color: Colors.purple, fontSize: 12, backgroundColor: 'rgba(167,139,250,0.1)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
+  tag: { color: Colors.purple, fontSize: 13, backgroundColor: 'rgba(167,139,250,0.1)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
 
   outHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: Colors.border },
   outTab: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8 },
   outTabOn: { backgroundColor: 'rgba(108,71,255,0.2)' },
-  outTabText: { color: Colors.muted, fontSize: 13, fontWeight: '700' },
+  outTabText: { color: Colors.muted, fontSize: 14, fontWeight: '700' },
   outTabTextOn: { color: '#fff' },
   clearBtn: { paddingHorizontal: 10, paddingVertical: 6 },
-  clearText: { color: Colors.muted, fontSize: 12, fontWeight: '700' },
+  clearText: { color: Colors.muted, fontSize: 13, fontWeight: '700' },
   console: { padding: 14, paddingBottom: 40 },
-  placeholder: { color: Colors.muted, fontSize: 13, fontStyle: 'italic', fontFamily: MONO },
-  info: { color: '#60a5fa', fontSize: 13, fontFamily: MONO },
-  errText: { color: Colors.danger, fontSize: 13, fontFamily: MONO, lineHeight: 19 },
-  noOutput: { color: Colors.muted, fontSize: 13, fontStyle: 'italic' },
+  placeholder: { color: Colors.muted, fontSize: 14, fontStyle: 'italic', fontFamily: MONO },
+  info: { color: '#60a5fa', fontSize: 14, fontFamily: MONO },
+  errText: { color: Colors.danger, fontSize: 14, fontFamily: MONO, lineHeight: 20 },
+  noOutput: { color: Colors.muted, fontSize: 14, fontStyle: 'italic' },
   banner: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7, marginBottom: 8 },
-  bannerText: { fontSize: 13, fontWeight: '800' },
+  bannerText: { fontSize: 14, fontWeight: '800' },
   pre: { backgroundColor: 'rgba(0,0,0,0.35)', borderRadius: 8, marginBottom: 6, maxHeight: 260 },
-  preText: { color: '#22c55e', fontFamily: MONO, fontSize: 13, lineHeight: 19 },
+  preText: { color: '#22c55e', fontFamily: MONO, fontSize: 14, lineHeight: 20 },
   warnBlock: { marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: Colors.border },
-  warnLabel: { color: Colors.warning, fontSize: 11, fontWeight: '700', marginBottom: 4 },
+  warnLabel: { color: Colors.warning, fontSize: 12, fontWeight: '700', marginBottom: 4 },
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 8, marginBottom: 8 },
-  statText: { color: Colors.muted, fontSize: 12, fontFamily: MONO },
+  statText: { color: Colors.muted, fontSize: 13, fontFamily: MONO },
 
   tcItem: { borderWidth: 1, borderRadius: 8, padding: 10, marginBottom: 8 },
   tcPass: { backgroundColor: 'rgba(34,197,94,0.05)', borderColor: 'rgba(34,197,94,0.15)' },
   tcFail: { backgroundColor: 'rgba(239,68,68,0.05)', borderColor: 'rgba(239,68,68,0.15)' },
-  tcHeader: { color: '#fff', fontSize: 13, fontWeight: '700' },
-  tcTime: { color: Colors.muted, fontSize: 11, fontWeight: '400' },
+  tcHeader: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  tcTime: { color: Colors.muted, fontSize: 12, fontWeight: '400' },
   tcDetail: { marginTop: 6, gap: 4 },
   tcRow: { flexDirection: 'row', gap: 6 },
-  tcLabel: { color: Colors.muted, fontSize: 12, fontWeight: '700', marginTop: 4 },
-  tcCode: { flex: 1, color: '#c4b5fd', fontFamily: MONO, fontSize: 12, marginTop: 4 },
+  tcLabel: { color: Colors.muted, fontSize: 13, fontWeight: '700', marginTop: 4 },
+  tcCode: { flex: 1, color: '#c4b5fd', fontFamily: MONO, fontSize: 13, marginTop: 4 },
 
   rankBox: { marginTop: 14, padding: 14, borderRadius: 12, backgroundColor: 'rgba(34,197,94,0.08)', borderWidth: 1, borderColor: 'rgba(34,197,94,0.2)', alignItems: 'center' },
   rankBolt: { fontSize: 22 },
-  rankLabel: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  rankLabel: { color: '#fff', fontSize: 15, fontWeight: '700' },
   rankValue: { color: '#22c55e', fontSize: 26, fontWeight: '800', marginVertical: 4 },
-  rankMeta: { color: Colors.muted, fontSize: 12 },
-  rankEmpty: { color: Colors.muted, fontSize: 13 },
+  rankMeta: { color: Colors.muted, fontSize: 13 },
+  rankEmpty: { color: Colors.muted, fontSize: 14 },
 
   historyHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
-  refresh: { color: Colors.purple, fontSize: 12, fontWeight: '700' },
+  refresh: { color: Colors.purple, fontSize: 13, fontWeight: '700' },
   histItem: { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: Colors.border },
-  histStatus: { fontSize: 13, fontWeight: '800' },
-  histMeta: { color: Colors.muted, fontSize: 11, marginTop: 3, fontFamily: MONO },
+  histStatus: { fontSize: 14, fontWeight: '800' },
+  histMeta: { color: Colors.muted, fontSize: 12, marginTop: 3, fontFamily: MONO },
 });

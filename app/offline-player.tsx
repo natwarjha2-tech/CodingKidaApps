@@ -1,4 +1,5 @@
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { useLocalSearchParams, router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Video from 'react-native-video';
@@ -35,6 +36,7 @@ export default function OfflinePlayerScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
+      <StatusBar style="light" />
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()}>
           <Text style={styles.backBtn}>←</Text>
@@ -85,8 +87,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16, paddingVertical: 12,
     backgroundColor: Colors.card2, borderTopWidth: 1, borderTopColor: Colors.border,
   },
-  infoIcon: { fontSize: 14 },
-  infoText: { color: Colors.success, fontSize: 12, fontWeight: '600' },
+  infoIcon: { fontSize: 15 },
+  infoText: { color: Colors.success, fontSize: 13, fontWeight: '600' },
   errorState: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   errorEmoji: { fontSize: 48, marginBottom: Spacing.md },
   errorText: { color: Colors.muted, fontSize: Typography.sm },

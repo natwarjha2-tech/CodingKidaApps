@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react';
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity, ActivityIndicator, Alert, TextInput } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity, ActivityIndicator, Alert, TextInput, type ScrollViewInstance } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -7,7 +7,7 @@ import { apiClient } from '@/api';
 import { coinCard } from '@/utils/activityCard.util';
 import { ActivityCard, activityWhen } from '@/components/common/ActivityCard';
 import type { CoinTransaction } from '@/types';
-import { Colors } from '@/theme';
+import { LightColors as Colors } from '@/theme';
 
 type CoinTx = CoinTransaction;
 
@@ -20,7 +20,7 @@ export default function CKMallScreen() {
   const [couponMsg, setCouponMsg] = useState<{ text: string; success: boolean } | null>(null);
   const [applying, setApplying] = useState(false);
   const [redeemingId, setRedeemingId] = useState<string | null>(null);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const [historyY, setHistoryY] = useState(0);
 
   // Fetch mall data (balance + offers)
@@ -119,7 +119,7 @@ export default function CKMallScreen() {
         <TouchableOpacity onPress={() => router.back()}>
           <Text style={styles.backBtn}>←</Text>
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>CK Mall</Text>
+        <Text style={styles.headerTitle}>🛍️ CK Mall</Text>
         <View style={{ width: 50 }} />
       </View>
 
@@ -237,16 +237,16 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 16, paddingVertical: 14,
-    borderBottomWidth: 1, borderBottomColor: Colors.border,
+    borderBottomWidth: 1, borderBottomColor: Colors.border, backgroundColor: '#FFFFFF',
   },
-  backBtn: { color: Colors.primary, fontSize: 20, fontWeight: '600', paddingRight: 8 },
-  headerTitle: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  backBtn: { color: '#1E2233', fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
+  headerTitle: { color: '#1E2233', fontSize: 18, fontWeight: '800' },
   content: { padding: 16 },
   loadingState: { alignItems: 'center', padding: 60, gap: 12 },
-  loadingText: { color: Colors.muted, fontSize: 14 },
+  loadingText: { color: Colors.muted, fontSize: 15 },
   emptyState: { alignItems: 'center', padding: 40 },
   emptyEmoji: { fontSize: 40, marginBottom: 12 },
-  emptyText: { color: Colors.muted, fontSize: 13, textAlign: 'center' },
+  emptyText: { color: Colors.muted, fontSize: 14, textAlign: 'center' },
 
   // Balance
   balanceCard: {
@@ -255,64 +255,64 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: 'rgba(245,158,11,0.2)',
   },
   balanceValue: { fontSize: 28, fontWeight: '800', color: Colors.coin, marginBottom: 4 },
-  balanceLabel: { color: Colors.muted, fontSize: 13 },
+  balanceLabel: { color: Colors.muted, fontSize: 14 },
   historyBtn: {
     marginTop: 14, backgroundColor: 'rgba(245,158,11,0.15)',
     borderWidth: 1, borderColor: 'rgba(245,158,11,0.35)',
     borderRadius: 20, paddingHorizontal: 18, paddingVertical: 8,
   },
-  historyBtnText: { color: Colors.coin, fontSize: 13, fontWeight: '700' },
+  historyBtnText: { color: Colors.coin, fontSize: 14, fontWeight: '700' },
 
   // Redemption history
-  historySub: { color: Colors.muted, fontSize: 12, marginTop: 4, marginBottom: 14 },
+  historySub: { color: Colors.muted, fontSize: 13, marginTop: 4, marginBottom: 14 },
   historyEmpty: {
-    backgroundColor: 'rgba(255,255,255,0.02)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: 'rgba(15,23,42,0.024)', borderWidth: 1, borderColor: 'rgba(15,23,42,0.096)',
     borderStyle: 'dashed', borderRadius: 14, padding: 22, alignItems: 'center',
   },
-  historyEmptyText: { color: Colors.muted, fontSize: 13, textAlign: 'center' },
+  historyEmptyText: { color: Colors.muted, fontSize: 14, textAlign: 'center' },
   historyList: { gap: 4 },
   historyBadge: {
     backgroundColor: 'rgba(34,197,94,0.15)', borderWidth: 1, borderColor: 'rgba(34,197,94,0.35)',
     borderRadius: 20, paddingHorizontal: 12, paddingVertical: 4,
   },
-  historyBadgeText: { color: Colors.success, fontSize: 12, fontWeight: '800' },
+  historyBadgeText: { color: Colors.success, fontSize: 13, fontWeight: '800' },
 
   // Coupon
   couponCard: {
     backgroundColor: Colors.card2, borderRadius: 16, padding: 18,
     marginBottom: 20, borderWidth: 1, borderColor: Colors.border,
   },
-  couponTitle: { color: '#fff', fontSize: 14, fontWeight: '700', marginBottom: 4 },
-  couponSub: { color: Colors.muted, fontSize: 11.5, marginBottom: 12, lineHeight: 16 },
+  couponTitle: { color: '#1E2233', fontSize: 15, fontWeight: '700', marginBottom: 4 },
+  couponSub: { color: Colors.muted, fontSize: 12.5, marginBottom: 12, lineHeight: 17 },
   couponRow: { flexDirection: 'row', gap: 8, alignItems: 'stretch' },
   couponInput: {
-    flex: 1, minWidth: 0, backgroundColor: 'rgba(255,255,255,0.04)',
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', borderRadius: 10,
-    paddingHorizontal: 12, paddingVertical: 12, color: '#fff', fontSize: 13,
+    flex: 1, minWidth: 0, backgroundColor: 'rgba(15,23,42,0.048)',
+    borderWidth: 1, borderColor: 'rgba(15,23,42,0.12)', borderRadius: 10,
+    paddingHorizontal: 12, paddingVertical: 12, color: '#1E2233', fontSize: 14,
     textTransform: 'uppercase',
   },
   couponBtn: {
     backgroundColor: Colors.primary, borderRadius: 10,
     paddingHorizontal: 16, justifyContent: 'center', alignItems: 'center',
   },
-  couponBtnText: { color: '#fff', fontSize: 14, fontWeight: '700' },
-  couponMsg: { marginTop: 8, fontSize: 12, fontWeight: '600' },
+  couponBtnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  couponMsg: { marginTop: 8, fontSize: 13, fontWeight: '600' },
 
   // Offers
-  sectionTitle: { color: '#fff', fontSize: 15, fontWeight: '700', marginBottom: 14 },
+  sectionTitle: { color: '#1E2233', fontSize: 15, fontWeight: '700', marginBottom: 14 },
   offersGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   offerCard: {
     width: '47%', backgroundColor: Colors.card2, borderRadius: 16, padding: 16,
     borderWidth: 1, borderColor: Colors.border,
   },
   offerIcon: { fontSize: 28, marginBottom: 8 },
-  offerTitle: { color: '#fff', fontSize: 13, fontWeight: '700', marginBottom: 4 },
-  offerDesc: { color: Colors.muted, fontSize: 11, marginBottom: 12, lineHeight: 16 },
+  offerTitle: { color: '#1E2233', fontSize: 14, fontWeight: '700', marginBottom: 4 },
+  offerDesc: { color: Colors.muted, fontSize: 12, marginBottom: 12, lineHeight: 17 },
   redeemBtn: {
     backgroundColor: '#f59e0b',
     borderRadius: 8, paddingVertical: 10, alignItems: 'center',
   },
-  redeemBtnDisabled: { backgroundColor: 'rgba(255,255,255,0.08)' },
-  redeemBtnText: { color: '#000', fontSize: 12, fontWeight: '700' },
+  redeemBtnDisabled: { backgroundColor: 'rgba(15,23,42,0.096)' },
+  redeemBtnText: { color: '#000', fontSize: 13, fontWeight: '700' },
   redeemBtnTextDisabled: { color: Colors.muted },
 });

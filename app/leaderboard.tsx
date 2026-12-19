@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react';
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { EmptyState } from '@/components/fun';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 import { useDashboard } from '@/hooks';
 import { leaderboardApi, weeklyCodingApi } from '@/api';
 import { RankBoard } from '@/components/leaderboard/RankBoard';
-import { Colors } from '@/theme';
+import { LightColors as Colors } from '@/theme';
 
 /** Pill id for the Weekly Coding Challenge board (not a course). */
 const WEEKLY = '__weekly__';
@@ -50,7 +51,7 @@ export default function LeaderboardScreen() {
         <TouchableOpacity onPress={() => router.back()}>
           <Text style={styles.backBtn}>←</Text>
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Leaderboard</Text>
+        <Text style={styles.headerTitle}>🏆 Leaderboard</Text>
         <View style={{ width: 50 }} />
       </View>
 
@@ -100,14 +101,7 @@ export default function LeaderboardScreen() {
               <Text style={styles.loadingText}>Loading this week's solvers...</Text>
             </View>
           ) : !weekly.data?.leaderboard?.length ? (
-            <View style={styles.emptyState}>
-              <Text style={styles.emptyEmoji}>💻</Text>
-              <Text style={styles.emptyTitle}>Nobody has solved it yet</Text>
-              <Text style={styles.emptyText}>Be the first to solve this week's coding challenge and win 15 coins!</Text>
-              <TouchableOpacity style={styles.weeklyBtn} onPress={() => router.push('/weekly-challenge' as never)}>
-                <Text style={styles.weeklyBtnText}>Open Weekly Challenge</Text>
-              </TouchableOpacity>
-            </View>
+            <EmptyState emoji="💻" title="Nobody has solved it yet" message="Be the first to solve this week's coding challenge and win 15 coins!" />
           ) : (
             <>
               <Text style={styles.weeklyHint}>First to solve ranks first · weeks = challenges solved in total</Text>
@@ -127,22 +121,14 @@ export default function LeaderboardScreen() {
             </>
           )
         ) : !courseId ? (
-          <View style={styles.emptyState}>
-            <Text style={styles.emptyEmoji}>📚</Text>
-            <Text style={styles.emptyTitle}>No courses enrolled</Text>
-            <Text style={styles.emptyText}>Enroll in a course to see leaderboard rankings.</Text>
-          </View>
+          <EmptyState emoji="📚" title="No courses enrolled" message="Enroll in a course to see leaderboard rankings." />
         ) : isLoading ? (
           <View style={styles.loadingState}>
             <ActivityIndicator color={Colors.primary} size="large" />
             <Text style={styles.loadingText}>Loading leaderboard...</Text>
           </View>
         ) : leaderboard.length === 0 ? (
-          <View style={styles.emptyState}>
-            <Text style={styles.emptyEmoji}>🏆</Text>
-            <Text style={styles.emptyTitle}>No leaderboard data yet</Text>
-            <Text style={styles.emptyText}>No students are enrolled in this course yet.</Text>
-          </View>
+          <EmptyState emoji="🏆" title="No leaderboard data yet" message="No students are enrolled in this course yet." />
         ) : (
           <>
             <View style={styles.scoreNote}>
@@ -189,10 +175,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
+    borderBottomColor: Colors.border, backgroundColor: '#FFFFFF',
   },
-  backBtn: { color: Colors.primary, fontSize: 20, fontWeight: '600', paddingRight: 8 },
-  headerTitle: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  backBtn: { color: '#1E2233', fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
+  headerTitle: { color: '#1E2233', fontSize: 18, fontWeight: '800' },
   content: { padding: 16, paddingTop: 8 },
 
   // Course Pills
@@ -211,16 +197,16 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primaryLight,
     borderColor: Colors.primary,
   },
-  pillText: { color: Colors.muted, fontSize: 13, fontWeight: '600' },
+  pillText: { color: Colors.muted, fontSize: 14, fontWeight: '600' },
   pillTextActive: { color: Colors.primary },
 
   // Loading / Empty
   loadingState: { alignItems: 'center', padding: 40, gap: 12 },
-  loadingText: { color: Colors.muted, fontSize: 14 },
+  loadingText: { color: Colors.muted, fontSize: 15 },
   emptyState: { alignItems: 'center', padding: 40 },
   emptyEmoji: { fontSize: 48, marginBottom: 16 },
-  emptyTitle: { color: '#fff', fontSize: 16, fontWeight: '700', marginBottom: 8 },
-  emptyText: { color: Colors.muted, fontSize: 14, textAlign: 'center' },
+  emptyTitle: { color: '#1E2233', fontSize: 16, fontWeight: '700', marginBottom: 8 },
+  emptyText: { color: Colors.muted, fontSize: 15, textAlign: 'center' },
 
   // Current User Card
   currentUserCard: {
@@ -231,9 +217,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.primary,
   },
-  currentUserLabel: { color: Colors.primary, fontSize: 12, fontWeight: '600', marginBottom: 4 },
+  currentUserLabel: { color: Colors.primary, fontSize: 13, fontWeight: '600', marginBottom: 4 },
   currentUserRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  currentUserRank: { color: '#fff', fontSize: 24, fontWeight: '800' },
+  currentUserRank: { color: '#1E2233', fontSize: 24, fontWeight: '800' },
   currentUserScore: { color: Colors.primary, fontSize: 18, fontWeight: '700' },
 
   // Leaderboard Rows
@@ -258,26 +244,26 @@ const styles = StyleSheet.create({
   },
   rankWrap: { width: 36, alignItems: 'center' },
   rankMedal: { fontSize: 22 },
-  rankNumber: { color: Colors.muted, fontSize: 14, fontWeight: '700' },
+  rankNumber: { color: Colors.muted, fontSize: 15, fontWeight: '700' },
   entryInfo: { flex: 1 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  entryName: { color: '#fff', fontSize: 14, fontWeight: '600', flexShrink: 1 },
-  entryMeta: { color: Colors.muted, fontSize: 11, marginTop: 3 },
+  entryName: { color: '#1E2233', fontSize: 15, fontWeight: '600', flexShrink: 1 },
+  entryMeta: { color: Colors.muted, fontSize: 12, marginTop: 3 },
   youBadge: {
     backgroundColor: Colors.primary,
     borderRadius: 8,
     paddingHorizontal: 6,
     paddingVertical: 2,
   },
-  youBadgeText: { color: '#fff', fontSize: 10, fontWeight: '700' },
-  entryScore: { color: Colors.success, fontSize: 14, fontWeight: '700' },
-  weeklyHint: { color: Colors.muted, fontSize: 11.5, marginBottom: 10 },
+  youBadgeText: { color: '#fff', fontSize: 11.5, fontWeight: '700' },
+  entryScore: { color: Colors.success, fontSize: 15, fontWeight: '700' },
+  weeklyHint: { color: Colors.muted, fontSize: 12.5, marginBottom: 10 },
   scoreNote: {
     marginBottom: 12, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12,
     backgroundColor: 'rgba(124,58,237,0.12)', borderWidth: 1, borderColor: 'rgba(167,139,250,0.3)',
   },
-  scoreNoteText: { color: '#ddd6fe', fontSize: 11.5, lineHeight: 16 },
-  scoreNoteBold: { color: '#fff', fontWeight: '800' },
-  weeklyBtn: { marginTop: 16, backgroundColor: Colors.primary, borderRadius: 12, paddingHorizontal: 18, paddingVertical: 11 },
-  weeklyBtnText: { color: '#fff', fontSize: 13.5, fontWeight: '800' },
+  scoreNoteText: { color: '#5B21B6', fontSize: 12.5, lineHeight: 17 },
+  scoreNoteBold: { color: '#1E2233', fontWeight: '800' },
+  weeklyBtn: { marginTop: 16, backgroundColor: Colors.primary, borderRadius: 12, paddingHorizontal: 18, paddingVertical: 11, borderBottomWidth: 4, borderBottomColor: '#4B2BD6' },
+  weeklyBtnText: { color: '#fff', fontSize: 14.5, fontWeight: '800' },
 });

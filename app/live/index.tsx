@@ -13,12 +13,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View, Text, ScrollView, StyleSheet, TouchableOpacity, ActivityIndicator, RefreshControl,
 } from 'react-native';
+import { EmptyState } from '@/components/fun';
 import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 import { liveApi, type LiveClass } from '@/api/live.api';
 import { hasJoinedLive } from '@/utils/liveJoined';
-import { Colors } from '@/theme';
+import { LightColors as Colors } from '@/theme';
 
 // "Starts in 2d 5h" / "Starts in 3h 12m" / "Starts in 12m 08s" / "Starting now"
 // (mirrors desktop live.js _liveCountdownText).
@@ -142,7 +143,7 @@ export default function LiveClassesScreen() {
         <TouchableOpacity onPress={() => router.back()}>
           <Text style={styles.backBtn}>←</Text>
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Live Classes</Text>
+        <Text style={styles.headerTitle}>🔴 Live Classes</Text>
         <TouchableOpacity onPress={() => router.push('/live/recordings' as never)} hitSlop={8}>
           <Text style={styles.recLink}>🎬</Text>
         </TouchableOpacity>
@@ -154,25 +155,17 @@ export default function LiveClassesScreen() {
           <Text style={styles.loadingText}>Loading live classes…</Text>
         </View>
       ) : featureOff ? (
-        <View style={styles.emptyState}>
-          <Text style={styles.emptyEmoji}>📡</Text>
-          <Text style={styles.emptyTitle}>Live classes aren’t enabled yet</Text>
-          <Text style={styles.emptyText}>Check back soon — your teacher will go live here.</Text>
-        </View>
+        <EmptyState emoji="📡" title="Live classes aren’t enabled yet" message="Check back soon — your teacher will go live here." />
       ) : (
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
           refreshControl={
-            <RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={Colors.primary} />
+            <RefreshControl refreshing={isRefetching} onRefresh={async () => { await refetch(); }} tintColor={Colors.primary} />
           }
         >
           {classes.length === 0 ? (
-            <View style={styles.emptyState}>
-              <Text style={styles.emptyEmoji}>🎥</Text>
-              <Text style={styles.emptyTitle}>No live classes right now</Text>
-              <Text style={styles.emptyText}>Scheduled and live classes show up here. Pull to refresh.</Text>
-            </View>
+            <EmptyState emoji="🎥" title="No live classes right now" message="Scheduled and live classes show up here. Pull to refresh." />
           ) : (
             <>
               {subjects.length > 1 && (
@@ -252,26 +245,26 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 16, paddingVertical: 14,
-    borderBottomWidth: 1, borderBottomColor: Colors.border,
+    borderBottomWidth: 1, borderBottomColor: Colors.border, backgroundColor: '#FFFFFF',
   },
-  backBtn: { color: Colors.primary, fontSize: 20, fontWeight: '600', paddingRight: 8, width: 28 },
+  backBtn: { color: '#1E2233', fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
   recLink: { fontSize: 20, width: 28, textAlign: 'right' },
-  headerTitle: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  headerTitle: { color: '#1E2233', fontSize: 18, fontWeight: '800' },
   content: { padding: 16, gap: 12 },
 
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: 'rgba(15,23,42,0.06)', borderWidth: 1, borderColor: Colors.border,
   },
   chipActive: { backgroundColor: 'rgba(108,71,255,0.15)', borderColor: Colors.primary },
-  chipText: { color: Colors.muted, fontSize: 12, fontWeight: '600' },
+  chipText: { color: Colors.muted, fontSize: 13, fontWeight: '600' },
   chipTextActive: { color: Colors.primary },
-  chipCount: { fontSize: 11, opacity: 0.7 },
+  chipCount: { fontSize: 12, opacity: 0.7 },
   group: { gap: 12 },
   groupHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  groupTitle: { flex: 1, color: '#fff', fontSize: 15, fontWeight: '800' },
-  groupCount: { color: Colors.muted, fontSize: 12, fontWeight: '600' },
+  groupTitle: { flex: 1, color: '#1E2233', fontSize: 15, fontWeight: '800' },
+  groupCount: { color: Colors.muted, fontSize: 13, fontWeight: '600' },
 
   card: {
     backgroundColor: Colors.card2, borderRadius: 16, padding: 16,
@@ -280,21 +273,21 @@ const styles = StyleSheet.create({
   cardInfo: { gap: 6 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   liveDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: Colors.danger },
-  cardTitle: { color: '#fff', fontSize: 16, fontWeight: '700', flex: 1 },
-  cardMeta: { color: Colors.muted, fontSize: 13 },
-  cardAgenda: { color: Colors.muted, fontSize: 12, opacity: 0.8, fontStyle: 'italic' },
+  cardTitle: { color: '#1E2233', fontSize: 16, fontWeight: '700', flex: 1 },
+  cardMeta: { color: Colors.muted, fontSize: 14 },
+  cardAgenda: { color: Colors.muted, fontSize: 13, opacity: 0.8, fontStyle: 'italic' },
 
   cardActions: { alignItems: 'flex-start' },
   btn: { paddingVertical: 10, paddingHorizontal: 18, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   btnDanger: { backgroundColor: Colors.danger },
-  btnDangerText: { color: '#fff', fontSize: 14, fontWeight: '700' },
-  btnDisabled: { backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: Colors.border },
-  btnDisabledText: { color: Colors.muted, fontSize: 14, fontWeight: '600' },
+  btnDangerText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  btnDisabled: { backgroundColor: 'rgba(15,23,42,0.048)', borderWidth: 1, borderColor: Colors.border },
+  btnDisabledText: { color: Colors.muted, fontSize: 15, fontWeight: '600' },
 
   loadingState: { alignItems: 'center', padding: 60, gap: 12 },
-  loadingText: { color: Colors.muted, fontSize: 14 },
+  loadingText: { color: Colors.muted, fontSize: 15 },
   emptyState: { alignItems: 'center', padding: 48, gap: 10 },
   emptyEmoji: { fontSize: 44 },
-  emptyTitle: { color: '#fff', fontSize: 17, fontWeight: '700', textAlign: 'center' },
-  emptyText: { color: Colors.muted, fontSize: 14, textAlign: 'center', lineHeight: 20 },
+  emptyTitle: { color: '#1E2233', fontSize: 17, fontWeight: '700', textAlign: 'center' },
+  emptyText: { color: Colors.muted, fontSize: 15, textAlign: 'center', lineHeight: 21 },
 });

@@ -111,8 +111,8 @@ const s = StyleSheet.create({
   gmIcon: { width: 46, height: 46, borderRadius: 14, backgroundColor: '#FF8A3D', alignItems: 'center', justifyContent: 'center' },
   gmEmoji: { fontSize: 24 },
   gmTitle: { color: '#1E2233', fontSize: 16, fontWeight: '900' },
-  gmBeta: { color: '#FF6A00', fontSize: 11, fontWeight: '900' },
-  gmSub: { color: '#7A6A5C', fontSize: 12, fontWeight: '600', marginTop: 2 },
+  gmBeta: { color: '#FF6A00', fontSize: 12, fontWeight: '900' },
+  gmSub: { color: '#7A6A5C', fontSize: 13, fontWeight: '600', marginTop: 2 },
   gmGo: { color: '#FF6A00', fontSize: 26, fontWeight: '400' },
   card: {
     marginHorizontal: 16, marginBottom: 14, borderRadius: 24, padding: 16, overflow: 'hidden',
@@ -127,9 +127,9 @@ const s = StyleSheet.create({
   topRow: { flexDirection: 'row', alignItems: 'center' },
   textCol: { flex: 1, paddingRight: 8 },
   newPill: { alignSelf: 'flex-start', backgroundColor: '#FFC400', borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3, marginBottom: 8 },
-  newText: { color: '#3B2A00', fontSize: 10, fontWeight: '900', letterSpacing: 0.6 },
+  newText: { color: '#3B2A00', fontSize: 11.5, fontWeight: '900', letterSpacing: 0.6 },
   title: { color: '#fff', fontSize: 26, fontWeight: '900', letterSpacing: 0.2 },
-  sub: { color: 'rgba(255,255,255,0.88)', fontSize: 12.5, fontWeight: '600', lineHeight: 17, marginTop: 3 },
+  sub: { color: 'rgba(255,255,255,0.88)', fontSize: 13.5, fontWeight: '600', lineHeight: 18, marginTop: 3 },
 
   tile: {
     width: 78, height: 78, borderRadius: 22, alignItems: 'center', justifyContent: 'center',
@@ -137,17 +137,17 @@ const s = StyleSheet.create({
   },
   tileEmoji: { fontSize: 40 },
   braces: { position: 'absolute', right: -8, bottom: -8, backgroundColor: '#22C55E', borderRadius: 10, paddingHorizontal: 7, paddingVertical: 3 },
-  bracesText: { color: '#fff', fontSize: 11, fontWeight: '900' },
+  bracesText: { color: '#fff', fontSize: 12, fontWeight: '900' },
 
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 14 },
   chip: {
-    color: '#fff', fontSize: 11.5, fontWeight: '800', backgroundColor: 'rgba(255,255,255,0.18)',
+    color: '#fff', fontSize: 12.5, fontWeight: '800', backgroundColor: 'rgba(255,255,255,0.18)',
     borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5, overflow: 'hidden',
   },
 
   bottomRow: { flexDirection: 'row', alignItems: 'center', marginTop: 14, gap: 10 },
   statsCol: { flex: 1 },
-  stats: { color: 'rgba(255,255,255,0.92)', fontSize: 12, fontWeight: '700', lineHeight: 17 },
+  stats: { color: 'rgba(255,255,255,0.92)', fontSize: 13, fontWeight: '700', lineHeight: 18 },
   play: { backgroundColor: '#fff', borderRadius: 16, paddingHorizontal: 18, paddingVertical: 10 },
-  playText: { color: VIOLET, fontSize: 14, fontWeight: '900' },
+  playText: { color: VIOLET, fontSize: 15, fontWeight: '900' },
 });

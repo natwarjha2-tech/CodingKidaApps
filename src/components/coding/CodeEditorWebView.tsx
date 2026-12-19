@@ -17,7 +17,7 @@
  * open the editor loads from the phone. Unmounted when the screen closes, so it
  * uses no memory in the background.
  */
-import { forwardRef, useImperativeHandle, useMemo, useRef } from 'react';
+import { forwardRef, useImperativeHandle, useMemo, useRef, type ComponentRef } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 
@@ -199,7 +199,7 @@ export const CodeEditorWebView = forwardRef<CodeEditorHandle, Props>(function Co
   { initialCode, mode, theme, fontSize, onChange, onCursor, onReady, style },
   ref
 ) {
-  const webRef = useRef<WebView>(null);
+  const webRef = useRef<ComponentRef<typeof WebView>>(null);
   // HTML is built ONCE from the initial values; later changes go through the
   // imperative API so the WebView never reloads (no lost edits / undo history).
   const html = useMemo(

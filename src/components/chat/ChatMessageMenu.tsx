@@ -6,7 +6,7 @@ import {
 import { chatApi, type ChatKind } from '@/api';
 import { serverMessage } from '@/utils/apiErrors';
 import { REPORT_REASONS, REPORT_NOTE_MAX } from '@/utils/chatReportReasons';
-import { Colors } from '@/theme';
+import { LightColors as Colors } from '@/theme';
 
 export interface MenuTarget {
   kind: ChatKind;
@@ -145,20 +145,20 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.5)' },
   fill: { flex: 1 },
   sheet: { backgroundColor: Colors.card2, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 18, paddingBottom: 28 },
-  title: { color: '#fff', fontSize: 16, fontWeight: '700', marginBottom: 12 },
+  title: { color: '#1E2233', fontSize: 16, fontWeight: '700', marginBottom: 12 },
   row: { paddingVertical: 14, borderTopWidth: 1, borderTopColor: Colors.border },
-  rowText: { color: '#fff', fontSize: 15, fontWeight: '600' },
+  rowText: { color: '#1E2233', fontSize: 15, fontWeight: '600' },
   cancel: { alignItems: 'center', paddingVertical: 14, marginTop: 4 },
-  cancelText: { color: Colors.muted, fontSize: 14, fontWeight: '600' },
+  cancelText: { color: Colors.muted, fontSize: 15, fontWeight: '600' },
   reasonRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderTopWidth: 1, borderTopColor: Colors.border },
   radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: Colors.muted },
   radioOn: { borderColor: Colors.primary, backgroundColor: Colors.primary },
-  reasonText: { flex: 1, color: '#fff', fontSize: 14 },
+  reasonText: { flex: 1, color: '#1E2233', fontSize: 15 },
   input: {
-    backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: Colors.border, borderRadius: 10,
-    padding: 12, color: '#fff', fontSize: 14, minHeight: 80, textAlignVertical: 'top', marginTop: 8,
+    backgroundColor: 'rgba(15,23,42,0.06)', borderWidth: 1, borderColor: Colors.border, borderRadius: 10,
+    padding: 12, color: '#1E2233', fontSize: 15, minHeight: 80, textAlignVertical: 'top', marginTop: 8,
   },
-  hint: { color: Colors.muted, fontSize: 12, lineHeight: 18, marginTop: 10 },
+  hint: { color: Colors.muted, fontSize: 13, lineHeight: 19, marginTop: 10 },
   send: { backgroundColor: Colors.primary, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 12 },
   sendOff: { opacity: 0.5 },
   sendText: { color: '#fff', fontSize: 15, fontWeight: '700' },

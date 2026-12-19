@@ -12,7 +12,7 @@ import {
   buildWeeklyReportMessage, normalizeWhatsAppNumber, maskNumber, sendReportOnWhatsApp, type WeeklyReportInput,
 } from '@/utils/weeklyReport.util';
 import { enableWeeklyReminder, disableWeeklyReminder, isWeeklyReminderOn } from '@/services/weeklyReportReminder';
-import { Colors } from '@/theme';
+import { LightColors as Colors } from '@/theme';
 
 interface Props {
   /** Everything except the names, which come from the profile. */
@@ -101,13 +101,13 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 },
   iconBox: { width: 44, height: 44, borderRadius: 14, backgroundColor: 'rgba(37,211,102,0.18)', alignItems: 'center', justifyContent: 'center' },
   icon: { fontSize: 22 },
-  title: { color: '#fff', fontSize: 15, fontWeight: '800' },
-  sub: { color: Colors.muted, fontSize: 12, marginTop: 2, lineHeight: 17 },
+  title: { color: '#1E2233', fontSize: 15, fontWeight: '800' },
+  sub: { color: Colors.muted, fontSize: 13, marginTop: 2, lineHeight: 18 },
   sendBtn: { backgroundColor: '#25D366', borderRadius: 12, paddingVertical: 13, alignItems: 'center' },
-  sendText: { color: '#fff', fontSize: 14, fontWeight: '900' },
+  sendText: { color: '#fff', fontSize: 15, fontWeight: '900' },
   addLink: { alignSelf: 'center', paddingVertical: 8 },
-  addLinkText: { color: '#25D366', fontSize: 13, fontWeight: '800' },
-  remRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.08)' },
-  remTitle: { color: Colors.text, fontSize: 13, fontWeight: '700' },
-  remSub: { color: Colors.muted, fontSize: 11, marginTop: 2 },
+  addLinkText: { color: '#25D366', fontSize: 14, fontWeight: '800' },
+  remRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: 'rgba(15,23,42,0.096)' },
+  remTitle: { color: Colors.text, fontSize: 14, fontWeight: '700' },
+  remSub: { color: Colors.muted, fontSize: 12, marginTop: 2 },
 });

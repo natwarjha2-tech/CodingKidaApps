@@ -8,6 +8,7 @@
  * can be resumed if the app closes (the server timer keeps running).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { celebrate } from '@/components/fun';
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator, Alert, BackHandler, TextInput,
 } from 'react-native';
@@ -19,7 +20,7 @@ import {
   finalTestApi, type FinalTestStatus, type FinalTestStart, type FinalTestResult, type FinalTestAttemptReview,
 } from '@/api';
 import { CertificateViewer } from '@/components/finalTest/CertificateViewer';
-import { Colors } from '@/theme';
+import { LightColors as Colors } from '@/theme';
 
 type Phase = 'loading' | 'intro' | 'test' | 'submitting' | 'result' | 'claim' | 'review' | 'error';
 type ReadyStatus = Extract<FinalTestStatus, { available: true }>;
@@ -129,6 +130,7 @@ export default function FinalTestScreen() {
       const r = await finalTestApi.submit(test.attemptId, answers);
       AsyncStorage.removeItem(answersKey(test.attemptId)).catch(() => {});
       setResult(r);
+      if (r.passed) celebrate('big');
       if (r.needsCertificate) { setClaimAttemptId(test.attemptId); setName(r.suggestedName || ''); }
       refreshCourseCard();
       setPhase('result');
@@ -534,67 +536,67 @@ function Rule({ icon, text }: { icon: string; text: string }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: Colors.border },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: Colors.border, backgroundColor: '#FFFFFF' },
   back: { color: Colors.primary, fontSize: 22, fontWeight: '700' },
-  headerTitle: { flex: 1, color: '#fff', fontSize: 16, fontWeight: '700' },
+  headerTitle: { flex: 1, color: '#1E2233', fontSize: 18, fontWeight: '800' },
   body: { padding: 18, paddingBottom: 40, alignItems: 'stretch' },
   bigEmoji: { fontSize: 48, textAlign: 'center', marginBottom: 6 },
-  title: { color: '#fff', fontSize: 20, fontWeight: '800', textAlign: 'center' },
-  subtitle: { color: Colors.purple, fontSize: 13, fontWeight: '700', textAlign: 'center', marginBottom: 16, textTransform: 'uppercase', letterSpacing: 0.5 },
-  muted: { color: Colors.muted, fontSize: 13, textAlign: 'center', marginBottom: 10 },
-  mutedCenter: { color: Colors.muted, fontSize: 13, textAlign: 'center', marginVertical: 8, lineHeight: 19 },
+  title: { color: '#1E2233', fontSize: 20, fontWeight: '800', textAlign: 'center' },
+  subtitle: { color: Colors.purple, fontSize: 14, fontWeight: '700', textAlign: 'center', marginBottom: 16, textTransform: 'uppercase', letterSpacing: 0.5 },
+  muted: { color: Colors.muted, fontSize: 14, textAlign: 'center', marginBottom: 10 },
+  mutedCenter: { color: Colors.muted, fontSize: 14, textAlign: 'center', marginVertical: 8, lineHeight: 20 },
   rules: { backgroundColor: Colors.bg2, borderRadius: 14, padding: 14, gap: 10, marginBottom: 14, borderWidth: 1, borderColor: Colors.border },
   rule: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
   ruleIcon: { fontSize: 16, width: 22 },
-  ruleText: { flex: 1, color: Colors.text, fontSize: 14, lineHeight: 20 },
+  ruleText: { flex: 1, color: Colors.text, fontSize: 15, lineHeight: 21 },
   certBox: { backgroundColor: 'rgba(34,197,94,0.08)', borderColor: 'rgba(34,197,94,0.25)', borderWidth: 1, borderRadius: 14, padding: 14, marginBottom: 14, alignItems: 'center', gap: 6 },
   certTitle: { color: Colors.success, fontSize: 15, fontWeight: '800' },
-  lockText: { color: Colors.warning, fontSize: 14, textAlign: 'center', marginTop: 8, lineHeight: 20 },
-  startBtn: { backgroundColor: Colors.primary, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 10 },
+  lockText: { color: Colors.warning, fontSize: 15, textAlign: 'center', marginTop: 8, lineHeight: 21 },
+  startBtn: { backgroundColor: Colors.primary, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 10, borderBottomWidth: 4, borderBottomColor: '#4B2BD6' },
   startText: { color: '#fff', fontSize: 16, fontWeight: '800' },
-  primaryBtn: { backgroundColor: Colors.primary, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 18, marginTop: 6 },
-  primaryText: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  primaryBtn: { backgroundColor: Colors.primary, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 18, marginTop: 6, borderBottomWidth: 4, borderBottomColor: '#4B2BD6' },
+  primaryText: { color: '#fff', fontSize: 15, fontWeight: '700' },
   dim: { opacity: 0.5 },
 
   testBar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10 },
-  counter: { flex: 1, color: '#fff', fontSize: 15, fontWeight: '700' },
-  timer: { backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5 },
+  counter: { flex: 1, color: '#1E2233', fontSize: 15, fontWeight: '700' },
+  timer: { backgroundColor: 'rgba(15,23,42,0.096)', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5 },
   timerLow: { backgroundColor: Colors.danger },
-  timerText: { color: Colors.text, fontSize: 14, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  progressTrack: { height: 4, backgroundColor: 'rgba(255,255,255,0.08)' },
+  timerText: { color: Colors.text, fontSize: 15, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  progressTrack: { height: 4, backgroundColor: 'rgba(15,23,42,0.096)' },
   progressFill: { height: 4, backgroundColor: Colors.primary },
-  question: { color: '#fff', fontSize: 17, fontWeight: '700', lineHeight: 25, marginBottom: 16 },
+  question: { color: '#1E2233', fontSize: 17, fontWeight: '700', lineHeight: 25, marginBottom: 16 },
   option: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: Colors.card, borderWidth: 1.5, borderColor: Colors.border, borderRadius: 12, padding: 14, marginBottom: 10 },
   optionOn: { borderColor: Colors.primary, backgroundColor: Colors.primaryLight },
-  optLetter: { width: 28, height: 28, borderRadius: 14, textAlign: 'center', lineHeight: 28, backgroundColor: 'rgba(255,255,255,0.08)', color: Colors.text, fontWeight: '800', overflow: 'hidden' },
+  optLetter: { width: 28, height: 28, borderRadius: 14, textAlign: 'center', lineHeight: 28, backgroundColor: 'rgba(15,23,42,0.096)', color: Colors.text, fontWeight: '800', overflow: 'hidden' },
   optLetterOn: { backgroundColor: Colors.primary, color: '#fff' },
   optText: { flex: 1, color: Colors.text, fontSize: 15, lineHeight: 21 },
   paletteToggle: { alignSelf: 'center', paddingVertical: 10 },
-  paletteToggleText: { color: Colors.purple, fontSize: 13, fontWeight: '700' },
+  paletteToggleText: { color: Colors.purple, fontSize: 14, fontWeight: '700' },
   palette: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
-  dot: { width: 38, height: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: Colors.border },
+  dot: { width: 38, height: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15,23,42,0.072)', borderWidth: 1, borderColor: Colors.border },
   dotDone: { backgroundColor: 'rgba(108,71,255,0.35)', borderColor: Colors.primary },
-  dotCurrent: { borderColor: '#fff', borderWidth: 2 },
-  dotText: { color: '#fff', fontSize: 12, fontWeight: '700' },
+  dotCurrent: { borderColor: Colors.primary, borderWidth: 2 },
+  dotText: { color: '#1E2233', fontSize: 13, fontWeight: '700' },
   navBar: { flexDirection: 'row', gap: 10, padding: 12, borderTopWidth: 1, borderTopColor: Colors.border },
-  navBtn: { flex: 1, borderRadius: 12, paddingVertical: 13, alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
+  navBtn: { flex: 1, borderRadius: 12, paddingVertical: 13, alignItems: 'center', backgroundColor: 'rgba(15,23,42,0.096)' },
   navNext: { backgroundColor: Colors.primary },
   navSubmit: { backgroundColor: Colors.success },
   navText: { color: Colors.text, fontSize: 15, fontWeight: '800' },
 
   score: { fontSize: 52, fontWeight: '900', textAlign: 'center' },
-  reviewTitle: { color: Colors.purple, fontSize: 13, fontWeight: '800', marginTop: 22, marginBottom: 8, textTransform: 'uppercase' },
+  reviewTitle: { color: Colors.purple, fontSize: 14, fontWeight: '800', marginTop: 22, marginBottom: 8, textTransform: 'uppercase' },
   reviewItem: { borderRadius: 10, borderWidth: 1, padding: 12, marginBottom: 8 },
   reviewOk: { backgroundColor: 'rgba(34,197,94,0.05)', borderColor: 'rgba(34,197,94,0.2)' },
   reviewBad: { backgroundColor: 'rgba(239,68,68,0.05)', borderColor: 'rgba(239,68,68,0.2)' },
-  reviewQ: { color: '#fff', fontSize: 14, fontWeight: '700', lineHeight: 20, marginBottom: 4 },
-  reviewA: { color: Colors.text, fontSize: 13, lineHeight: 19 },
-  reviewExp: { color: Colors.muted, fontSize: 12, marginTop: 4, lineHeight: 17 },
+  reviewQ: { color: '#1E2233', fontSize: 15, fontWeight: '700', lineHeight: 21, marginBottom: 4 },
+  reviewA: { color: Colors.text, fontSize: 14, lineHeight: 20 },
+  reviewExp: { color: Colors.muted, fontSize: 13, marginTop: 4, lineHeight: 18 },
   attemptsBox: { marginBottom: 14 },
   attemptRow: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: Colors.bg2, borderRadius: 12, borderWidth: 1, borderColor: Colors.border, padding: 12, marginBottom: 8 },
-  attemptTitle: { color: '#fff', fontSize: 14, fontWeight: '700' },
-  attemptMeta: { color: Colors.muted, fontSize: 12, marginTop: 2 },
-  attemptBadge: { fontSize: 12, fontWeight: '800' },
+  attemptTitle: { color: '#1E2233', fontSize: 15, fontWeight: '700' },
+  attemptMeta: { color: Colors.muted, fontSize: 13, marginTop: 2 },
+  attemptBadge: { fontSize: 13, fontWeight: '800' },
   chev: { color: Colors.muted, fontSize: 20 },
-  nameInput: { backgroundColor: Colors.card, borderWidth: 1, borderColor: Colors.border, borderRadius: 12, padding: 14, color: '#fff', fontSize: 17, marginTop: 14, textAlign: 'center' },
+  nameInput: { backgroundColor: Colors.card, borderWidth: 1, borderColor: Colors.border, borderRadius: 12, padding: 14, color: '#1E2233', fontSize: 17, marginTop: 14, textAlign: 'center' },
 });

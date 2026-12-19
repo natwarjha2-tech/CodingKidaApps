@@ -1,9 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
+import { StatusBar } from 'expo-status-bar';
 import {
   View, Text, TextInput, TouchableOpacity,
   StyleSheet, ScrollView,
-  Keyboard, Platform,
-} from 'react-native';
+  Keyboard, Platform, type ScrollViewInstance } from 'react-native';
 import { Link, router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/hooks';
@@ -36,7 +36,7 @@ export default function SignupScreen() {
   const [legalDoc, setLegalDoc] = useState<LegalDoc | null>(null);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const { signup, isLoading } = useAuth();
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
 
   // The problem to show (under its field, or above the button) and the field marked red.
   const [problem, setProblem] = useState<SignupProblem | null>(null);
@@ -132,6 +132,7 @@ export default function SignupScreen() {
 
   return (
     <View style={styles.root}>
+      <StatusBar style="light" />
       {/* Background blobs */}
       <View style={[styles.blob, styles.blob1]} />
       <View style={[styles.blob, styles.blob2]} />
@@ -436,12 +437,12 @@ const styles = StyleSheet.create({
   logoAccent: { color: '#6366f1' },
   heroTitle: { fontSize: 32, fontWeight: '800', color: '#fff', lineHeight: 40, marginBottom: 12 },
   heroHighlight: { color: '#6366f1' },
-  heroDesc: { fontSize: 14, color: '#94a3b8', lineHeight: 22, marginBottom: 28 },
+  heroDesc: { fontSize: 15, color: '#94a3b8', lineHeight: 23, marginBottom: 28 },
   card: { backgroundColor: '#1a1830', borderRadius: 16, padding: 28, marginBottom: 20 },
   cardTitle: { fontSize: 22, fontWeight: '700', color: '#fff', marginBottom: 6 },
-  cardSubtitle: { fontSize: 13, color: '#94a3b8', marginBottom: 24 },
+  cardSubtitle: { fontSize: 14, color: '#94a3b8', marginBottom: 24 },
   formGroup: { marginBottom: 18 },
-  label: { fontSize: 13, fontWeight: '600', color: '#e2e8f0', marginBottom: 8 },
+  label: { fontSize: 14, fontWeight: '600', color: '#e2e8f0', marginBottom: 8 },
   inputWrapper: {
     flexDirection: 'row', alignItems: 'center',
     backgroundColor: 'rgba(255,255,255,0.05)',
@@ -449,27 +450,27 @@ const styles = StyleSheet.create({
     borderRadius: 10, overflow: 'hidden',
   },
   inputIcon: { paddingHorizontal: 12, fontSize: 15 },
-  input: { flex: 1, paddingVertical: 13, paddingRight: 12, color: '#fff', fontSize: 14 },
+  input: { flex: 1, paddingVertical: 13, paddingRight: 12, color: '#fff', fontSize: 15 },
   eyeBtn: { padding: 12 },
   inputBad: { borderColor: '#f87171', borderWidth: 1.5, backgroundColor: 'rgba(248,113,113,0.08)' },
-  fieldError: { color: '#fca5a5', fontSize: 13, lineHeight: 19, marginTop: 6, fontWeight: '600' },
-  fieldHint: { color: '#94a3b8', fontSize: 12, lineHeight: 18, marginTop: 6 },
+  fieldError: { color: '#fca5a5', fontSize: 14, lineHeight: 20, marginTop: 6, fontWeight: '600' },
+  fieldHint: { color: '#94a3b8', fontSize: 13, lineHeight: 19, marginTop: 6 },
   loginInsteadBtn: {
     alignSelf: 'flex-start', marginTop: 8, paddingVertical: 7, paddingHorizontal: 12, borderRadius: 8,
     backgroundColor: 'rgba(99,102,241,0.18)', borderWidth: 1, borderColor: 'rgba(129,140,248,0.5)',
   },
-  loginInsteadText: { color: '#c7d2fe', fontSize: 13, fontWeight: '700' },
+  loginInsteadText: { color: '#c7d2fe', fontSize: 14, fontWeight: '700' },
   parentBox: {
     backgroundColor: 'rgba(99,102,241,0.08)', borderWidth: 1, borderColor: 'rgba(99,102,241,0.25)',
     borderRadius: 12, padding: 14, marginBottom: 16,
   },
-  parentTitle: { fontSize: 14, fontWeight: '700', color: '#fff', marginBottom: 6 },
-  parentHint: { fontSize: 12, color: '#cbd5e1', lineHeight: 18, marginBottom: 14 },
+  parentTitle: { fontSize: 15, fontWeight: '700', color: '#fff', marginBottom: 6 },
+  parentHint: { fontSize: 13, color: '#cbd5e1', lineHeight: 19, marginBottom: 14 },
   problemBox: {
     backgroundColor: 'rgba(248,113,113,0.12)', borderWidth: 1, borderColor: 'rgba(248,113,113,0.45)',
     borderRadius: 10, padding: 12, marginBottom: 14,
   },
-  problemText: { color: '#fecaca', fontSize: 13, lineHeight: 19 },
+  problemText: { color: '#fecaca', fontSize: 14, lineHeight: 20 },
   consentLink: { color: '#a5b4fc', textDecorationLine: 'underline', fontWeight: '600' },
   termsRow: {
     flexDirection: 'row', alignItems: 'flex-start', gap: 10, padding: 12, marginBottom: 14,
@@ -481,10 +482,10 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center', marginTop: 1,
   },
   checkboxOn: { backgroundColor: '#6d28d9', borderColor: '#6d28d9' },
-  checkMark: { color: '#fff', fontSize: 14, fontWeight: '900', lineHeight: 16 },
-  termsText: { flex: 1, color: '#e2e8f0', fontSize: 13, lineHeight: 19 },
+  checkMark: { color: '#fff', fontSize: 15, fontWeight: '900', lineHeight: 17 },
+  termsText: { flex: 1, color: '#e2e8f0', fontSize: 14, lineHeight: 20 },
   readLink: { alignSelf: 'flex-start', marginTop: -6, marginBottom: 14, paddingVertical: 4 },
-  readLinkText: { color: '#a5b4fc', fontSize: 12.5, fontWeight: '700' },
+  readLinkText: { color: '#a5b4fc', fontSize: 13.5, fontWeight: '700' },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, borderRadius: 10, padding: 2 },
   chipWrapBad: { borderWidth: 1.5, borderColor: '#f87171', padding: 6 },
   chip: {
@@ -492,12 +493,12 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)', backgroundColor: 'rgba(255,255,255,0.05)',
   },
   chipOn: { backgroundColor: '#6d28d9', borderColor: '#8b5cf6' },
-  chipText: { color: '#cbd5e1', fontSize: 13, fontWeight: '600' },
+  chipText: { color: '#cbd5e1', fontSize: 14, fontWeight: '600' },
   chipTextOn: { color: '#fff' },
   signupBtn: { backgroundColor: '#6d28d9', borderRadius: 10, paddingVertical: 14, alignItems: 'center' },
   btnDisabled: { opacity: 0.6 },
   signupBtnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
   loginRow: { flexDirection: 'row', justifyContent: 'center', paddingBottom: 16 },
-  loginText: { color: '#94a3b8', fontSize: 13 },
-  loginLink: { color: '#6366f1', fontSize: 13, fontWeight: '600' },
+  loginText: { color: '#94a3b8', fontSize: 14 },
+  loginLink: { color: '#6366f1', fontSize: 14, fontWeight: '600' },
 });

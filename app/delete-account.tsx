@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { apiClient } from '@/api';
 import { useAuth } from '@/hooks';
 import { downloadMyData } from '@/services/accountExport.service';
-import { Colors } from '@/theme';
+import { LightColors as Colors } from '@/theme';
 
 /**
  * Delete account (required by Google Play and the App Store): explain what
@@ -160,7 +160,7 @@ export default function DeleteAccountScreen() {
             )}
           </View>
 
-          <TouchableOpacity onPress={() => Linking.openURL('https://www.codingkida.com/delete-account')} style={{ alignSelf: 'center', marginTop: 16 }}>
+          <TouchableOpacity onPress={() => Linking.openURL('https://www.codingkida.com/delete-account?embed=1')} style={{ alignSelf: 'center', marginTop: 16 }}>
             <Text style={styles.link}>You can also do this on our website</Text>
           </TouchableOpacity>
         </ScrollView>
@@ -173,26 +173,26 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: Colors.border,
+    paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: Colors.border, backgroundColor: '#FFFFFF',
   },
-  backBtn: { color: Colors.primary, fontSize: 20, fontWeight: '600', paddingRight: 8 },
-  headerTitle: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  backBtn: { color: '#1E2233', fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
+  headerTitle: { color: '#1E2233', fontSize: 18, fontWeight: '800' },
   content: { padding: 16 },
   exportCard: { backgroundColor: Colors.card2, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: Colors.border, marginBottom: 16 },
-  exportText: { color: '#cbd5e1', fontSize: 13, lineHeight: 20, marginBottom: 12 },
-  exportBtn: { backgroundColor: Colors.primary, borderRadius: 10, paddingVertical: 12, alignItems: 'center' },
-  exportBtnText: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  exportText: { color: '#3F4659', fontSize: 14, lineHeight: 21, marginBottom: 12 },
+  exportBtn: { backgroundColor: Colors.primary, borderRadius: 10, paddingVertical: 12, alignItems: 'center', borderBottomWidth: 4, borderBottomColor: '#4B2BD6' },
+  exportBtnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
   card: { backgroundColor: Colors.card2, borderRadius: 16, padding: 20, borderWidth: 1, borderColor: 'rgba(239,68,68,0.35)' },
-  cardTitle: { color: '#fff', fontSize: 16, fontWeight: '700', marginBottom: 12 },
-  point: { color: '#cbd5e1', fontSize: 13, lineHeight: 20, marginBottom: 6 },
-  label: { color: Colors.muted, fontSize: 12, fontWeight: '600', marginBottom: 6, marginTop: 16 },
+  cardTitle: { color: '#1E2233', fontSize: 16, fontWeight: '700', marginBottom: 12 },
+  point: { color: '#3F4659', fontSize: 14, lineHeight: 21, marginBottom: 6 },
+  label: { color: Colors.muted, fontSize: 13, fontWeight: '600', marginBottom: 6, marginTop: 16 },
   input: {
-    backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: Colors.border,
-    borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: '#fff', fontSize: 14,
+    backgroundColor: 'rgba(15,23,42,0.06)', borderWidth: 1, borderColor: Colors.border,
+    borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: '#1E2233', fontSize: 15,
   },
   codeInput: { textAlign: 'center', fontSize: 20, letterSpacing: 8, fontWeight: '800' },
   dangerBtn: { backgroundColor: '#DC2626', borderRadius: 10, paddingVertical: 14, alignItems: 'center', marginTop: 20 },
-  dangerText: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  dangerText: { color: '#fff', fontSize: 15, fontWeight: '700' },
   disabled: { opacity: 0.5 },
-  link: { color: Colors.primary, fontSize: 13, fontWeight: '600' },
+  link: { color: Colors.primary, fontSize: 14, fontWeight: '600' },
 });

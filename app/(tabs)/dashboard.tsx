@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity, RefreshControl, ImageBackground, Image, Animated, Alert } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, RefreshControl, ImageBackground, Image, Alert } from 'react-native';
+import { PressableScale, FadeInUp } from '@/components/fun';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,7 +13,7 @@ import { achievementsApi, weeklyCodingApi } from '@/api';
 import { CoinsModal } from '@/components/common/CoinsModal';
 import { CodeArenaCard } from '@/components/common/CodeArenaCard';
 import { ProfileVerification } from '@/components/common/ProfileVerification';
-import { Colors } from '@/theme';
+import { Colors, useThemedStyles, type Theme, useAppTheme } from '@/theme';
 import type { Achievement } from '@/types';
 import { getUnreadCount } from '@/services/notification.service';
 import { getLastLesson, type LastLesson } from '@/utils/lastLesson.util';
@@ -46,6 +47,9 @@ function subjectVisual(title: string): { icon: string; bg: string; ink: string; 
 }
 
 export default function DashboardScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const theme = useAppTheme();
+  const L = theme.adapt(L_BASE);
   const user = useAuthStore((s) => s.user);
   const { data, isLoading, refetch, isRefetching } = useDashboard();
   const enrolledIds = useEnrolledCourseIds();
@@ -77,7 +81,7 @@ export default function DashboardScreen() {
 
   // ── Unified "refresh entire app" (same behaviour everywhere): invalidate ALL
   // queries → whole app refetches fresh from server, bypassing staleTime. ──
-  const { refreshAll: handleRefreshAll, refreshing, spin } = useRefreshAll(setNotifUnread);
+  const { refreshAll: handleRefreshAll, refreshing } = useRefreshAll(setNotifUnread);
 
   const enrolledCount = data?.enrolledCount ?? 0;
   const totalCoins = coinsData?.totalCoins ?? 0;
@@ -85,8 +89,6 @@ export default function DashboardScreen() {
   // Level badge: the SAME XP level as the profile (one level system everywhere).
   // XP comes from lessons, quizzes and exercises (see XPService).
   const xp = useXP();
-  const userLevel = xp.level.level;
-  const userLevelTitle = xp.level.title;
 
   // Level up! — celebrate once when the server level goes up (first load only saves it).
   const serverLevel = xp.server?.level;
@@ -214,7 +216,7 @@ export default function DashboardScreen() {
         </View>
         <View style={styles.topbarActions}>
           {/* Coins widget — tap opens Coins modal (mirrors desktop topbar coins) */}
-          <TouchableOpacity
+          <PressableScale
             style={styles.topbarCoins}
             onPress={() => setCoinsModalVisible(true)}
             activeOpacity={0.7}
@@ -222,31 +224,22 @@ export default function DashboardScreen() {
           >
             <Text style={styles.topbarCoinsEmoji}>🪙</Text>
             <Text style={styles.topbarCoinsText}>{totalCoins}</Text>
-          </TouchableOpacity>
+          </PressableScale>
 
           {/* Leaderboard — beside the coins, like the desktop app */}
-          <TouchableOpacity
+          <PressableScale
             style={[styles.iconBtn, styles.iconBtnAmber]}
             onPress={() => router.push('/leaderboard')}
             activeOpacity={0.7}
             accessibilityLabel="Leaderboard"
           >
             <Text style={styles.iconText}>🏆</Text>
-          </TouchableOpacity>
+          </PressableScale>
 
-          {/* Refresh button — pulls latest data from server (bypasses cache) */}
-          <TouchableOpacity
-            style={styles.iconBtn}
-            onPress={handleRefreshAll}
-            activeOpacity={0.7}
-            disabled={refreshing}
-            accessibilityLabel="Refresh data"
-          >
-            <Animated.Text style={[styles.iconText, { transform: [{ rotate: spin }] }]}>🔄</Animated.Text>
-          </TouchableOpacity>
+          {/* Refresh: pull down on the screen (same full refresh as the old 🔄 button). */}
 
           {/* Notification bell */}
-          <TouchableOpacity
+          <PressableScale
             style={styles.iconBtn}
             onPress={() => router.push('/notifications')}
             activeOpacity={0.7}
@@ -258,7 +251,7 @@ export default function DashboardScreen() {
                 <Text style={styles.bellBadgeText}>{notifUnread > 99 ? '99+' : notifUnread}</Text>
               </View>
             )}
-          </TouchableOpacity>
+          </PressableScale>
         </View>
       </View>
       <ScrollView
@@ -270,6 +263,7 @@ export default function DashboardScreen() {
 
         {/* Welcome Card — banner artwork as background, dynamic native UI on top.
             Data/navigation unchanged — only the visual treatment is new. */}
+        <FadeInUp delay={0}>
         <View style={styles.welcomeWrapper}>
           <ImageBackground
             source={require('../../assets/welcome-banner.png')}
@@ -278,11 +272,7 @@ export default function DashboardScreen() {
             resizeMode="cover"
           >
             <View style={styles.welcomeLeft}>
-              {/* Level badge (coins-based) — mirrors desktop */}
-              <View style={styles.levelBadge}>
-                <Text style={styles.levelStar}>⭐</Text>
-                <Text style={styles.levelText}>Level {userLevel} · {userLevelTitle}</Text>
-              </View>
+              {/* Level is shown once, in the Level & XP card below. */}
               <Text style={styles.welcomeText}>Welcome back,</Text>
               <Text style={styles.welcomeName} numberOfLines={1}>{firstName}! 👋</Text>
               <Text style={styles.welcomeSubtitle}>Keep learning,</Text>
@@ -290,99 +280,15 @@ export default function DashboardScreen() {
             </View>
           </ImageBackground>
         </View>
-
-        {/* Level & XP — the one place for XP. XP = learning points; every 100 XP = 1 level. */}
-        <View style={styles.xpCard}>
-          <View style={styles.xpBlobA} />
-          <View style={styles.xpBlobB} />
-          <View style={styles.xpRow}>
-            <View style={styles.xpLevelCircle}>
-              <Text style={styles.xpLevelNum}>{xp.level.level}</Text>
-              <Text style={styles.xpLevelTiny}>LEVEL</Text>
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.xpLevelName} numberOfLines={1}>{xp.level.title}</Text>
-              <Text style={styles.xpTotal}>⭐ {xp.level.xp} XP earned</Text>
-            </View>
-          </View>
-          <View style={styles.xpBar}>
-            <View style={[styles.xpBarFill, { width: `${Math.max(4, xp.level.progressPct)}%` as any }]} />
-          </View>
-          <Text style={styles.xpNext}>
-            {xp.level.xp - xp.level.floor} / 100 XP · {xp.level.toNext} more XP to reach Level {xp.level.level + 1} 🚀
-          </Text>
-          <TouchableOpacity style={styles.xpHowRow} onPress={() => setXpHowOpen((v) => !v)} activeOpacity={0.7}>
-            <Text style={styles.xpHowTitle}>How to earn XP</Text>
-            <Text style={styles.xpHowArrow}>{xpHowOpen ? '▲' : '▼'}</Text>
-          </TouchableOpacity>
-          {xpHowOpen && (
-            <View style={styles.xpChips}>
-              <Text style={styles.xpChip}>🎬 Watch a video +{xp.server?.rewards.video ?? 10}</Text>
-              <Text style={styles.xpChip}>✅ Right quiz answer +{xp.server?.rewards.quizCorrect ?? 5}</Text>
-              <Text style={styles.xpChip}>🧠 Finish a quiz +{xp.server?.rewards.quizFinished ?? 20}</Text>
-              <Text style={styles.xpChip}>💻 Solve an exercise +{xp.server?.rewards.exercise ?? 30}</Text>
-              <Text style={styles.xpChip}>🔥 Weekly challenge +{xp.server?.rewards.weekly ?? 50}</Text>
-            </View>
-          )}
-        </View>
-
-        {/* Stats Row — 2 thin cards in one row: Enrolled Courses + Latest Badge */}
-        <View style={styles.statsGrid}>
-          {/* Enrolled Courses */}
-          <TouchableOpacity
-            style={[styles.statCard, styles.statCardBlue]}
-            onPress={() => router.push('/enrolled-courses')}
-            activeOpacity={0.9}
-          >
-            <View style={styles.statBlob} />
-            <View style={styles.statTop}>
-              <View style={styles.statIconWrap}>
-                <Text style={styles.statEmoji}>📚</Text>
-              </View>
-              <Text style={styles.statValue}>{isLoading ? '—' : enrolledCount}</Text>
-            </View>
-            <Text style={styles.statTitle} numberOfLines={2}>Enrolled Courses</Text>
-            <Text style={styles.statSub} numberOfLines={1}>Keep learning ›</Text>
-          </TouchableOpacity>
-
-          {/* Latest Achievement Badge */}
-          <TouchableOpacity
-            style={[styles.statCard, styles.statCardAmber]}
-            onPress={() => router.push('/achievements')}
-            activeOpacity={0.9}
-          >
-            <View style={styles.statBlob} />
-            <View style={styles.statTop}>
-              <View style={styles.statIconWrap}>
-                <Text style={styles.statEmoji}>{latestBadge ? medalIcon(latestBadge.badgeType) : '🏆'}</Text>
-              </View>
-              <Text style={styles.statValue}>{achievements.length}</Text>
-            </View>
-            <Text style={styles.statTitle} numberOfLines={2}>My Achievements</Text>
-            <Text style={styles.statSub} numberOfLines={1}>
-              {latestBadge ? `Latest: ${latestBadge.title}` : 'Earn your first badge!'}
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Live Classes banner — sits above the resume video card so students
-            can jump straight to a live/scheduled class. Always visible. */}
-        <TouchableOpacity style={styles.liveBanner} onPress={() => router.push('/live' as never)} activeOpacity={0.85}>
-          <View style={styles.liveBannerDot} />
-          <View style={{ flex: 1 }}>
-            <Text style={styles.liveBannerTitle}>🔴 Live Classes</Text>
-            <Text style={styles.liveBannerSub}>Join your teacher’s live session</Text>
-          </View>
-          <Text style={styles.liveBannerChevron}>›</Text>
-        </TouchableOpacity>
+        </FadeInUp>
 
         {/* Continue Learning (enriched — mirrors desktop) */}
         {resumeData && (
-          <>
+          <FadeInUp delay={70}>
             <View style={styles.continueHeader}>
               <Text style={styles.continueHeaderTitle}>Continue Learning ⚡</Text>
             </View>
-            <TouchableOpacity
+            <PressableScale
               style={styles.continueCard}
               onPress={openContinueLearning}
             >
@@ -412,12 +318,104 @@ export default function DashboardScreen() {
               <View style={styles.resumeBtn}>
                 <Text style={styles.resumeBtnText}>Resume ▶</Text>
               </View>
-            </TouchableOpacity>
-          </>
+            </PressableScale>
+          </FadeInUp>
         )}
 
+        {/* Live Classes banner — right below Continue Learning so students
+            can jump straight to a live/scheduled class. Always visible. */}
+        <FadeInUp delay={140}>
+        <PressableScale style={styles.liveBanner} onPress={() => router.push('/live' as never)} activeOpacity={0.85}>
+          <View style={styles.liveBannerDot} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.liveBannerTitle}>🔴 Live Classes</Text>
+            <Text style={styles.liveBannerSub}>Join your teacher’s live session</Text>
+          </View>
+          <Text style={styles.liveBannerChevron}>›</Text>
+        </PressableScale>
+        </FadeInUp>
+
+        {/* Stats Row — 2 thin cards in one row: Enrolled Courses + Latest Badge */}
+        <FadeInUp delay={210}>
+        <View style={styles.statsGrid}>
+          {/* Enrolled Courses */}
+          <PressableScale
+            style={[styles.statCard, styles.statCardBlue]}
+            onPress={() => router.push('/enrolled-courses')}
+            activeOpacity={0.9}
+          >
+            <View style={styles.statBlob} />
+            <View style={styles.statTop}>
+              <View style={styles.statIconWrap}>
+                <Text style={styles.statEmoji}>📚</Text>
+              </View>
+              <Text style={styles.statValue}>{isLoading ? '—' : enrolledCount}</Text>
+            </View>
+            <Text style={styles.statTitle} numberOfLines={2}>Enrolled Courses</Text>
+            <Text style={styles.statSub} numberOfLines={1}>Keep learning ›</Text>
+          </PressableScale>
+
+          {/* Latest Achievement Badge */}
+          <PressableScale
+            style={[styles.statCard, styles.statCardAmber]}
+            onPress={() => router.push('/achievements')}
+            activeOpacity={0.9}
+          >
+            <View style={styles.statBlob} />
+            <View style={styles.statTop}>
+              <View style={styles.statIconWrap}>
+                <Text style={styles.statEmoji}>{latestBadge ? medalIcon(latestBadge.badgeType) : '🏆'}</Text>
+              </View>
+              <Text style={styles.statValue}>{achievements.length}</Text>
+            </View>
+            <Text style={styles.statTitle} numberOfLines={2}>My Achievements</Text>
+            <Text style={styles.statSub} numberOfLines={1}>
+              {latestBadge ? `Latest: ${latestBadge.title}` : 'Earn your first badge!'}
+            </Text>
+          </PressableScale>
+        </View>
+        </FadeInUp>
+
+        {/* Level & XP — the one place for XP. XP = learning points; every 100 XP = 1 level. */}
+        <FadeInUp delay={280}>
+        <View style={styles.xpCard}>
+          <View style={styles.xpBlobA} />
+          <View style={styles.xpBlobB} />
+          <View style={styles.xpRow}>
+            <View style={styles.xpLevelCircle}>
+              <Text style={styles.xpLevelNum}>{xp.level.level}</Text>
+              <Text style={styles.xpLevelTiny}>LEVEL</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.xpLevelName} numberOfLines={1}>{xp.level.title}</Text>
+              <Text style={styles.xpTotal}>⭐ {xp.level.xp} XP earned</Text>
+            </View>
+          </View>
+          <View style={styles.xpBar}>
+            <View style={[styles.xpBarFill, { width: `${Math.max(4, xp.level.progressPct)}%` as any }]} />
+          </View>
+          <Text style={styles.xpNext}>
+            {xp.level.xp - xp.level.floor} / 100 XP · {xp.level.toNext} more XP to reach Level {xp.level.level + 1} 🚀
+          </Text>
+          <PressableScale style={styles.xpHowRow} onPress={() => setXpHowOpen((v) => !v)} activeOpacity={0.7}>
+            <Text style={styles.xpHowTitle}>How to earn XP</Text>
+            <Text style={styles.xpHowArrow}>{xpHowOpen ? '▲' : '▼'}</Text>
+          </PressableScale>
+          {xpHowOpen && (
+            <View style={styles.xpChips}>
+              <Text style={styles.xpChip}>🎬 Watch a video +{xp.server?.rewards.video ?? 10}</Text>
+              <Text style={styles.xpChip}>✅ Right quiz answer +{xp.server?.rewards.quizCorrect ?? 5}</Text>
+              <Text style={styles.xpChip}>🧠 Finish a quiz +{xp.server?.rewards.quizFinished ?? 20}</Text>
+              <Text style={styles.xpChip}>💻 Solve an exercise +{xp.server?.rewards.exercise ?? 30}</Text>
+              <Text style={styles.xpChip}>🔥 Weekly challenge +{xp.server?.rewards.weekly ?? 50}</Text>
+            </View>
+          )}
+        </View>
+        </FadeInUp>
+
         {/* Weekly Challenge card (this week's coding challenge) */}
-        <TouchableOpacity style={styles.wcCard} activeOpacity={0.9} onPress={() => router.push('/weekly-challenge' as never)}>
+        <FadeInUp delay={350}>
+        <PressableScale style={styles.wcCard} activeOpacity={0.9} onPress={() => router.push('/weekly-challenge' as never)}>
           {/* CodingKida calendar art — right side, doesn't cover text */}
           <ImageBackground
             source={require('../../assets/demo-calendar.png')}
@@ -440,14 +438,15 @@ export default function DashboardScreen() {
               : `🪙 Up to ${wcReward} coins + ${weekly?.xp ?? 50} XP when you solve it`}
           </Text>
           <Text style={styles.wcCta}>{wcDone ? 'See this week’s solvers  ›' : 'Start coding  ›'}</Text>
-        </TouchableOpacity>
+        </PressableScale>
+        </FadeInUp>
 
         {/* Recommended for You */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Recommended for You</Text>
-          <TouchableOpacity onPress={() => router.push('/(tabs)/courses')}>
+          <PressableScale onPress={() => router.push('/(tabs)/courses')}>
             <Text style={styles.seeAll}>View all →</Text>
-          </TouchableOpacity>
+          </PressableScale>
         </View>
 
         <ScrollView
@@ -460,18 +459,18 @@ export default function DashboardScreen() {
           {(allCoursesData?.courses ?? []).slice(0, 4).map((course) => {
             const sv = subjectVisual(course.title || '');
             return (
-              <TouchableOpacity
+              <PressableScale
                 key={course.id}
                 style={styles.recCard}
                 onPress={() => router.push(`/course/${course.id}`)}
                 activeOpacity={0.85}
               >
                 <View style={styles.recTop}>
-                  <View style={[styles.recLogo, { backgroundColor: sv.logo ? '#fff' : sv.bg }]}>
+                  <View style={[styles.recLogo, { backgroundColor: sv.logo ? '#fff' : theme.bg(sv.bg) }]}>
                     {sv.logo ? (
                       <Image source={sv.logo} style={styles.recLogoImg} resizeMode="contain" />
                     ) : (
-                      <Text style={{ fontSize: sv.icon.length <= 2 ? 16 : 18, color: sv.ink, fontWeight: '900' }}>{sv.icon}</Text>
+                      <Text style={{ fontSize: sv.icon.length <= 2 ? 16 : 18, color: sv.logo ? sv.ink : theme.fg(sv.ink), fontWeight: '900' }}>{sv.icon}</Text>
                     )}
                   </View>
                   <Text style={styles.recName} numberOfLines={1}>{course.title || ''}</Text>
@@ -492,7 +491,7 @@ export default function DashboardScreen() {
                   })()}
                   <Text style={styles.recChevron}>›</Text>
                 </View>
-              </TouchableOpacity>
+              </PressableScale>
             );
           })}
         </ScrollView>
@@ -503,16 +502,16 @@ export default function DashboardScreen() {
         </View>
         <CodeArenaCard />
         <View style={styles.quickActions}>
-          <TouchableOpacity style={[styles.quickActionBtn, { backgroundColor: L.blueSoft }]} onPress={() => router.push('/downloads')} activeOpacity={0.85}>
+          <PressableScale style={[styles.quickActionBtn, { backgroundColor: L.blueSoft }]} onPress={() => router.push('/downloads')} activeOpacity={0.85}>
             <Text style={styles.quickActionEmoji}>📥</Text>
             <Text style={styles.quickActionLabel} numberOfLines={1}>Downloads</Text>
             <Text style={styles.quickActionChevron}>›</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={[styles.quickActionBtn, { backgroundColor: L.pinkSoft }]} onPress={() => router.push('/watchlist')} activeOpacity={0.85}>
+          </PressableScale>
+          <PressableScale style={[styles.quickActionBtn, { backgroundColor: L.pinkSoft }]} onPress={() => router.push('/watchlist')} activeOpacity={0.85}>
             <Text style={styles.quickActionEmoji}>📺</Text>
             <Text style={styles.quickActionLabel} numberOfLines={1}>Watchlist</Text>
             <Text style={styles.quickActionChevron}>›</Text>
-          </TouchableOpacity>
+          </PressableScale>
         </View>
 
         <View style={{ height: 32 }} />
@@ -525,7 +524,7 @@ export default function DashboardScreen() {
 }
 
 // ── Light-theme palette (UI only — no logic depends on these) ──
-const L = {
+const L_BASE = {
   bg: '#FFFFFF',
   ink: '#1E2233',
   sub: '#8A90A2',
@@ -544,8 +543,13 @@ const L = {
   card: '#FFFFFF',
 };
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: L.bg },
+// Light values for module-level helpers; components/styles use the themed copy.
+const L = L_BASE;
+
+const makeStyles = (t: Theme) => {
+  const L = t.adapt(L_BASE);
+  return StyleSheet.create({
+  container: { flex: 1, backgroundColor: t.isDark ? t.colors.bg : L.bg },
 
   // Topbar
   topbar: {
@@ -561,89 +565,90 @@ const styles = StyleSheet.create({
   logoI: { color: '#FCCE02' }, // Golden Yellow
   logoD: { color: '#9BE900' }, // Lime Green
   logoA: { color: '#42C900' }, // Green
-  topbarTagline: { fontSize: 10.5, fontWeight: '600', color: L.sub, marginTop: 1, letterSpacing: 0.3 },
+  topbarTagline: { fontSize: 12, fontWeight: '600', color: L.sub, marginTop: 1, letterSpacing: 0.3 },
   topbarActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   iconBtn: { position: 'relative', width: 34, height: 34, borderRadius: 12, backgroundColor: L.blueSoft, alignItems: 'center', justifyContent: 'center' },
   iconBtnAmber: { backgroundColor: L.amberSoft },
   // Level & XP card
   xpCard: {
-    marginHorizontal: 16, marginTop: 4, marginBottom: 14, padding: 16, borderRadius: 24, overflow: 'hidden',
-    backgroundColor: '#F3F1FB', borderWidth: 1.5, borderColor: '#DDD6F7',
+    marginHorizontal: 16, marginTop: 0, marginBottom: 20, padding: 16, borderRadius: 20, overflow: 'hidden',
+    backgroundColor: t.bg('#F3F1FB'), borderWidth: 1.5, borderColor: t.line('#DDD6F7'),
     shadowColor: '#6538FF', shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2,
   },
-  xpBlobA: { position: 'absolute', width: 130, height: 130, borderRadius: 65, right: -40, top: -50, backgroundColor: 'rgba(101,56,255,0.07)' },
-  xpBlobB: { position: 'absolute', width: 80, height: 80, borderRadius: 40, left: -25, bottom: -35, backgroundColor: 'rgba(255,196,0,0.14)' },
+  xpBlobA: { position: 'absolute', width: 130, height: 130, borderRadius: 65, right: -40, top: -50, backgroundColor: t.bg('rgba(101,56,255,0.07)') },
+  xpBlobB: { position: 'absolute', width: 80, height: 80, borderRadius: 40, left: -25, bottom: -35, backgroundColor: t.bg('rgba(255,196,0,0.14)') },
   xpRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   xpLevelCircle: {
     width: 56, height: 56, borderRadius: 28, backgroundColor: L.purple, alignItems: 'center', justifyContent: 'center',
-    borderWidth: 3, borderColor: '#FFC400',
+    borderWidth: 3, borderColor: t.line('#FFC400'),
   },
-  xpLevelNum: { color: '#FFFFFF', fontSize: 22, fontWeight: '900', lineHeight: 24 },
-  xpLevelTiny: { color: '#FFFFFF', fontSize: 7.5, fontWeight: '900', letterSpacing: 0.8, marginTop: -1 },
-  xpLevelName: { fontSize: 18, fontWeight: '900', color: '#5B2EF0' },
-  xpTotal: { fontSize: 12.5, fontWeight: '700', color: '#5C6680', marginTop: 2 },
-  xpBar: { height: 12, borderRadius: 8, backgroundColor: '#E2DCF7', overflow: 'hidden', marginTop: 14 },
+  xpLevelNum: { color: t.fg('#FFFFFF'), fontSize: 22, fontWeight: '900', lineHeight: 24 },
+  xpLevelTiny: { color: t.fg('#FFFFFF'), fontSize: 9, fontWeight: '900', letterSpacing: 0.8, marginTop: -1 },
+  xpLevelName: { fontSize: 18, fontWeight: '900', color: t.fg('#5B2EF0') },
+  xpTotal: { fontSize: 13.5, fontWeight: '700', color: t.fg('#5C6680'), marginTop: 2 },
+  xpBar: { height: 12, borderRadius: 8, backgroundColor: t.bg('#E2DCF7'), overflow: 'hidden', marginTop: 14 },
   xpBarFill: { height: '100%', borderRadius: 8, backgroundColor: L.purple },
-  xpNext: { fontSize: 12, fontWeight: '700', color: '#5C6680', marginTop: 8, lineHeight: 17 },
+  xpNext: { fontSize: 13, fontWeight: '700', color: t.fg('#5C6680'), marginTop: 8, lineHeight: 18 },
   xpHowRow: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12,
-    paddingVertical: 8, paddingHorizontal: 12, borderRadius: 12, backgroundColor: '#FFFFFF',
-    borderWidth: 1, borderColor: '#E8E4F6',
+    paddingVertical: 8, paddingHorizontal: 12, borderRadius: 12, backgroundColor: t.bg('#FFFFFF'),
+    borderWidth: 1, borderColor: t.line('#E8E4F6'),
   },
-  xpHowTitle: { fontSize: 12.5, fontWeight: '800', color: '#5B2EF0' },
-  xpHowArrow: { fontSize: 11, fontWeight: '800', color: '#5C6680' },
+  xpHowTitle: { fontSize: 13.5, fontWeight: '800', color: t.fg('#5B2EF0') },
+  xpHowArrow: { fontSize: 12, fontWeight: '800', color: t.fg('#5C6680') },
   xpChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
   xpChip: {
-    fontSize: 11.5, fontWeight: '800', color: '#4B3FA0', backgroundColor: '#FFFFFF',
-    borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5, overflow: 'hidden', borderWidth: 1, borderColor: '#E8E4F6',
+    fontSize: 12.5, fontWeight: '800', color: t.fg('#4B3FA0'), backgroundColor: t.bg('#FFFFFF'),
+    borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5, overflow: 'hidden', borderWidth: 1, borderColor: t.line('#E8E4F6'),
   },
-  wcCta: { marginTop: 10, fontSize: 12.5, fontWeight: '800', color: L.purple },
+  wcCta: { marginTop: 10, fontSize: 13.5, fontWeight: '800', color: L.purple },
   iconText: { fontSize: 17 },
   topbarCoins: {
     flexDirection: 'row', alignItems: 'center', gap: 4,
     backgroundColor: L.amberSoft,
     borderRadius: 16, paddingHorizontal: 10, paddingVertical: 5,
   },
-  topbarCoinsEmoji: { fontSize: 13 },
-  topbarCoinsText: { fontSize: 13, fontWeight: '900', color: '#8A6D00' },
+  topbarCoinsEmoji: { fontSize: 14 },
+  topbarCoinsText: { fontSize: 14, fontWeight: '900', color: t.fg('#8A6D00') },
   bellBadge: {
     position: 'absolute', top: -2, right: -2,
     minWidth: 16, height: 16, borderRadius: 8,
-    backgroundColor: '#ef4444',
+    backgroundColor: t.bg('#ef4444'),
     alignItems: 'center', justifyContent: 'center',
-    paddingHorizontal: 3, borderWidth: 1.5, borderColor: '#fff',
+    paddingHorizontal: 3, borderWidth: 1.5, borderColor: t.line('#fff'),
   },
-  bellBadgeText: { color: '#fff', fontSize: 9, fontWeight: '700' },
+  bellBadgeText: { color: t.fg('#fff'), fontSize: 11, fontWeight: '700' },
 
   // Welcome Card (banner artwork background + overlaid dynamic UI)
   welcomeWrapper: {
-    marginHorizontal: 16, marginTop: 6, marginBottom: 8,
-    borderRadius: 22, overflow: 'hidden',
+    marginHorizontal: 16, marginTop: 6, marginBottom: 20,
+    borderRadius: 20, overflow: 'hidden',
     shadowColor: L.blue, shadowOpacity: 0.12, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 4,
   },
-  welcomeBanner: { width: '100%', aspectRatio: 2.3, justifyContent: 'flex-start', paddingLeft: 16, paddingRight: 8, paddingTop: 12, overflow: 'hidden', backgroundColor: '#E4EFFB' },
-  welcomeBannerImg: { borderRadius: 22, width: '108%', height: '108%', resizeMode: 'cover', transform: [{ translateX: 2 }] },
+  welcomeBanner: { width: '100%', aspectRatio: 2.3, justifyContent: 'center', paddingLeft: 16, paddingRight: 8, overflow: 'hidden', backgroundColor: t.bg('#E4EFFB') },
+  welcomeBannerImg: { borderRadius: 20, width: '108%', height: '108%', resizeMode: 'cover', transform: [{ translateX: 2 }] },
   welcomeLeft: { width: '56%', zIndex: 2 },
   levelBadge: {
     flexDirection: 'row', alignItems: 'center', gap: 4,
     alignSelf: 'flex-start',
-    backgroundColor: '#fff',
+    backgroundColor: t.bg('#fff'),
     borderRadius: 16, paddingHorizontal: 10, paddingVertical: 5,
     marginBottom: 8,
     shadowColor: L.blue, shadowOpacity: 0.1, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 2,
   },
-  levelStar: { fontSize: 11 },
-  levelText: { fontSize: 11.5, fontWeight: '800', color: L.blue },
-  welcomeText: { fontSize: 14, fontWeight: '600', color: '#44506B' },
-  welcomeName: { fontSize: 19, fontWeight: '900', color: L.ink, marginTop: 1, lineHeight: 23 },
-  welcomeSubtitle: { fontSize: 11.5, fontWeight: '500', color: '#5C6680', lineHeight: 15 },
+  levelStar: { fontSize: 12 },
+  levelText: { fontSize: 12.5, fontWeight: '800', color: L.blue },
+  // Welcome text sits on the light banner artwork in both themes, so it stays dark.
+  welcomeText: { fontSize: 15, fontWeight: '600', color: '#44506B' },
+  welcomeName: { fontSize: 19, fontWeight: '900', color: L_BASE.ink, marginTop: 1, lineHeight: 23 },
+  welcomeSubtitle: { fontSize: 12.5, fontWeight: '500', color: '#5C6680', lineHeight: 16 },
   continueBtn: {
     position: 'absolute', left: 16, bottom: 12, zIndex: 3,
     alignSelf: 'flex-start',
     backgroundColor: L.blue, borderRadius: 16, paddingVertical: 5, paddingHorizontal: 8,
     shadowColor: L.blue, shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 4,
   },
-  continueBtnText: { color: '#fff', fontSize: 9.5, fontWeight: '800' },
+  continueBtnText: { color: t.fg('#fff'), fontSize: 11, fontWeight: '800' },
 
   // Stats Row — 2 thin cards side by side
   statsGrid: {
@@ -652,57 +657,58 @@ const styles = StyleSheet.create({
   },
   // Chunky, game-style tiles (bright colour + thick "pressable" bottom edge)
   statCard: {
-    flex: 1, minHeight: 130, borderRadius: 24, padding: 14, justifyContent: 'space-between', overflow: 'hidden',
+    flex: 1, minHeight: 130, borderRadius: 20, padding: 14, justifyContent: 'space-between', overflow: 'hidden',
     borderWidth: 0, borderBottomWidth: 6,
   },
-  statCardBlue: { backgroundColor: '#3B82F6', borderBottomColor: '#2058C9' },
-  statCardAmber: { backgroundColor: '#FFA928', borderBottomColor: '#D9820A' },
+  statCardBlue: { backgroundColor: t.bg('#3B82F6'), borderBottomColor: t.line('#2058C9') },
+  // Dark: a deeper orange so the white text on it stays readable.
+  statCardAmber: { backgroundColor: t.isDark ? '#D97706' : '#FFA928', borderBottomColor: t.isDark ? '#A85A05' : '#D9820A' },
   statBlob: {
     position: 'absolute', width: 96, height: 96, borderRadius: 48, right: -28, top: -30,
-    backgroundColor: 'rgba(255,255,255,0.18)',
+    backgroundColor: t.bg('rgba(255,255,255,0.18)'),
   },
   statTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   statIconWrap: {
     width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: t.bg('#FFFFFF'),
   },
   statEmoji: { fontSize: 26 },
-  statValue: { fontSize: 38, fontWeight: '900', color: '#FFFFFF', letterSpacing: -0.5 },
-  statTitle: { fontSize: 15, fontWeight: '900', color: '#FFFFFF', marginTop: 10 },
+  statValue: { fontSize: 38, fontWeight: '900', color: t.fg('#FFFFFF'), letterSpacing: -0.5 },
+  statTitle: { fontSize: 15, fontWeight: '900', color: t.fg('#FFFFFF'), marginTop: 10 },
   statSub: {
-    alignSelf: 'flex-start', marginTop: 6, fontSize: 11.5, fontWeight: '800', color: '#FFFFFF',
-    backgroundColor: 'rgba(255,255,255,0.28)', borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3, overflow: 'hidden',
+    alignSelf: 'flex-start', marginTop: 6, fontSize: 12.5, fontWeight: '800', color: t.fg('#FFFFFF'),
+    backgroundColor: t.bg('rgba(255,255,255,0.28)'), borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3, overflow: 'hidden',
   },
 
   // Continue Learning Card
   continueCard: {
     marginHorizontal: 16, marginBottom: 20,
     backgroundColor: L.card,
-    borderRadius: 18, padding: 14,
+    borderRadius: 20, padding: 14,
     flexDirection: 'row', alignItems: 'center', gap: 14,
     borderWidth: 1, borderColor: L.line,
     shadowColor: L.blue, shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 2,
   },
   // Live Classes banner (above the resume card)
   liveBanner: {
-    marginHorizontal: 16, marginBottom: 14,
+    marginHorizontal: 16, marginBottom: 20,
     backgroundColor: L.card,
     borderRadius: 16, paddingVertical: 14, paddingHorizontal: 16,
     flexDirection: 'row', alignItems: 'center', gap: 12,
-    borderWidth: 1, borderColor: 'rgba(239,68,68,0.35)',
+    borderWidth: 1, borderColor: t.line('rgba(239,68,68,0.35)'),
   },
-  liveBannerDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#ef4444' },
+  liveBannerDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: t.bg('#ef4444') },
   liveBannerTitle: { color: L.ink, fontSize: 15, fontWeight: '900' },
-  liveBannerSub: { color: L.sub, fontSize: 12, fontWeight: '600', marginTop: 2 },
+  liveBannerSub: { color: L.sub, fontSize: 13, fontWeight: '600', marginTop: 2 },
   liveBannerChevron: { color: L.sub, fontSize: 22, fontWeight: '700' },
 
   continueThumbnail: {
     width: 62, height: 62, borderRadius: 14,
-    backgroundColor: '#241B3D', alignItems: 'center', justifyContent: 'center',
+    backgroundColor: t.bg('#241B3D'), alignItems: 'center', justifyContent: 'center',
   },
-  continueThumbnailIcon: { fontSize: 24, color: '#B98BFF' },
+  continueThumbnailIcon: { fontSize: 24, color: t.fg('#B98BFF') },
   continueCourseTitle: { color: L.ink, fontSize: 16, fontWeight: '900', flexShrink: 1 },
-  continueMeta: { color: L.sub, fontSize: 12, fontWeight: '600', marginBottom: 8 },
+  continueMeta: { color: L.sub, fontSize: 13, fontWeight: '600', marginBottom: 8 },
 
   // Continue Learning enrichment
   continueHeader: {
@@ -714,25 +720,25 @@ const styles = StyleSheet.create({
     backgroundColor: L.amberSoft,
     borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5,
   },
-  continueXpChipText: { color: '#9A6B00', fontSize: 11, fontWeight: '800' },
+  continueXpChipText: { color: t.fg('#9A6B00'), fontSize: 12, fontWeight: '800' },
   continueTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
   continueLangChip: {
     backgroundColor: L.purpleSoft,
     borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2,
   },
-  continueLangChipText: { color: L.purple, fontSize: 9, fontWeight: '800', letterSpacing: 0.5 },
+  continueLangChipText: { color: L.purple, fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
   continueDiffBadge: {
     alignSelf: 'flex-start',
     backgroundColor: L.greenSoft, borderWidth: 1,
     borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3, marginBottom: 6,
   },
-  continueDiffText: { fontSize: 10.5, fontWeight: '800' },
-  continueProgressText: { color: L.sub, fontSize: 11, fontWeight: '700', marginTop: 6 },
+  continueDiffText: { fontSize: 12, fontWeight: '800' },
+  continueProgressText: { color: L.sub, fontSize: 12, fontWeight: '700', marginTop: 6 },
   resumeBtn: {
     backgroundColor: L.blue, borderRadius: 12,
     paddingVertical: 10, paddingHorizontal: 14,
   },
-  resumeBtnText: { color: '#fff', fontSize: 12, fontWeight: '800' },
+  resumeBtnText: { color: t.fg('#fff'), fontSize: 13, fontWeight: '800' },
 
   // Progress bar
   progressBar: {
@@ -748,26 +754,26 @@ const styles = StyleSheet.create({
   // Weekly Challenge card + streak pips
   wcCard: {
     marginHorizontal: 16, marginBottom: 20,
-    backgroundColor: L.greenCard, borderRadius: 18, padding: 18,
-    borderWidth: 1, borderColor: '#CFEBD8', overflow: 'hidden',
+    backgroundColor: L.greenCard, borderRadius: 20, padding: 18,
+    borderWidth: 1, borderColor: t.line('#CFEBD8'), overflow: 'hidden',
   },
   wcArt: { position: 'absolute', right: 10, top: 44, width: 104, height: 104, zIndex: 1 },
   wcHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
   wcTitle: { color: L.ink, fontSize: 16, fontWeight: '900' },
   wcProgressText: { color: L.green, fontSize: 15, fontWeight: '900' },
   wcProgressBarWrap: { maxWidth: '66%' },
-  wcProgressBar: { height: 8, backgroundColor: '#D3EEDC', borderRadius: 50, overflow: 'hidden', marginBottom: 10 },
+  wcProgressBar: { height: 8, backgroundColor: t.bg('#D3EEDC'), borderRadius: 50, overflow: 'hidden', marginBottom: 10 },
   wcProgressFill: { height: '100%', backgroundColor: L.green, borderRadius: 50 },
-  wcDescription: { color: '#5A6B60', fontSize: 12.5, fontWeight: '500', lineHeight: 18, marginBottom: 4, maxWidth: '66%' },
-  wcReward: { color: '#C2830B', fontSize: 12.5, fontWeight: '800', lineHeight: 18, marginBottom: 12, maxWidth: '64%' },
+  wcDescription: { color: t.fg('#5A6B60'), fontSize: 13.5, fontWeight: '500', lineHeight: 19, marginBottom: 4, maxWidth: '66%' },
+  wcReward: { color: t.fg('#C2830B'), fontSize: 13.5, fontWeight: '800', lineHeight: 19, marginBottom: 12, maxWidth: '64%' },
   streakPipsRow: { flexDirection: 'row', gap: 6, marginBottom: 10, maxWidth: '64%' },
   streakPip: {
     flex: 1, height: 8, borderRadius: 5,
-    backgroundColor: '#CDE9D6',
+    backgroundColor: t.bg('#CDE9D6'),
   },
   streakPipFilled: { backgroundColor: L.green },
-  streakPipNext: { backgroundColor: '#8DDBA8' },
-  streakFooter: { color: L.ink, fontSize: 12.5, fontWeight: '800', textAlign: 'center' },
+  streakPipNext: { backgroundColor: t.bg('#8DDBA8') },
+  streakFooter: { color: L.ink, fontSize: 13.5, fontWeight: '800', textAlign: 'center' },
 
   // Section header
   sectionHeader: {
@@ -775,7 +781,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16, marginBottom: 12,
   },
   sectionTitle: { color: L.ink, fontSize: 17, fontWeight: '900' },
-  seeAll: { color: L.blue, fontSize: 13, fontWeight: '700' },
+  seeAll: { color: L.blue, fontSize: 14, fontWeight: '700' },
 
   // Recommended horizontal cards
   recRow: { paddingHorizontal: 16, gap: 12, paddingBottom: 4 },
@@ -786,12 +792,12 @@ const styles = StyleSheet.create({
   recTop: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
   recLogo: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   recLogoImg: { width: 30, height: 30 },
-  recName: { flex: 1, color: L.ink, fontSize: 13, fontWeight: '900' },
-  recSub: { color: L.sub, fontSize: 10.5, fontWeight: '500', lineHeight: 15, minHeight: 60 },
+  recName: { flex: 1, color: L.ink, fontSize: 14, fontWeight: '900' },
+  recSub: { color: L.sub, fontSize: 12, fontWeight: '500', lineHeight: 16.5, minHeight: 60 },
   recBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
   recChevron: { fontSize: 18, color: L.sub, fontWeight: '300' },
   priceBadge: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 5 },
-  priceText: { fontSize: 11.5, fontWeight: '800' },
+  priceText: { fontSize: 12.5, fontWeight: '800' },
 
   // Quick Actions
   quickActions: { flexDirection: 'row', paddingHorizontal: 16, gap: 10, marginBottom: 16 },
@@ -800,6 +806,7 @@ const styles = StyleSheet.create({
     borderRadius: 14, paddingVertical: 14, paddingHorizontal: 6,
   },
   quickActionEmoji: { fontSize: 16 },
-  quickActionLabel: { color: L.ink, fontSize: 11, fontWeight: '800' },
-  quickActionChevron: { fontSize: 13, color: L.sub, fontWeight: '400' },
+  quickActionLabel: { color: L.ink, fontSize: 12, fontWeight: '800' },
+  quickActionChevron: { fontSize: 14, color: L.sub, fontWeight: '400' },
 });
+};

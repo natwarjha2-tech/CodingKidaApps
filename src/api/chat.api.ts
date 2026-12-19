@@ -17,6 +17,16 @@ export const chatApi = {
       )
       .then((r) => r.data),
 
+  /** Report a Codo (AI) answer as wrong / harmful / inappropriate. The answer text is sent, as Codo answers are not stored. */
+  reportCodo: (text: string, reasonCode: 'off_topic' | 'abusive' | 'sexual' | 'other', context?: string) =>
+    apiClient
+      .post<{ success: boolean; message?: string }>(
+        '/api/codo/report',
+        { text, reasonCode, ...(context ? { context } : {}) },
+        { timeout: 30000 },
+      )
+      .then((r) => r.data),
+
   getBlocks: () =>
     apiClient
       .get<{ success: boolean; blocks: ChatBlock[] }>('/api/chat/blocks', { timeout: 30000 })

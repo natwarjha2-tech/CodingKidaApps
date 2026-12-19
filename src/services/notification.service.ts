@@ -52,7 +52,7 @@ const visibleNotifs = (items: NotifItem[]): NotifItem[] => items.filter((n) => !
 Notifications.setNotificationHandler({
   handleNotification: async (notification) => {
     const show = !isHiddenType(notification.request.content.data?.type);
-    return { shouldShowAlert: show, shouldPlaySound: show, shouldSetBadge: show };
+    return { shouldShowBanner: show, shouldShowList: show, shouldPlaySound: show, shouldSetBadge: show };
   },
 });
 

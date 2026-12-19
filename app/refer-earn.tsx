@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/store';
 import { referralApi } from '@/api';
-import { Colors } from '@/theme';
+import { LightColors as Colors } from '@/theme';
 
 export default function ReferEarnScreen() {
   const user = useAuthStore((s) => s.user);
@@ -80,7 +80,7 @@ export default function ReferEarnScreen() {
         <TouchableOpacity onPress={() => router.back()}>
           <Text style={styles.backBtn}>←</Text>
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Refer & Earn</Text>
+        <Text style={styles.headerTitle}>🎁 Refer & Earn</Text>
         <View style={{ width: 50 }} />
       </View>
 
@@ -179,10 +179,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
+    borderBottomColor: Colors.border, backgroundColor: '#FFFFFF',
   },
-  backBtn: { color: Colors.primary, fontSize: 20, fontWeight: '600', paddingRight: 8 },
-  headerTitle: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  backBtn: { color: '#1E2233', fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
+  headerTitle: { color: '#1E2233', fontSize: 18, fontWeight: '800' },
   content: { padding: 16 },
 
   // Banner
@@ -196,8 +196,8 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(34,197,94,0.3)',
   },
   bannerEmoji: { fontSize: 40, marginBottom: 12 },
-  bannerTitle: { color: '#fff', fontSize: 18, fontWeight: '800', marginBottom: 8, textAlign: 'center' },
-  bannerText: { color: Colors.muted, fontSize: 13, textAlign: 'center', lineHeight: 20 },
+  bannerTitle: { color: '#1E2233', fontSize: 18, fontWeight: '800', marginBottom: 8, textAlign: 'center' },
+  bannerText: { color: Colors.muted, fontSize: 14, textAlign: 'center', lineHeight: 21 },
 
   // Code Card
   codeCard: {
@@ -209,7 +209,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     alignItems: 'center',
   },
-  codeLabel: { color: Colors.muted, fontSize: 13, marginBottom: 12 },
+  codeLabel: { color: Colors.muted, fontSize: 14, marginBottom: 12 },
   codeBox: {
     backgroundColor: 'rgba(108,71,255,0.12)',
     borderRadius: 12,
@@ -223,36 +223,36 @@ const styles = StyleSheet.create({
 
   // Apply a friend's code
   applyCard: { backgroundColor: Colors.card2, borderRadius: 16, padding: 18, marginBottom: 24, borderWidth: 1, borderColor: Colors.border },
-  applyTitle: { color: '#fff', fontSize: 14, fontWeight: '700', marginBottom: 4 },
-  applySub: { color: Colors.muted, fontSize: 11.5, marginBottom: 12, lineHeight: 16 },
+  applyTitle: { color: '#1E2233', fontSize: 15, fontWeight: '700', marginBottom: 4 },
+  applySub: { color: Colors.muted, fontSize: 12.5, marginBottom: 12, lineHeight: 17 },
   applyRow: { flexDirection: 'row', gap: 10 },
   applyInput: {
-    flex: 1, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)',
-    borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: '#fff', fontSize: 14, textTransform: 'uppercase',
+    flex: 1, backgroundColor: 'rgba(15,23,42,0.048)', borderWidth: 1, borderColor: 'rgba(15,23,42,0.12)',
+    borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: '#1E2233', fontSize: 15, textTransform: 'uppercase',
   },
   applyBtn: { backgroundColor: Colors.primary, borderRadius: 10, paddingHorizontal: 20, justifyContent: 'center', alignItems: 'center' },
-  applyBtnText: { color: '#fff', fontSize: 14, fontWeight: '700' },
-  applyMsg: { marginTop: 8, fontSize: 12, fontWeight: '600' },
+  applyBtnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  applyMsg: { marginTop: 8, fontSize: 13, fontWeight: '600' },
   codeActions: { flexDirection: 'row', gap: 12 },
   copyBtn: {
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: 'rgba(15,23,42,0.096)',
     borderRadius: 10,
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderWidth: 1,
     borderColor: Colors.border,
   },
-  copyBtnText: { color: '#fff', fontSize: 14, fontWeight: '600' },
+  copyBtnText: { color: Colors.primary, fontSize: 15, fontWeight: '600' },
   shareBtn: {
     backgroundColor: Colors.primary,
     borderRadius: 10,
     paddingHorizontal: 20,
     paddingVertical: 12,
   },
-  shareBtnText: { color: '#fff', fontSize: 14, fontWeight: '600' },
+  shareBtnText: { color: '#fff', fontSize: 15, fontWeight: '600' },
 
   // Steps
-  sectionTitle: { color: '#fff', fontSize: 16, fontWeight: '700', marginBottom: 12 },
+  sectionTitle: { color: '#1E2233', fontSize: 16, fontWeight: '700', marginBottom: 12 },
   stepCard: {
     flexDirection: 'row',
     backgroundColor: Colors.card2,
@@ -272,12 +272,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepNumberText: { color: Colors.primary, fontSize: 14, fontWeight: '800' },
+  stepNumberText: { color: Colors.primary, fontSize: 15, fontWeight: '800' },
   stepContent: { flex: 1 },
   stepHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
   stepEmoji: { fontSize: 16 },
-  stepTitle: { color: '#fff', fontSize: 14, fontWeight: '600' },
-  stepDesc: { color: Colors.muted, fontSize: 12, lineHeight: 18 },
+  stepTitle: { color: '#1E2233', fontSize: 15, fontWeight: '600' },
+  stepDesc: { color: Colors.muted, fontSize: 13, lineHeight: 19 },
 
   // Stats
   statsRow: { flexDirection: 'row', gap: 12 },
@@ -290,6 +290,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
   },
-  statValue: { color: '#fff', fontSize: 24, fontWeight: '800', marginBottom: 4 },
-  statLabel: { color: Colors.muted, fontSize: 12 },
+  statValue: { color: '#1E2233', fontSize: 24, fontWeight: '800', marginBottom: 4 },
+  statLabel: { color: Colors.muted, fontSize: 13 },
 });

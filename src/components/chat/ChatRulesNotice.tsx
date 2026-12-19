@@ -46,8 +46,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(56,189,248,0.10)', borderWidth: 1, borderColor: 'rgba(56,189,248,0.30)',
     borderRadius: 12, padding: 12, marginHorizontal: 10, marginTop: 8,
   },
-  title: { color: Colors.text, fontSize: 13, fontWeight: '700', marginBottom: 4 },
-  line: { color: Colors.muted, fontSize: 12, lineHeight: 18 },
+  title: { color: Colors.text, fontSize: 14, fontWeight: '700', marginBottom: 4 },
+  line: { color: Colors.muted, fontSize: 13, lineHeight: 19 },
   btn: { alignSelf: 'flex-start', marginTop: 8, backgroundColor: 'rgba(56,189,248,0.25)', borderRadius: 8, paddingHorizontal: 14, paddingVertical: 6 },
-  btnText: { color: Colors.text, fontSize: 12, fontWeight: '700' },
+  btnText: { color: Colors.text, fontSize: 13, fontWeight: '700' },
 });

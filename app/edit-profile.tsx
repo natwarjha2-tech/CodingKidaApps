@@ -1,16 +1,37 @@
-import { useState, useEffect } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform, Switch } from 'react-native';
+import { useState, useEffect, type ReactNode } from 'react';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform, Switch, Image } from 'react-native';
 import { normalizeWhatsAppNumber } from '@/utils/weeklyReport.util';
+import { FunBanner } from '@/components/common/FunBanner';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { studentApi } from '@/api';
 import { useAuthStore } from '@/store';
-import { Colors, Spacing, Typography, FontWeight, Radius } from '@/theme';
+import { useProfilePhoto } from '@/hooks/useProfilePhoto';
+
+// Same lavender palette as the Profile tab, so Profile → Edit Profile feels like one place.
+const L = {
+  bg: '#F1F0FF', ink: '#151A2E', sub: '#68718A', faint: '#9AA1B5',
+  blue: '#6538FF', blueSoft: '#E3DEFF',
+  green: '#16A34A', greenSoft: '#E4F8EC',
+  amber: '#B45309', amberSoft: '#FFF3DC',
+  line: '#E6E3FA', card: '#FFFFFF', field: '#F7F6FD',
+  whatsapp: '#25D366',
+};
+
+// Same values the website profile saves, so both show the same choice.
+const GENDERS: { value: string; label: string }[] = [
+  { value: 'male', label: 'Male' },
+  { value: 'female', label: 'Female' },
+  { value: 'other', label: 'Other' },
+  { value: 'prefer-not-to-say', label: 'Prefer not to say' },
+];
+const genderLabel = (v: string) => GENDERS.find((g) => g.value === v.trim().toLowerCase())?.label ?? v;
 
 export default function EditProfileScreen() {
   const user = useAuthStore((s) => s.user);
   const { mode } = useLocalSearchParams<{ mode?: string }>();
   const viewOnly = mode === 'view';
+  const { avatarUri, uploading, handleAvatarPress } = useProfilePhoto();
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -113,7 +134,7 @@ export default function EditProfileScreen() {
     return (
       <SafeAreaView style={styles.container}>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          <ActivityIndicator size="large" color={Colors.primary} />
+          <ActivityIndicator size="large" color={L.blue} />
         </View>
       </SafeAreaView>
     );
@@ -160,84 +181,143 @@ export default function EditProfileScreen() {
     }
   };
 
-  const inputStyle = (extraStyle?: object) => [
-    styles.input,
-    viewOnly && styles.inputViewOnly,
-    extraStyle,
-  ];
+  const initial = (name || user?.name || 'U').charAt(0).toUpperCase();
+
+  /** One labelled field: an input when editing, a read-only value when viewing. */
+  const field = ({
+    label, value, onChange, placeholder, keyboardType, autoCapitalize, locked, hint, half,
+  }: {
+    label: string; value: string; onChange?: (v: string) => void; placeholder?: string;
+    keyboardType?: 'default' | 'email-address' | 'phone-pad'; autoCapitalize?: 'none' | 'sentences' | 'words';
+    locked?: boolean; hint?: string; half?: boolean;
+  }) => (
+    <View style={[styles.field, half && styles.fieldHalf]}>
+      <Text style={styles.label}>{label}{locked ? '  🔒' : ''}</Text>
+      {viewOnly || locked ? (
+        <Text style={[styles.value, !value && styles.valueEmpty, locked && !viewOnly && styles.valueLocked]} selectable>
+          {value || 'Not added'}
+        </Text>
+      ) : (
+        <TextInput
+          style={styles.input}
+          placeholder={placeholder}
+          placeholderTextColor={L.faint}
+          value={value}
+          onChangeText={onChange}
+          keyboardType={keyboardType}
+          autoCapitalize={autoCapitalize}
+        />
+      )}
+      {!!hint && !viewOnly && <Text style={styles.hint}>{hint}</Text>}
+    </View>
+  );
+
+  const section = ({ icon, title, sub, children }: { icon: string; title: string; sub: string; children: ReactNode }) => (
+    <View style={styles.section}>
+      <View style={styles.sectionHead}>
+        <View style={styles.sectionIcon}><Text style={{ fontSize: 17 }}>{icon}</Text></View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.sectionTitle}>{title}</Text>
+          <Text style={styles.sectionSub}>{sub}</Text>
+        </View>
+      </View>
+      {children}
+    </View>
+  );
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()}>
+        <TouchableOpacity onPress={() => router.back()} hitSlop={10} style={styles.headerSide} accessibilityLabel="Back">
           <Text style={styles.backBtn}>←</Text>
         </TouchableOpacity>
         <Text style={styles.headerTitle}>
           {viewOnly ? 'View Profile' : 'Edit Profile'}
         </Text>
-        {viewOnly ? (
-          <TouchableOpacity onPress={() => router.replace('/edit-profile')}>
-            <Text style={styles.editBtn}>Edit</Text>
-          </TouchableOpacity>
-        ) : (
-          <TouchableOpacity onPress={handleSave} disabled={saving}>
-            <Text style={[styles.saveBtn, saving && { opacity: 0.5 }]}>
-              {saving ? '...' : 'Save'}
-            </Text>
-          </TouchableOpacity>
-        )}
+        <View style={[styles.headerSide, { alignItems: 'flex-end' }]}>
+          {viewOnly ? (
+            <TouchableOpacity onPress={() => router.replace('/edit-profile')} hitSlop={10}>
+              <Text style={styles.editBtn}>Edit</Text>
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity onPress={handleSave} disabled={saving} hitSlop={10}>
+              <Text style={[styles.saveBtn, saving && { opacity: 0.5 }]}>
+                {saving ? '...' : 'Save'}
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
       </View>
 
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
         <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
 
-          {/* Student Information */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>🎓 Student Information</Text>
-            <View style={styles.field}>
-              <Text style={styles.label}>Student Name</Text>
-              <TextInput style={inputStyle()} placeholder="Student's full name" placeholderTextColor={Colors.muted} value={studentName} onChangeText={setStudentName} editable={!viewOnly} />
-            </View>
-            <View style={styles.row}>
-              <View style={styles.fieldHalf}>
-                <Text style={styles.label}>Date of Birth</Text>
-                <TextInput style={inputStyle()} placeholder="dd-mm-yyyy" placeholderTextColor={Colors.muted} value={studentDob} onChangeText={setStudentDob} editable={!viewOnly} />
+          {/* Photo + who this account is */}
+          <View style={styles.hero}>
+            <View style={styles.heroBand}><FunBanner /></View>
+            <TouchableOpacity
+              onPress={handleAvatarPress}
+              disabled={viewOnly || uploading}
+              activeOpacity={0.8}
+              accessibilityLabel={avatarUri ? 'Change or remove profile photo' : 'Add profile photo'}
+            >
+              <View style={styles.avatar}>
+                {avatarUri ? (
+                  <Image source={{ uri: avatarUri }} style={styles.avatarImg} />
+                ) : (
+                  <Text style={styles.avatarText}>{initial}</Text>
+                )}
+                {uploading && (
+                  <View style={styles.avatarOverlay}><ActivityIndicator color="#fff" /></View>
+                )}
               </View>
-              <View style={styles.fieldHalf}>
-                <Text style={styles.label}>Gender</Text>
-                <TextInput style={inputStyle()} placeholder="Male/Female/Other" placeholderTextColor={Colors.muted} value={studentGender} onChangeText={setStudentGender} editable={!viewOnly} />
-              </View>
-            </View>
-            <View style={styles.field}>
-              <Text style={styles.label}>Class</Text>
-              <TextInput style={inputStyle()} placeholder="e.g. Class 8" placeholderTextColor={Colors.muted} value={studentGrade} onChangeText={setStudentGrade} editable={!viewOnly} />
-            </View>
-            <View style={styles.field}>
-              <Text style={styles.label}>School Name</Text>
-              <TextInput style={inputStyle()} placeholder="School/Institution name" placeholderTextColor={Colors.muted} value={studentSchool} onChangeText={setStudentSchool} editable={!viewOnly} />
-            </View>
+              {!viewOnly && (
+                <View style={styles.cameraBadge}><Text style={{ fontSize: 13 }}>📷</Text></View>
+              )}
+            </TouchableOpacity>
+            <Text style={styles.heroName} numberOfLines={1}>{name || '—'}</Text>
+            <Text style={styles.heroEmail} numberOfLines={1}>{email}</Text>
+            {!viewOnly && (
+              <TouchableOpacity onPress={handleAvatarPress} disabled={uploading} hitSlop={8}>
+                <Text style={styles.heroLink}>{avatarUri ? 'Change or remove photo' : 'Add a profile photo'}</Text>
+              </TouchableOpacity>
+            )}
           </View>
 
-          {/* Parent/Guardian Information */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>👨‍👩‍👧 Parent/Guardian Information</Text>
-            <View style={styles.field}>
-              <Text style={styles.label}>Parent Name</Text>
-              <TextInput style={inputStyle()} placeholder="Parent full name" placeholderTextColor={Colors.muted} value={parentName} onChangeText={setParentName} editable={!viewOnly} />
+          {/* Student Information */}
+          {section({ icon: '🎓', title: 'Student information', sub: 'Name, class and school', children: (<>
+            {field({ label: 'Student Name', value: studentName, onChange: setStudentName, placeholder: "Student's full name", autoCapitalize: 'words' })}
+            <View style={styles.row}>
+              {field({ half: true, label: 'Date of Birth', value: studentDob, onChange: setStudentDob, placeholder: 'dd-mm-yyyy' })}
+              {field({ half: true, label: 'Class', value: studentGrade, onChange: setStudentGrade, placeholder: 'e.g. Class 8' })}
             </View>
-            {/* Full width so a long email is never cut off */}
             <View style={styles.field}>
-              <Text style={styles.label}>Parent Email</Text>
+              <Text style={styles.label}>Gender</Text>
               {viewOnly ? (
-                <Text style={[styles.input, styles.inputViewOnly, styles.viewText]} selectable>{parentEmail || '—'}</Text>
+                <Text style={[styles.value, !studentGender && styles.valueEmpty]}>{studentGender ? genderLabel(studentGender) : 'Not added'}</Text>
               ) : (
-                <TextInput style={inputStyle()} placeholder="parent@email.com" placeholderTextColor={Colors.muted} value={parentEmail} onChangeText={setParentEmail} keyboardType="email-address" autoCapitalize="none" />
+                <View style={styles.chips}>
+                  {GENDERS.map((g) => {
+                    const on = studentGender.trim().toLowerCase() === g.value;
+                    return (
+                      <TouchableOpacity key={g.value} style={[styles.chip, on && styles.chipOn]} onPress={() => setStudentGender(g.value)} activeOpacity={0.7}>
+                        <Text style={[styles.chipText, on && styles.chipTextOn]}>{g.label}</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
               )}
             </View>
-            <View style={styles.field}>
-              <Text style={styles.label}>Parent Contact Number</Text>
-              <TextInput style={inputStyle()} placeholder="+91 9876543210" placeholderTextColor={Colors.muted} value={parentContact} onChangeText={setParentContact} keyboardType="phone-pad" editable={!viewOnly} />
-            </View>
+            {field({ label: 'School Name', value: studentSchool, onChange: setStudentSchool, placeholder: 'School/Institution name' })}
+          </>) })}
+
+          {/* Parent/Guardian Information */}
+          {section({ icon: '👨‍👩‍👧', title: 'Parent / guardian', sub: 'Who we contact about your learning', children: (<>
+            {field({ label: 'Parent Name', value: parentName, onChange: setParentName, placeholder: 'Parent full name', autoCapitalize: 'words' })}
+            {/* Full width so a long email is never cut off */}
+            {field({ label: 'Parent Email', value: parentEmail, onChange: setParentEmail, placeholder: 'parent@email.com', keyboardType: 'email-address', autoCapitalize: 'none' })}
+            {field({ label: 'Parent Contact Number', value: parentContact, onChange: setParentContact, placeholder: '+91 9876543210', keyboardType: 'phone-pad' })}
+
             {/* Weekly report to the parent: by email once the parent email OR WhatsApp is verified,
                 and on WhatsApp only for a VERIFIED number. */}
             <View style={styles.consentBox}>
@@ -252,7 +332,7 @@ export default function EditProfileScreen() {
                         showVerified && showEmailVerified ? 'email and WhatsApp' : showVerified ? 'WhatsApp' : 'email'
                       }. Your parent can stop it any time.`}
                     </Text>
-                    <Switch value={reportConsent} onValueChange={setReportConsent} disabled={viewOnly} trackColor={{ true: Colors.primary }} />
+                    <Switch value={reportConsent} onValueChange={setReportConsent} disabled={viewOnly} trackColor={{ true: L.blue }} />
                   </View>
                 </>
               )}
@@ -272,7 +352,7 @@ export default function EditProfileScreen() {
                       <TextInput
                         style={[styles.input, styles.codeInput]}
                         placeholder="6-digit code"
-                        placeholderTextColor={Colors.muted}
+                        placeholderTextColor={L.faint}
                         value={codeInput}
                         onChangeText={(t) => setCodeInput(t.replace(/\D/g, '').slice(0, 6))}
                         keyboardType="number-pad"
@@ -290,69 +370,124 @@ export default function EditProfileScreen() {
                 </>
               )}
             </View>
-          </View>
+          </>) })}
 
           {/* Account Settings */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>⚙️ Account Settings</Text>
-            <View style={styles.field}>
-              <Text style={styles.label}>Account Name (Display Name)</Text>
-              <TextInput style={inputStyle()} placeholder="Your display name" placeholderTextColor={Colors.muted} value={name} onChangeText={setName} editable={!viewOnly} />
-            </View>
-            <View style={styles.field}>
-              <Text style={styles.label}>Account Email</Text>
-              <TextInput style={inputStyle({ opacity: 0.6 })} value={email} editable={false} />
-              {!viewOnly && <Text style={styles.hint}>Email cannot be changed</Text>}
-            </View>
-          </View>
+          {section({ icon: '⚙️', title: 'Account', sub: 'How you appear and sign in', children: (<>
+            {field({ label: 'Account Name (Display Name)', value: name, onChange: setName, placeholder: 'Your display name', autoCapitalize: 'words' })}
+            {field({ label: 'Account Email', value: email, locked: true, hint: 'Email cannot be changed' })}
+          </>) })}
 
-          <View style={{ height: 40 }} />
+          <View style={{ height: viewOnly ? 24 : 12 }} />
         </ScrollView>
+
+        {/* Sticky action at the bottom (thumb reach) */}
+        <View style={styles.footer}>
+          {viewOnly ? (
+            <TouchableOpacity style={styles.primaryBtn} onPress={() => router.replace('/edit-profile')} activeOpacity={0.85}>
+              <Text style={styles.primaryBtnText}>✏️  Edit Profile</Text>
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity style={[styles.primaryBtn, saving && { opacity: 0.6 }]} onPress={handleSave} disabled={saving} activeOpacity={0.85}>
+              {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryBtnText}>Save changes</Text>}
+            </TouchableOpacity>
+          )}
+        </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.bg },
+  container: { flex: 1, backgroundColor: L.bg },
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 16, paddingVertical: 14,
-    borderBottomWidth: 1, borderBottomColor: Colors.border,
+    paddingHorizontal: 16, paddingVertical: 12,
+    backgroundColor: L.bg, borderBottomWidth: 1, borderBottomColor: L.line,
   },
-  backBtn: { color: Colors.primary, fontSize: 20, fontWeight: '600', paddingRight: 8 },
-  headerTitle: { color: '#fff', fontSize: 16, fontWeight: '700' },
-  saveBtn: { color: Colors.success, fontSize: 14, fontWeight: '700' },
-  editBtn: { color: Colors.primary, fontSize: 14, fontWeight: '700' },
+  headerSide: { width: 56 },
+  backBtn: { color: L.blue, fontSize: 22, fontWeight: '700' },
+  headerTitle: { color: L.ink, fontSize: 17, fontWeight: '800' },
+  saveBtn: { color: L.blue, fontSize: 15, fontWeight: '800' },
+  editBtn: { color: L.blue, fontSize: 15, fontWeight: '800' },
   content: { padding: 16 },
+
+  // Photo header
+  // Same colourful banner card as the Profile tab
+  hero: {
+    alignItems: 'center', marginBottom: 18, marginTop: 4, paddingTop: 44, paddingBottom: 18,
+    borderRadius: 24, overflow: 'hidden', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: L.line,
+  },
+  heroBand: { position: 'absolute', top: 0, left: 0, right: 0, height: 96, overflow: 'hidden', backgroundColor: '#6C47FF' },
+  avatar: {
+    width: 96, height: 96, borderRadius: 48, backgroundColor: '#6C47FF',
+    alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
+    borderWidth: 4, borderColor: '#fff',
+    shadowColor: L.blue, shadowOpacity: 0.15, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 3,
+  },
+  avatarImg: { width: '100%', height: '100%' },
+  avatarText: { color: '#fff', fontSize: 36, fontWeight: '800' },
+  avatarOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center' },
+  cameraBadge: {
+    position: 'absolute', right: 0, bottom: 2, width: 30, height: 30, borderRadius: 15,
+    backgroundColor: '#FFD23F', borderWidth: 3, borderColor: '#fff', alignItems: 'center', justifyContent: 'center', elevation: 7,
+  },
+  heroName: { color: L.ink, fontSize: 19, fontWeight: '800', marginTop: 10 },
+  heroEmail: { color: L.sub, fontSize: 14, marginTop: 2 },
+  heroLink: { color: L.blue, fontSize: 14, fontWeight: '700', marginTop: 8 },
+
+  // Section cards
   section: {
-    backgroundColor: Colors.card2, borderRadius: 16, padding: 16,
-    marginBottom: 16, borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: L.card, borderRadius: 18, padding: 16,
+    marginBottom: 14, borderWidth: 1, borderColor: L.line,
   },
-  sectionTitle: { color: '#fff', fontSize: 15, fontWeight: '700', marginBottom: 16 },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 },
+  sectionIcon: { width: 38, height: 38, borderRadius: 11, backgroundColor: L.blueSoft, alignItems: 'center', justifyContent: 'center' },
+  sectionTitle: { color: L.ink, fontSize: 15, fontWeight: '800' },
+  sectionSub: { color: L.sub, fontSize: 13, marginTop: 1 },
+
+  // Fields
   field: { marginBottom: 12 },
-  fieldHalf: { flex: 1 },
+  fieldHalf: { flex: 1, marginBottom: 0 },
   row: { flexDirection: 'row', gap: 12, marginBottom: 12 },
-  label: { color: Colors.muted, fontSize: 11, fontWeight: '600', marginBottom: 4 },
+  label: { color: L.sub, fontSize: 13, fontWeight: '700', marginBottom: 6 },
   input: {
-    backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: Colors.border,
-    borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10,
-    color: '#fff', fontSize: 13,
+    backgroundColor: L.field, borderWidth: 1, borderColor: L.line,
+    borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12,
+    color: L.ink, fontSize: 15,
   },
-  inputViewOnly: {
-    backgroundColor: 'transparent', borderColor: 'transparent',
-    color: 'rgba(255,255,255,0.85)',
+  value: { color: L.ink, fontSize: 15, fontWeight: '600', paddingVertical: 2 },
+  valueEmpty: { color: L.faint, fontWeight: '500', fontStyle: 'italic' },
+  valueLocked: {
+    backgroundColor: '#F1F1F5', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12,
+    color: L.sub, fontSize: 15, overflow: 'hidden',
   },
-  viewText: { flexWrap: 'wrap' },
-  hint: { color: Colors.muted, fontSize: 10, marginTop: 4 },
-  consentBox: { marginTop: 4, paddingTop: 12, borderTopWidth: 1, borderTopColor: Colors.border, gap: 8 },
+  hint: { color: L.sub, fontSize: 12.5, marginTop: 5, lineHeight: 17 },
+
+  // Gender chips
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, borderWidth: 1, borderColor: L.line, backgroundColor: L.field },
+  chipOn: { backgroundColor: L.blue, borderColor: L.blue },
+  chipText: { color: L.ink, fontSize: 14, fontWeight: '600' },
+  chipTextOn: { color: '#fff', fontWeight: '800' },
+
+  // Weekly report / WhatsApp verification
+  consentBox: { marginTop: 4, paddingTop: 14, borderTopWidth: 1, borderTopColor: L.line, gap: 8 },
   consentRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  consentTitle: { color: '#fff', fontSize: 13, fontWeight: '700' },
-  okText: { color: Colors.success, fontSize: 12, fontWeight: '700' },
+  consentTitle: { color: L.ink, fontSize: 15, fontWeight: '800' },
+  okText: { color: L.green, fontSize: 13.5, fontWeight: '700' },
   codeRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   codeInput: { flex: 1, letterSpacing: 4, textAlign: 'center', fontSize: 16, fontWeight: '800' },
-  verifyBtn: { backgroundColor: '#25D366', borderRadius: 10, paddingHorizontal: 16, paddingVertical: 11, alignItems: 'center' },
+  verifyBtn: { backgroundColor: L.whatsapp, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 12, alignItems: 'center' },
   verifyBtnWide: { alignSelf: 'stretch' },
-  verifyBtnText: { color: '#fff', fontSize: 13, fontWeight: '800' },
-  devText: { color: Colors.warning, fontSize: 12, fontWeight: '700' },
+  verifyBtnText: { color: '#fff', fontSize: 14.5, fontWeight: '800' },
+  devText: { color: L.amber, fontSize: 13, fontWeight: '700' },
+
+  // Bottom action
+  footer: {
+    paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12,
+    backgroundColor: L.bg, borderTopWidth: 1, borderTopColor: L.line,
+  },
+  primaryBtn: { backgroundColor: L.blue, borderRadius: 14, paddingVertical: 15, alignItems: 'center', justifyContent: 'center' },
+  primaryBtnText: { color: '#fff', fontSize: 15, fontWeight: '800' },
 });

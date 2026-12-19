@@ -3,10 +3,11 @@ import {
   View, Text, FlatList, TouchableOpacity, StyleSheet,
   RefreshControl, ActivityIndicator, Alert, Modal, ScrollView,
 } from 'react-native';
+import { EmptyState } from '@/components/fun';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { Colors } from '@/theme';
+import { LightColors as Colors } from '@/theme';
 import { CertificateViewer } from '@/components/finalTest/CertificateViewer';
 import { ActivityCard, activityWhen } from '@/components/common/ActivityCard';
 import { useNotifications, patchNotificationsCache, NOTIFICATIONS_QUERY_KEY } from '@/hooks';
@@ -352,9 +353,7 @@ export default function NotificationsScreen() {
         </View>
       ) : items.length === 0 ? (
         <View style={styles.center}>
-          <Text style={styles.emptyIcon}>🔔</Text>
-          <Text style={styles.emptyTitle}>No notifications yet</Text>
-          <Text style={styles.emptySubtitle}>You'll see course updates, achievements, and more here.</Text>
+          <EmptyState emoji="🔔" title="No notifications yet" message="You'll see course updates, achievements, and more here." />
         </View>
       ) : (
         <FlatList
@@ -398,18 +397,18 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row', alignItems: 'center',
     paddingHorizontal: 16, paddingVertical: 12,
-    borderBottomWidth: 1, borderBottomColor: Colors.border,
+    borderBottomWidth: 1, borderBottomColor: Colors.border, backgroundColor: '#FFFFFF',
   },
   backBtn: { paddingRight: 12 },
-  backBtnText: { color: Colors.purple, fontSize: 14, fontWeight: '600' },
-  headerTitle: { flex: 1, color: Colors.text, fontSize: 17, fontWeight: '700' },
+  backBtnText: { color: Colors.purple, fontSize: 15, fontWeight: '600' },
+  headerTitle: { flex: 1, color: '#1E2233', fontSize: 18, fontWeight: '800' },
   headerActions: { flexDirection: 'row', gap: 8 },
   headerBtn: {
     paddingHorizontal: 10, paddingVertical: 5,
     borderRadius: 8, backgroundColor: 'rgba(124,58,237,0.12)',
   },
   headerBtnDanger: { backgroundColor: 'rgba(239,68,68,0.1)' },
-  headerBtnText: { color: Colors.purple, fontSize: 12, fontWeight: '600' },
+  headerBtnText: { color: Colors.purple, fontSize: 13, fontWeight: '600' },
   headerBtnTextDanger: { color: '#ef4444' },
 
   list: { padding: 12, paddingBottom: 24 },
@@ -437,14 +436,14 @@ const styles = StyleSheet.create({
     top: 8, left: 8,
     padding: 6,
     borderRadius: 10,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: 'rgba(15,23,42,0.072)',
   },
-  deleteBtnText: { color: 'rgba(255,255,255,0.3)', fontSize: 12, fontWeight: '700' },
+  deleteBtnText: { color: 'rgba(30,34,51,0.3)', fontSize: 13, fontWeight: '700' },
 
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
   emptyIcon: { fontSize: 40, marginBottom: 12 },
   emptyTitle: { color: Colors.text, fontSize: 16, fontWeight: '700', marginBottom: 6 },
-  emptySubtitle: { color: Colors.muted, fontSize: 13, textAlign: 'center', lineHeight: 19 },
+  emptySubtitle: { color: Colors.muted, fontSize: 14, textAlign: 'center', lineHeight: 20 },
 
   /* Detail modal */
   overlay: {
@@ -461,25 +460,25 @@ const styles = StyleSheet.create({
     position: 'absolute', zIndex: 10,
     top: 14, right: 14,
     width: 30, height: 30, borderRadius: 10,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: 'rgba(15,23,42,0.096)',
     alignItems: 'center', justifyContent: 'center',
   },
-  closeBtnText: { color: 'rgba(255,255,255,0.55)', fontSize: 13, fontWeight: '700' },
+  closeBtnText: { color: 'rgba(30,34,51,0.55)', fontSize: 14, fontWeight: '700' },
   sheetBody: { padding: 16, paddingTop: 14, paddingBottom: 8 },
   msgBox: {
     marginTop: 12, marginHorizontal: 2,
     padding: 14, borderRadius: 16,
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: 'rgba(15,23,42,0.048)',
     borderWidth: 1, borderColor: Colors.border,
   },
-  msgText: { color: 'rgba(255,255,255,0.75)', fontSize: 14, lineHeight: 22 },
+  msgText: { color: 'rgba(30,34,51,0.75)', fontSize: 15, lineHeight: 23 },
   sheetFooter: {
     flexDirection: 'row', justifyContent: 'flex-end',
     padding: 14, borderTopWidth: 1, borderTopColor: Colors.border,
   },
   sheetFooterBtn: {
     paddingHorizontal: 20, paddingVertical: 10,
-    borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.08)',
+    borderRadius: 12, backgroundColor: 'rgba(15,23,42,0.096)',
   },
-  sheetFooterBtnText: { color: Colors.text, fontSize: 14, fontWeight: '700' },
+  sheetFooterBtnText: { color: Colors.text, fontSize: 15, fontWeight: '700' },
 });

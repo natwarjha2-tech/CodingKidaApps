@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 import { achievementsApi } from '@/api';
-import { Colors } from '@/theme';
+import { LightColors as Colors } from '@/theme';
 import type { Achievement } from '@/types';
 import { ActivityCard, activityWhen } from '@/components/common/ActivityCard';
 import { achievementCard } from '@/utils/activityCard.util';
@@ -59,7 +59,7 @@ export default function AchievementsScreen() {
         <TouchableOpacity onPress={() => router.back()}>
           <Text style={styles.backBtn}>←</Text>
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>My Achievements</Text>
+        <Text style={styles.headerTitle}>🏅 My Achievements</Text>
         <View style={{ width: 50 }} />
       </View>
 
@@ -139,10 +139,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
+    borderBottomColor: Colors.border, backgroundColor: '#FFFFFF',
   },
-  backBtn: { color: Colors.primary, fontSize: 20, fontWeight: '600', paddingRight: 8 },
-  headerTitle: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  backBtn: { color: '#1E2233', fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
+  headerTitle: { color: '#1E2233', fontSize: 18, fontWeight: '800' },
 
   countRow: {
     paddingHorizontal: 16,
@@ -158,7 +158,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
   },
-  countBadgeText: { color: '#fbbf24', fontSize: 12, fontWeight: '700' },
+  countBadgeText: { color: '#B45309', fontSize: 13, fontWeight: '700' },
 
   filterRow: {
     flexDirection: 'row',
@@ -175,20 +175,20 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     borderWidth: 1,
     borderColor: Colors.border,
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: 'rgba(15,23,42,0.048)',
   },
   filterPillOn: {
     backgroundColor: Colors.primary,
     borderColor: Colors.primary,
   },
-  filterText: { color: Colors.muted, fontSize: 10, fontWeight: '700' },
+  filterText: { color: Colors.muted, fontSize: 11.5, fontWeight: '700' },
   filterTextOn: { color: '#fff' },
 
   content: { padding: 16 },
   loadingState: { alignItems: 'center', padding: 60, gap: 12 },
-  loadingText: { color: Colors.muted, fontSize: 14 },
+  loadingText: { color: Colors.muted, fontSize: 15 },
   emptyState: { alignItems: 'center', padding: 60 },
   emptyEmoji: { fontSize: 48, marginBottom: 16 },
-  emptyTitle: { color: '#fff', fontSize: 16, fontWeight: '700', marginBottom: 8, textAlign: 'center' },
-  emptyText: { color: Colors.muted, fontSize: 14, textAlign: 'center', lineHeight: 20 },
+  emptyTitle: { color: '#1E2233', fontSize: 16, fontWeight: '700', marginBottom: 8, textAlign: 'center' },
+  emptyText: { color: Colors.muted, fontSize: 15, textAlign: 'center', lineHeight: 21 },
 });

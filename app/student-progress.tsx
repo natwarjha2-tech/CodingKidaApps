@@ -7,7 +7,7 @@ import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { studentApi } from '@/api';
 import { useOpenLesson } from '@/hooks';
 import { medalIcon } from '@/utils/activityCard.util';
-import { Colors } from '@/theme';
+import { LightColors as Colors } from '@/theme';
 
 /**
  * Student Progress — same page as the website (codingkeda app/my/progress/page.tsx):
@@ -39,9 +39,9 @@ type Data = {
 type Level = 'mastered' | 'proficient' | 'familiar' | 'none';
 const LEVEL_KEYS: Level[] = ['mastered', 'proficient', 'familiar', 'none'];
 const LEVELS: Record<Level, { label: string; color: string }> = {
-  mastered: { label: 'Mastered', color: '#22c55e' },
-  proficient: { label: 'Proficient', color: '#8b5cf6' },
-  familiar: { label: 'Familiar', color: '#f59e0b' },
+  mastered: { label: 'Mastered', color: '#16A34A' },
+  proficient: { label: 'Proficient', color: '#7C3AED' },
+  familiar: { label: 'Familiar', color: '#B45309' },
   none: { label: 'Not started', color: '#475569' },
 };
 function levelOf(l: Lesson): Level {
@@ -60,8 +60,8 @@ const courseEmoji = (t: string) => (/java(?!script)/i.test(t) ? '☕' : /python/
 type Step = { kind: 'quiz' | 'exercise' | 'continue'; text: string; sub: string; courseId: string; lessonId: string; prio: number };
 const STEP_STYLE: Record<Step['kind'], { e: string; c: string }> = {
   quiz: { e: '📝', c: '#8b5cf6' },
-  exercise: { e: '💻', c: '#06b6d4' },
-  continue: { e: '▶️', c: '#22c55e' },
+  exercise: { e: '💻', c: '#0E7490' },
+  continue: { e: '▶️', c: '#16A34A' },
 };
 
 export default function StudentProgressScreen() {
@@ -144,7 +144,7 @@ export default function StudentProgressScreen() {
       {header}
       {/* Progress tab bar — 3 fixed tabs, always all visible */}
       {!isLoading && !error && (
-        <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: '#1e293b', paddingHorizontal: 12, paddingVertical: 6 }}>
+        <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: '#E6E8F0', paddingHorizontal: 12, paddingVertical: 6 }}>
           {([
             ['overview', '📊 Overview'],
             ['improve',  '🎯 Improve'],
@@ -155,13 +155,13 @@ export default function StudentProgressScreen() {
               style={{
                 flex: 1, alignItems: 'center', paddingVertical: 8,
                 borderRadius: 20, borderWidth: 1, marginHorizontal: 3,
-                borderColor: progressTab === k ? '#7c3aed' : '#1e293b',
-                backgroundColor: progressTab === k ? '#7c3aed' : 'rgba(255,255,255,0.04)',
+                borderColor: progressTab === k ? '#7c3aed' : '#E6E8F0',
+                backgroundColor: progressTab === k ? '#7c3aed' : '#FFFFFF',
               }}
               onPress={() => setProgressTab(k)}
               activeOpacity={0.8}
             >
-              <Text style={{ color: progressTab === k ? '#fff' : '#94a3b8', fontSize: 11, fontWeight: '700' }} numberOfLines={1}>
+              <Text style={{ color: progressTab === k ? '#fff' : '#6B7285', fontSize: 12, fontWeight: '700' }} numberOfLines={1}>
                 {label}
               </Text>
             </TouchableOpacity>
@@ -172,10 +172,10 @@ export default function StudentProgressScreen() {
         {progressTab === 'overview' && <>
         {/* 1. How am I doing? */}
         <View style={s.hero}>
-          <GradientBg from="rgba(46,26,74,0.7)" via="#1c1636" to="#161626" />
+          <GradientBg from="#F3EEFF" via="#FFFFFF" to="#EEF5FF" />
           <View style={s.heroGlow} />
           <View style={{ alignItems: 'center' }}>
-            <Ring pct={score} size={150} stroke={12} from="#8b5cf6" to="#ec4899">
+            <Ring pct={score} size={150} stroke={12} from="#7A3BFF" to="#DB2777">
               <Text style={s.heroScore}>{score}<Text style={s.heroScorePct}>%</Text></Text>
               <Text style={s.heroScoreLabel}>Learning score</Text>
             </Ring>
@@ -187,26 +187,26 @@ export default function StudentProgressScreen() {
           {/* How the learning score is made: average of the three */}
           <View style={s.formula}>
             <Text style={s.formulaOp}>(</Text>
-            <Chip text={`📝 Quiz ${q?.accuracy ?? 0}%`} color="#8b5cf6" ink="#ddd6fe" />
+            <Chip text={`📝 Quiz ${q?.accuracy ?? 0}%`} color="#8b5cf6" ink="#5B21B6" />
             <Text style={s.formulaOp}>+</Text>
-            <Chip text={`💻 Exercises ${e?.passRate ?? 0}%`} color="#22d3ee" ink="#a5f3fc" />
+            <Chip text={`💻 Exercises ${e?.passRate ?? 0}%`} color="#0891B2" ink="#0E7490" />
             <Text style={s.formulaOp}>+</Text>
-            <Chip text={`🎬 Lessons ${lessonPct}%`} color="#34d399" ink="#a7f3d0" />
+            <Chip text={`🎬 Lessons ${lessonPct}%`} color="#16A34A" ink="#15803D" />
             <Text style={s.formulaOp}>) ÷ 3 =</Text>
-            <Chip text={`${score}%`} color="#f472b6" ink="#fbcfe8" />
+            <Chip text={`${score}%`} color="#DB2777" ink="#BE185D" />
           </View>
           <Text style={s.info}>ℹ️ Score = average of quiz accuracy, exercises passed and lessons watched.</Text>
           <View style={s.miniRow}>
-            <Mini v={`${data.totalLessonsCompleted}/${data.totalLessons}`} l="Lessons done" c="#22c55e" />
-            <Mini v={data.courses.length} l="Courses" c="#8b5cf6" />
-            <Mini v={derived.totals.mastered} l="Lessons mastered" c="#f59e0b" />
+            <Mini v={`${data.totalLessonsCompleted}/${data.totalLessons}`} l="Lessons done" c="#16A34A" />
+            <Mini v={data.courses.length} l="Courses" c="#7C3AED" />
+            <Mini v={derived.totals.mastered} l="Lessons mastered" c="#D97706" />
           </View>
         </View>
 
         {/* 2. Skills */}
-        <Skill emoji="🎬" title="Lessons" color="#22c55e" pct={lessonPct} main={`${lessonPct}%`} sub={`${data.totalLessonsCompleted} of ${data.totalLessons} watched`} />
-        <Skill emoji="📝" title="Quizzes" color="#8b5cf6" pct={q?.accuracy ?? 0} main={`${q?.accuracy ?? 0}%`} sub={`accuracy · ${q?.attempted ?? 0}/${q?.totalQuizzes ?? 0} taken · ${q?.correct ?? 0} correct`} rating={q?.rating} />
-        <Skill emoji="💻" title="Exercises" color="#06b6d4" pct={e?.passRate ?? 0} main={`${e?.passRate ?? 0}%`} sub={`pass rate · ${e?.passed ?? 0}/${e?.totalExercises ?? 0} passed`} rating={e?.rating} />
+        <Skill emoji="🎬" title="Lessons" color="#16A34A" pct={lessonPct} main={`${lessonPct}%`} sub={`${data.totalLessonsCompleted} of ${data.totalLessons} watched`} />
+        <Skill emoji="📝" title="Quizzes" color="#7C3AED" pct={q?.accuracy ?? 0} main={`${q?.accuracy ?? 0}%`} sub={`accuracy · ${q?.attempted ?? 0}/${q?.totalQuizzes ?? 0} taken · ${q?.correct ?? 0} correct`} rating={q?.rating} />
+        <Skill emoji="💻" title="Exercises" color="#0E7490" pct={e?.passRate ?? 0} main={`${e?.passRate ?? 0}%`} sub={`pass rate · ${e?.passed ?? 0}/${e?.totalExercises ?? 0} passed`} rating={e?.rating} />
         </>}
 
         {progressTab === 'improve' && (
@@ -221,8 +221,8 @@ export default function StudentProgressScreen() {
               <TouchableOpacity key={i} style={s.step} activeOpacity={0.8} onPress={() => openLesson(st.courseId, st.lessonId)}>
                 <View style={[s.stepIcon, { backgroundColor: `${t.c}22` }]}><Text style={{ fontSize: 18 }}>{t.e}</Text></View>
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={s.stepText} numberOfLines={1}>{st.text}</Text>
-                  <Text style={s.stepSub} numberOfLines={1}>{st.sub}</Text>
+                  <Text style={s.stepText}>{st.text}</Text>
+                  <Text style={s.stepSub}>{st.sub}</Text>
                 </View>
                 <Text style={s.arrow}>→</Text>
               </TouchableOpacity>
@@ -276,26 +276,26 @@ export default function StudentProgressScreen() {
 function CourseRow({ c, pc, open, onToggle, onLesson }: {
   c: Course; pc: Record<Level, number>; open: boolean; onToggle: () => void; onLesson: (lessonId: string) => void;
 }) {
-  const status = c.progressPercent >= 100 ? { l: 'Completed', c: '#4ade80' } : c.progressPercent > 0 ? { l: 'In progress', c: '#a78bfa' } : { l: 'Not started', c: '#94a3b8' };
+  const status = c.progressPercent >= 100 ? { l: 'Completed', c: '#16A34A' } : c.progressPercent > 0 ? { l: 'In progress', c: '#7C3AED' } : { l: 'Not started', c: '#6B7285' };
   return (
     <View style={[s.course, open && s.courseOpen]}>
       <TouchableOpacity onPress={onToggle} activeOpacity={0.8} style={s.courseHead}>
         <View style={s.courseTop}>
           <View style={s.courseIcon}><Text style={{ fontSize: 24 }}>{courseEmoji(c.title)}</Text></View>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={s.courseTitle} numberOfLines={1}>{c.title}</Text>
+            <Text style={s.courseTitle}>{c.title}</Text>
             <Text style={s.courseMeta}><Text style={{ color: status.c, fontWeight: '700' }}>{status.l}</Text> · {c.lessonsCompleted}/{c.totalLessons} lessons</Text>
           </View>
-          <Ring pct={c.progressPercent} size={52} stroke={5} from="#8b5cf6" to="#22d3ee">
+          <Ring pct={c.progressPercent} size={52} stroke={5} from="#7A3BFF" to="#0891B2">
             <Text style={s.courseRingText}>{c.progressPercent}%</Text>
           </Ring>
           <Text style={[s.chevron, open && { transform: [{ rotate: '180deg' }] }]}>⌄</Text>
         </View>
         <Stacked counts={pc} h={10} />
         <View style={s.courseStats}>
-          <Text style={s.courseStat}>📝 Quiz {c.quiz.attempted ? `${c.quiz.accuracy ?? 0}%` : '—'}</Text>
+          <Text style={s.courseStat}>📝 Quiz {c.quiz.attempted ? `${c.quiz.accuracy ?? 0}%` : 'not taken yet'}</Text>
           <Text style={s.courseStat}>💻 Exercises {c.exercise.passed}/{c.exercise.total}</Text>
-          <Text style={[s.courseStat, { color: '#6ee7b7' }]}>{pc.mastered} mastered</Text>
+          <Text style={[s.courseStat, { color: '#15803D' }]}>{pc.mastered} mastered</Text>
         </View>
       </TouchableOpacity>
 
@@ -309,21 +309,26 @@ function CourseRow({ c, pc, open, onToggle, onLesson }: {
                 return (
                   <TouchableOpacity key={l.id} style={s.lesson} activeOpacity={0.8} onPress={() => onLesson(l.id)}>
                     <View style={s.lessonTop}>
-                      <Text style={s.lessonTitle} numberOfLines={1}>
+                      <Text style={s.lessonTitle}>
                         {l.title}{(l.achievements || []).map((a) => ` ${medalIcon(a.badgeType)}`).join('')}
                       </Text>
                       <View style={[s.pill, { backgroundColor: `${lv.color}22` }]}>
-                        <Text style={[s.pillText, { color: lv.color === '#475569' ? '#94a3b8' : lv.color }]}>{lv.label}</Text>
+                        <Text style={[s.pillText, { color: lv.color === '#475569' ? '#6B7285' : lv.color }]}>{lv.label}</Text>
                       </View>
                     </View>
+                    {/* Clear status chips: what's done, what's next (no bare "—") */}
                     <View style={s.cells}>
-                      <Cell label="Video" ok={l.completed} text={l.completed ? 'Watched' : '—'} />
-                      <Cell label="Quiz" ok={l.quiz.total === 0 ? null : l.quiz.attempted > 0 && (l.quiz.accuracy ?? 0) >= 80}
-                        warn={l.quiz.attempted > 0 && (l.quiz.accuracy ?? 0) < 80}
-                        text={l.quiz.total === 0 ? 'No quiz' : l.quiz.attempted ? `${l.quiz.accuracy ?? 0}%` : 'Not taken'} />
-                      <Cell label="Exercise" ok={l.exercise.total === 0 ? null : l.exercise.passed >= l.exercise.total}
-                        warn={l.exercise.attempted > 0 && l.exercise.passed < l.exercise.total}
-                        text={l.exercise.total === 0 ? 'None' : `${l.exercise.passed}/${l.exercise.total}`} />
+                      {l.completed
+                        ? <StatusChip tone="done" text="✓ Video watched" />
+                        : <StatusChip tone="todo" text="▶ Video not watched yet" />}
+                      {l.quiz.total === 0 ? <StatusChip tone="none" text="No quiz here" />
+                        : !l.quiz.attempted ? <StatusChip tone="todo" text="📝 Quiz not taken yet" />
+                        : (l.quiz.accuracy ?? 0) >= 80 ? <StatusChip tone="done" text={`✓ Quiz ${l.quiz.accuracy ?? 0}%`} />
+                        : <StatusChip tone="warn" text={`📝 Quiz ${l.quiz.accuracy ?? 0}% · try for 80%`} />}
+                      {l.exercise.total === 0 ? <StatusChip tone="none" text="No exercise here" />
+                        : l.exercise.passed >= l.exercise.total ? <StatusChip tone="done" text={`✓ Exercises ${l.exercise.passed}/${l.exercise.total} solved`} />
+                        : l.exercise.attempted > 0 ? <StatusChip tone="warn" text={`💻 Exercises ${l.exercise.passed}/${l.exercise.total} solved`} />
+                        : <StatusChip tone="todo" text={`💻 Exercises 0/${l.exercise.total} — not started`} />}
                     </View>
                   </TouchableOpacity>
                 );
@@ -364,7 +369,7 @@ function Ring({ pct, size, stroke, from, to, children }: { pct: number; size: nu
         <Defs>
           <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor={from} /><Stop offset="1" stopColor={to} /></LinearGradient>
         </Defs>
-        <Circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth={stroke} />
+        <Circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#ECE8F5" strokeWidth={stroke} />
         {value > 0 && (
           <Circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={`url(#${id})`} strokeWidth={stroke} strokeLinecap="round"
             strokeDasharray={`${c} ${c}`} strokeDashoffset={c - (value / 100) * c} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
@@ -378,7 +383,7 @@ function Ring({ pct, size, stroke, from, to, children }: { pct: number; size: nu
 function Stars({ value, size }: { value: number; size: number }) {
   return (
     <Text style={{ fontSize: size }}>
-      {[1, 2, 3, 4, 5].map((i) => <Text key={i} style={{ color: i <= Math.round(value || 0) ? '#fbbf24' : 'rgba(255,255,255,0.15)' }}>★</Text>)}
+      {[1, 2, 3, 4, 5].map((i) => <Text key={i} style={{ color: i <= Math.round(value || 0) ? '#F59E0B' : 'rgba(30,34,51,0.15)' }}>★</Text>)}
     </Text>
   );
 }
@@ -425,120 +430,129 @@ function Stacked({ counts, h }: { counts: Record<Level, number>; h: number }) {
   );
 }
 
-function Cell({ label, ok, warn, text }: { label: string; ok: boolean | null; warn?: boolean; text: string }) {
-  const color = ok === null ? '#64748b' : ok ? '#6ee7b7' : warn ? '#fcd34d' : '#94a3b8';
-  const icon = ok === null ? '' : ok ? '✓ ' : warn ? '! ' : '';
+/** One status chip on a lesson row: done (green), needs work (amber), to do (grey), not part of this lesson (faint). */
+const CHIP_TONES = {
+  done: { bg: '#E8F8EE', fg: '#15803D', border: '#BFEBD0' },
+  warn: { bg: '#FFF4E0', fg: '#B45309', border: '#FCDDA7' },
+  todo: { bg: '#F1F2F7', fg: '#3F4659', border: '#E1E4EC' },
+  none: { bg: 'transparent', fg: '#8A90A2', border: '#E1E4EC' },
+} as const;
+function StatusChip({ tone, text }: { tone: keyof typeof CHIP_TONES; text: string }) {
+  const c = CHIP_TONES[tone];
   return (
-    <Text style={s.cell} numberOfLines={1}>
-      <Text style={s.cellLabel}>{label} </Text>
-      <Text style={{ color }}>{icon}{text}</Text>
-    </Text>
+    <View style={[s.statusChip, { backgroundColor: c.bg, borderColor: c.border }, tone === 'none' && s.statusChipNone]}>
+      <Text style={[s.statusChipText, { color: c.fg }]}>{text}</Text>
+    </View>
   );
 }
 
-const CARD_BG = 'rgba(22,22,38,0.75)';
+const CARD_BG = '#FFFFFF';
 const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
   content: { padding: 16, paddingTop: 4, gap: 14 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 40 },
-  muted: { color: '#94a3b8', fontSize: 13, textAlign: 'center' },
-  retry: { color: '#c4b5fd', fontSize: 13, fontWeight: '700', textDecorationLine: 'underline' },
+  muted: { color: '#6B7285', fontSize: 14, textAlign: 'center' },
+  retry: { color: '#6D28D9', fontSize: 14, fontWeight: '700', textDecorationLine: 'underline' },
   row6: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
 
   // Header (website PageHeader)
   header: {
     flexDirection: 'row', alignItems: 'center', gap: 10, margin: 16, marginBottom: 12, padding: 12,
-    borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: CARD_BG,
+    borderRadius: 18, borderWidth: 1, borderColor: 'rgba(15,23,42,0.12)', backgroundColor: CARD_BG,
   },
-  backBtn: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)' },
-  backText: { color: '#fff', fontSize: 18, fontWeight: '700' },
+  backBtn: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15,23,42,0.072)' },
+  backText: { color: '#1E2233', fontSize: 18, fontWeight: '700' },
   headerIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(139,92,246,0.18)' },
-  headerTitle: { color: '#fff', fontSize: 18, fontWeight: '800' },
-  headerSub: { color: '#94a3b8', fontSize: 11.5, marginTop: 1 },
+  headerTitle: { color: '#1E2233', fontSize: 18, fontWeight: '800' },
+  headerSub: { color: '#6B7285', fontSize: 12.5, marginTop: 1 },
 
   // 1. Hero
   hero: {
-    overflow: 'hidden', borderRadius: 24, borderWidth: 1, borderColor: 'rgba(167,139,250,0.2)',
-    padding: 20, gap: 4, backgroundColor: '#1c1636',
+    overflow: 'hidden', borderRadius: 24, borderWidth: 1, borderColor: '#E4DCFF',
+    padding: 20, gap: 4, backgroundColor: '#FFFFFF',
   },
-  heroGlow: { position: 'absolute', right: -64, top: -64, width: 256, height: 256, borderRadius: 128, backgroundColor: 'rgba(192,38,211,0.12)' },
+  heroGlow: { position: 'absolute', right: -64, top: -64, width: 256, height: 256, borderRadius: 128, backgroundColor: 'rgba(122,59,255,0.06)' },
   ringCenter: { alignItems: 'center', justifyContent: 'center' },
-  heroScore: { color: '#fff', fontSize: 36, fontWeight: '900' },
-  heroScorePct: { color: '#94a3b8', fontSize: 18 },
-  heroScoreLabel: { color: '#94a3b8', fontSize: 11, fontWeight: '600' },
-  overline: { marginTop: 14, color: '#c4b5fd', fontSize: 11, fontWeight: '800', letterSpacing: 2 },
-  heroTitle: { color: '#fff', fontSize: 26, fontWeight: '900' },
-  ratingText: { color: '#fff', fontSize: 14, fontWeight: '800' },
-  heroHint: { marginTop: 6, color: '#cbd5e1', fontSize: 13.5 },
+  heroScore: { color: '#1E2233', fontSize: 36, fontWeight: '900' },
+  heroScorePct: { color: '#5C6478', fontSize: 18, fontWeight: '800' },
+  heroScoreLabel: { color: '#6B7285', fontSize: 12, fontWeight: '600' },
+  overline: { marginTop: 14, color: '#6D28D9', fontSize: 12, fontWeight: '800', letterSpacing: 2 },
+  heroTitle: { color: '#1E2233', fontSize: 26, fontWeight: '900' },
+  ratingText: { color: '#1E2233', fontSize: 15, fontWeight: '800' },
+  heroHint: { marginTop: 6, color: '#3F4659', fontSize: 14.5 },
   formula: { marginTop: 10, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
-  formulaOp: { color: '#64748b', fontSize: 12, fontWeight: '800' },
+  formulaOp: { color: '#5C6478', fontSize: 13, fontWeight: '800' },
   chip: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
-  chipText: { fontSize: 12, fontWeight: '800' },
-  info: { marginTop: 8, color: '#64748b', fontSize: 11 },
+  chipText: { fontSize: 13, fontWeight: '800' },
+  info: { marginTop: 8, color: '#5C6478', fontSize: 13, lineHeight: 18 },
   miniRow: { marginTop: 14, flexDirection: 'row', gap: 10 },
   mini: { flex: 1, borderWidth: 1, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 10, alignItems: 'center' },
-  miniValue: { color: '#fff', fontSize: 18, fontWeight: '800' },
-  miniLabel: { color: '#94a3b8', fontSize: 11 },
+  miniValue: { color: '#1E2233', fontSize: 18, fontWeight: '800' },
+  miniLabel: { color: '#6B7285', fontSize: 12 },
 
   // 2. Skills
   skill: { flexDirection: 'row', alignItems: 'center', gap: 16, borderWidth: 1, borderRadius: 18, padding: 16, backgroundColor: CARD_BG },
-  skillTitle: { color: '#fff', fontSize: 15, fontWeight: '800' },
+  skillTitle: { color: '#1E2233', fontSize: 15, fontWeight: '800' },
   tag: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
-  tagText: { fontSize: 10, fontWeight: '800' },
+  tagText: { fontSize: 11.5, fontWeight: '800' },
   skillMain: { fontSize: 24, fontWeight: '800' },
-  skillSub: { color: '#94a3b8', fontSize: 11 },
+  skillSub: { color: '#5C6478', fontSize: 13 },
 
   // Cards
-  card: { borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: CARD_BG, padding: 18 },
-  cardTitle: { color: '#fff', fontSize: 18, fontWeight: '800', marginBottom: 2 },
-  cardSub: { color: '#94a3b8', fontSize: 12, marginBottom: 14 },
+  card: { borderRadius: 18, borderWidth: 1, borderColor: 'rgba(15,23,42,0.12)', backgroundColor: CARD_BG, padding: 18 },
+  cardTitle: { color: '#1E2233', fontSize: 18, fontWeight: '800', marginBottom: 2 },
+  cardSub: { color: '#6B7285', fontSize: 13, marginBottom: 14 },
 
   // 3. Next steps
   step: {
     flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, marginBottom: 8, borderRadius: 12,
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)', backgroundColor: 'rgba(255,255,255,0.03)',
+    borderWidth: 1, borderColor: '#E6E8F0', backgroundColor: '#FFFFFF',
   },
   stepIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  stepText: { color: '#fff', fontSize: 14, fontWeight: '800' },
-  stepSub: { color: '#94a3b8', fontSize: 11, marginTop: 1 },
-  arrow: { color: '#64748b', fontSize: 16 },
+  stepText: { color: '#1E2233', fontSize: 15, fontWeight: '800' },
+  stepSub: { color: '#6B7285', fontSize: 12, marginTop: 1 },
+  arrow: { color: '#5C6478', fontSize: 16 },
   caughtUp: { borderRadius: 12, backgroundColor: 'rgba(16,185,129,0.1)', padding: 16 },
-  caughtUpText: { color: '#a7f3d0', fontSize: 13, textAlign: 'center' },
+  caughtUpText: { color: '#15803D', fontSize: 14, textAlign: 'center' },
 
   // 4. Mastery overview
-  stacked: { flexDirection: 'row', width: '100%', overflow: 'hidden', borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.06)' },
+  stacked: { flexDirection: 'row', width: '100%', overflow: 'hidden', borderRadius: 999, backgroundColor: 'rgba(15,23,42,0.072)' },
   levelGrid: { marginTop: 16, flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   levelBox: {
-    width: '48%', flexGrow: 1, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)',
-    backgroundColor: 'rgba(255,255,255,0.02)', padding: 12,
+    width: '48%', flexGrow: 1, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(15,23,42,0.084)',
+    backgroundColor: 'rgba(15,23,42,0.024)', padding: 12,
   },
   dot: { width: 10, height: 10, borderRadius: 5 },
-  levelLabel: { color: '#cbd5e1', fontSize: 12, fontWeight: '700' },
-  levelNum: { color: '#fff', fontSize: 24, fontWeight: '800', marginTop: 4 },
-  foot: { marginTop: 12, color: '#64748b', fontSize: 11, lineHeight: 17 },
+  levelLabel: { color: '#3F4659', fontSize: 13, fontWeight: '700' },
+  levelNum: { color: '#1E2233', fontSize: 24, fontWeight: '800', marginTop: 4 },
+  foot: { marginTop: 12, color: '#5C6478', fontSize: 12, lineHeight: 18 },
 
   // 5. Course mastery
   empty: { alignItems: 'center', paddingVertical: 24, gap: 6 },
-  emptyTitle: { color: '#fff', fontSize: 15, fontWeight: '800' },
-  course: { overflow: 'hidden', borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', backgroundColor: 'rgba(255,255,255,0.02)', marginBottom: 12 },
+  emptyTitle: { color: '#1E2233', fontSize: 15, fontWeight: '800' },
+  course: { overflow: 'hidden', borderRadius: 18, borderWidth: 1, borderColor: '#E6E8F0', backgroundColor: '#FFFFFF', marginBottom: 12 },
   courseOpen: { borderColor: 'rgba(167,139,250,0.3)', backgroundColor: 'rgba(139,92,246,0.04)' },
   courseHead: { padding: 14, gap: 10 },
   courseTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   courseIcon: { width: 48, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(139,92,246,0.15)' },
-  courseTitle: { color: '#fff', fontSize: 15, fontWeight: '800' },
-  courseMeta: { color: '#64748b', fontSize: 12, marginTop: 1 },
-  courseRingText: { color: '#fff', fontSize: 12, fontWeight: '800' },
-  chevron: { color: '#94a3b8', fontSize: 20, marginTop: -8 },
+  courseTitle: { color: '#1E2233', fontSize: 15, fontWeight: '800' },
+  courseMeta: { color: '#5C6478', fontSize: 13, marginTop: 1 },
+  courseRingText: { color: '#1E2233', fontSize: 13, fontWeight: '800' },
+  chevron: { color: '#6B7285', fontSize: 20, marginTop: -8 },
   courseStats: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 2 },
-  courseStat: { color: '#94a3b8', fontSize: 11 },
-  lessons: { borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.06)', padding: 12 },
-  moduleTitle: { color: '#c4b5fd', fontSize: 11, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6, paddingHorizontal: 4 },
-  lesson: { borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.03)', paddingHorizontal: 12, paddingVertical: 9, marginBottom: 5, gap: 5 },
+  courseStat: { color: '#6B7285', fontSize: 12 },
+  lessons: { borderTopWidth: 1, borderTopColor: 'rgba(15,23,42,0.072)', padding: 12 },
+  moduleTitle: { color: '#6D28D9', fontSize: 12, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6, paddingHorizontal: 4 },
+  lesson: {
+    borderRadius: 14, backgroundColor: '#F7F8FB', borderWidth: 1, borderColor: '#ECEEF4',
+    paddingHorizontal: 12, paddingVertical: 11, marginBottom: 8, gap: 8,
+  },
   lessonTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  lessonTitle: { flex: 1, color: '#fff', fontSize: 14, fontWeight: '700' },
+  lessonTitle: { flex: 1, color: '#1E2233', fontSize: 15, fontWeight: '700' },
   pill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2 },
-  pillText: { fontSize: 11, fontWeight: '800' },
-  cells: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 2 },
-  cell: { fontSize: 12, fontWeight: '700' },
-  cellLabel: { color: '#64748b', fontSize: 10, fontWeight: '800', textTransform: 'uppercase' },
+  pillText: { fontSize: 12, fontWeight: '800' },
+  cells: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 2 },
+  statusChip: { borderRadius: 10, borderWidth: 1, paddingHorizontal: 9, paddingVertical: 4, maxWidth: '100%' },
+  statusChipNone: { borderStyle: 'dashed' },
+  statusChipText: { fontSize: 12.5, fontWeight: '800' },
 });

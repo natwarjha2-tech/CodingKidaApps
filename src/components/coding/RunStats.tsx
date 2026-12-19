@@ -53,7 +53,7 @@ export function RunStats({ time, memory, extra }: { time: string | null; memory:
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 8 },
-  stat: { color: Colors.muted, fontSize: 12, fontFamily: MONO },
+  stat: { color: Colors.muted, fontSize: 13, fontFamily: MONO },
   value: { color: Colors.text, fontWeight: '700' },
-  note: { color: Colors.muted, fontSize: 10, marginTop: 4, marginBottom: 8, opacity: 0.8 },
+  note: { color: Colors.muted, fontSize: 11.5, marginTop: 4, marginBottom: 8, opacity: 0.8 },
 });

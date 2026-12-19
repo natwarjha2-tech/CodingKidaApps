@@ -26,7 +26,7 @@ import { shareFile } from '@/utils/shareFile';
 import {
   addDownloadedCertificate, isCertificateDownloaded, certificateDisplayName, certificateFilePath,
 } from '@/components/finalTest/certificateStore';
-import { Colors } from '@/theme';
+import { LightColors as Colors } from '@/theme';
 
 const DIR = `${FileSystem.documentDirectory}certificates/`;
 
@@ -193,9 +193,9 @@ export function CertificateViewer({ code, visible, onClose, info }: {
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', alignItems: 'center', justifyContent: 'center' },
   box: { backgroundColor: Colors.bg2, borderRadius: 16, padding: 24, alignItems: 'center', gap: 12, minWidth: 240 },
-  muted: { color: Colors.muted, fontSize: 13 },
-  err: { color: Colors.danger, fontSize: 14, textAlign: 'center' },
-  btn: { backgroundColor: Colors.primary, borderRadius: 10, paddingHorizontal: 20, paddingVertical: 10 },
+  muted: { color: Colors.muted, fontSize: 14 },
+  err: { color: Colors.danger, fontSize: 15, textAlign: 'center' },
+  btn: { backgroundColor: Colors.primary, borderRadius: 10, paddingHorizontal: 20, paddingVertical: 10, borderBottomWidth: 4, borderBottomColor: '#4B2BD6' },
   btnText: { color: '#fff', fontWeight: '700' },
 
   actions: { flexDirection: 'row', gap: 8, paddingHorizontal: 12, paddingTop: 12, backgroundColor: Colors.bg2, borderTopWidth: 1, borderTopColor: Colors.border },
@@ -204,6 +204,6 @@ const styles = StyleSheet.create({
   actDone: { backgroundColor: 'rgba(34,197,94,0.25)' },
   actShare: { backgroundColor: '#3b82f6' },
   actWa: { backgroundColor: '#25D366' },
-  actText: { color: '#fff', fontSize: 13, fontWeight: '800' },
+  actText: { color: '#fff', fontSize: 14, fontWeight: '800' },
   dim: { opacity: 0.5 },
 });

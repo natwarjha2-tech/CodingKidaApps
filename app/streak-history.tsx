@@ -1,10 +1,11 @@
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { EmptyState } from '@/components/fun';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 import { useDashboard } from '@/hooks';
 import { weeklyStreakApi } from '@/api';
-import { Colors } from '@/theme';
+import { LightColors as Colors } from '@/theme';
 
 interface StreakItem {
   id: string;
@@ -68,7 +69,7 @@ export default function StreakHistoryScreen() {
         <TouchableOpacity onPress={() => router.back()}>
           <Text style={styles.backBtn}>←</Text>
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Weekly Streak</Text>
+        <Text style={styles.headerTitle}>🔥 Weekly Streak</Text>
         <View style={{ width: 50 }} />
       </View>
 
@@ -86,10 +87,7 @@ export default function StreakHistoryScreen() {
             <Text style={styles.loadingText}>Loading streak history...</Text>
           </View>
         ) : streaks.length === 0 ? (
-          <View style={styles.emptyState}>
-            <Text style={styles.emptyEmoji}>⏳</Text>
-            <Text style={styles.emptyText}>No streak challenges yet.</Text>
-          </View>
+          <EmptyState emoji="⏳" title="No streak challenges yet." />
         ) : (
           streaks.map((streak) => (
             <View key={streak.id} style={styles.streakCard}>
@@ -136,10 +134,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
+    borderBottomColor: Colors.border, backgroundColor: '#FFFFFF',
   },
-  backBtn: { color: Colors.primary, fontSize: 20, fontWeight: '600', paddingRight: 8 },
-  headerTitle: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  backBtn: { color: '#1E2233', fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
+  headerTitle: { color: '#1E2233', fontSize: 18, fontWeight: '800' },
   content: { padding: 16 },
   summaryCard: {
     alignItems: 'center',
@@ -151,13 +149,13 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
   },
   summaryEmoji: { fontSize: 40, marginBottom: 8 },
-  summaryValue: { fontSize: 36, fontWeight: '800', color: '#fff', marginBottom: 4 },
-  summaryLabel: { fontSize: 14, color: Colors.muted },
+  summaryValue: { fontSize: 36, fontWeight: '800', color: '#1E2233', marginBottom: 4 },
+  summaryLabel: { fontSize: 15, color: Colors.muted },
   loadingState: { alignItems: 'center', padding: 40, gap: 12 },
-  loadingText: { color: Colors.muted, fontSize: 14 },
+  loadingText: { color: Colors.muted, fontSize: 15 },
   emptyState: { alignItems: 'center', padding: 40 },
   emptyEmoji: { fontSize: 40, marginBottom: 12 },
-  emptyText: { color: Colors.muted, fontSize: 14 },
+  emptyText: { color: Colors.muted, fontSize: 15 },
   streakCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -170,13 +168,13 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
   },
   streakLeft: { flex: 1 },
-  weekBadge: { color: Colors.purple, fontSize: 11, fontWeight: '700', marginBottom: 4 },
-  streakTitle: { color: '#fff', fontSize: 14, fontWeight: '600', marginBottom: 2 },
-  streakCourse: { color: Colors.muted, fontSize: 12 },
+  weekBadge: { color: Colors.purple, fontSize: 12, fontWeight: '700', marginBottom: 4 },
+  streakTitle: { color: '#1E2233', fontSize: 15, fontWeight: '600', marginBottom: 2 },
+  streakCourse: { color: Colors.muted, fontSize: 13 },
   statusBadge: {
     borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
-  statusText: { fontSize: 11, fontWeight: '700' },
+  statusText: { fontSize: 12, fontWeight: '700' },
 });

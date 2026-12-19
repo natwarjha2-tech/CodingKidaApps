@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
+import { EmptyState } from '@/components/fun';
 import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { DownloadService } from '@/services';
@@ -12,7 +13,7 @@ import {
 } from '@/components/finalTest/certificateStore';
 import { finalTestApi } from '@/api';
 import type { DownloadItem } from '@/services';
-import { Colors } from '@/theme';
+import { LightColors as Colors } from '@/theme';
 
 export default function DownloadsScreen() {
   const [organized, setOrganized] = useState<Record<string, { courseTitle: string; modules: Record<string, { moduleTitle: string; items: DownloadItem[] }> }>>({});
@@ -91,7 +92,7 @@ export default function DownloadsScreen() {
         <TouchableOpacity onPress={() => router.back()}>
           <Text style={styles.backBtn}>←</Text>
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Downloads</Text>
+        <Text style={styles.headerTitle}>📥 Downloads</Text>
         <Text style={styles.headerCount}>{totalItems}</Text>
       </View>
 
@@ -102,14 +103,7 @@ export default function DownloadsScreen() {
             <Text style={styles.loadingText}>Loading downloads...</Text>
           </View>
         ) : courseIds.length === 0 && certs.length === 0 ? (
-          <View style={styles.emptyState}>
-            <Text style={styles.emptyEmoji}>📥</Text>
-            <Text style={styles.emptyTitle}>No downloads yet</Text>
-            <Text style={styles.emptyText}>
-              Download lessons from any course for offline access.{'\n'}
-              Downloads expire after 30 days.
-            </Text>
-          </View>
+          <EmptyState emoji="📥" title="No downloads yet" message={'Download lessons from any course for offline access.\nDownloads expire after 30 days.'} />
         ) : (
           <>
           {certs.length > 0 && (
@@ -251,30 +245,30 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 16, paddingVertical: 14,
-    borderBottomWidth: 1, borderBottomColor: Colors.border,
+    borderBottomWidth: 1, borderBottomColor: Colors.border, backgroundColor: '#FFFFFF',
   },
-  backBtn: { color: Colors.primary, fontSize: 20, fontWeight: '600', paddingRight: 8 },
-  headerTitle: { color: '#fff', fontSize: 16, fontWeight: '700' },
-  headerCount: { color: Colors.muted, fontSize: 13, fontWeight: '600', backgroundColor: Colors.card, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
+  backBtn: { color: '#1E2233', fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
+  headerTitle: { color: '#1E2233', fontSize: 18, fontWeight: '800' },
+  headerCount: { color: Colors.muted, fontSize: 14, fontWeight: '600', backgroundColor: Colors.card, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
   content: { padding: 16 },
 
   // Loading/Empty
   loadingState: { alignItems: 'center', padding: 60, gap: 12 },
-  loadingText: { color: Colors.muted, fontSize: 14 },
+  loadingText: { color: Colors.muted, fontSize: 15 },
   emptyState: { alignItems: 'center', padding: 60 },
   emptyEmoji: { fontSize: 48, marginBottom: 16 },
-  emptyTitle: { color: '#fff', fontSize: 16, fontWeight: '700', marginBottom: 8 },
-  emptyText: { color: Colors.muted, fontSize: 13, textAlign: 'center', lineHeight: 20 },
+  emptyTitle: { color: '#1E2233', fontSize: 16, fontWeight: '700', marginBottom: 8 },
+  emptyText: { color: Colors.muted, fontSize: 14, textAlign: 'center', lineHeight: 21 },
 
   // Course
   courseSection: { marginBottom: 24 },
   courseHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 },
   courseIcon: { fontSize: 18 },
-  courseTitle: { color: '#fff', fontSize: 15, fontWeight: '700', flex: 1 },
+  courseTitle: { color: '#1E2233', fontSize: 15, fontWeight: '700', flex: 1 },
 
   // Module
   moduleSection: { marginLeft: 12, marginBottom: 12 },
-  moduleTitle: { color: Colors.purple, fontSize: 12, fontWeight: '600', marginBottom: 8 },
+  moduleTitle: { color: Colors.purple, fontSize: 13, fontWeight: '600', marginBottom: 8 },
 
   // Item
   itemCard: {
@@ -286,18 +280,18 @@ const styles = StyleSheet.create({
   itemIcon: { width: 40, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   itemIconText: { fontSize: 18 },
   itemInfo: { flex: 1 },
-  itemTitle: { color: '#fff', fontSize: 13, fontWeight: '600', marginBottom: 4 },
+  itemTitle: { color: '#1E2233', fontSize: 14, fontWeight: '600', marginBottom: 4 },
   itemMeta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, rowGap: 4 },
-  itemType: { color: Colors.muted, fontSize: 11 },
+  itemType: { color: Colors.muted, fontSize: 12 },
   itemQuality: {
-    color: Colors.purple, fontSize: 10, fontWeight: '700',
+    color: Colors.purple, fontSize: 11.5, fontWeight: '700',
     backgroundColor: 'rgba(108,71,255,0.12)', borderRadius: 5, paddingHorizontal: 6, paddingVertical: 1, overflow: 'hidden',
   },
-  itemSize: { color: Colors.muted, fontSize: 11 },
-  itemExpiry: { color: Colors.success, fontSize: 11, fontWeight: '600' },
+  itemSize: { color: Colors.muted, fontSize: 12 },
+  itemExpiry: { color: Colors.success, fontSize: 12, fontWeight: '600' },
   itemActions: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   playBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: Colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
-  playBtnText: { fontSize: 14, color: Colors.primary },
+  playBtnText: { fontSize: 15, color: Colors.primary },
   removeBtn: { padding: 8 },
   removeBtnText: { fontSize: 16 },
 });

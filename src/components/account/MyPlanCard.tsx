@@ -1,7 +1,7 @@
 import { View, Text, StyleSheet } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { studentApi } from '@/api';
-import { Colors } from '@/theme';
+import { LightColors as Colors } from '@/theme';
 
 const fmt = (iso: string) =>
   new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -61,14 +61,14 @@ const styles = StyleSheet.create({
   card: { borderRadius: 16, borderWidth: 1, padding: 16 },
   cardActive: { backgroundColor: 'rgba(16,185,129,0.08)', borderColor: 'rgba(52,211,153,0.35)' },
   cardInactive: { backgroundColor: 'rgba(245,158,11,0.08)', borderColor: 'rgba(245,158,11,0.4)' },
-  kicker: { color: Colors.muted, fontSize: 11, fontWeight: '800', letterSpacing: 1 },
-  title: { color: '#fff', fontSize: 22, fontWeight: '800', marginTop: 4 },
-  meta: { color: '#cbd5e1', fontSize: 13, lineHeight: 19, marginTop: 6 },
+  kicker: { color: Colors.muted, fontSize: 12, fontWeight: '800', letterSpacing: 1 },
+  title: { color: '#1E2233', fontSize: 22, fontWeight: '800', marginTop: 4 },
+  meta: { color: '#3F4659', fontSize: 14, lineHeight: 20, marginTop: 6 },
   list: { backgroundColor: Colors.card2, borderRadius: 16, borderWidth: 1, borderColor: Colors.border, padding: 16 },
-  listTitle: { color: '#fff', fontSize: 15, fontWeight: '700', marginBottom: 8 },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingVertical: 8, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.06)' },
-  rowTitle: { flex: 1, color: '#fff', fontSize: 13, fontWeight: '700' },
-  rowStatus: { fontSize: 12, fontWeight: '700' },
-  ok: { color: '#6ee7b7' },
+  listTitle: { color: '#1E2233', fontSize: 15, fontWeight: '700', marginBottom: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingVertical: 8, borderTopWidth: 1, borderTopColor: 'rgba(15,23,42,0.072)' },
+  rowTitle: { flex: 1, color: '#1E2233', fontSize: 14, fontWeight: '700' },
+  rowStatus: { fontSize: 13, fontWeight: '700' },
+  ok: { color: '#15803D' },
   ended: { color: '#fda4af' },
 });

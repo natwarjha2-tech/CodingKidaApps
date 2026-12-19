@@ -82,5 +82,5 @@ const styles = StyleSheet.create({
   },
   coinIcon: { fontSize: 24 },
   title: { color: '#fbbf24', fontSize: 15, fontWeight: '800' },
-  subtitle: { color: 'rgba(255,255,255,0.7)', fontSize: 12, marginTop: 2 },
+  subtitle: { color: 'rgba(255,255,255,0.7)', fontSize: 13, marginTop: 2 },
 });

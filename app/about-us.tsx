@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity, Linking, Image } from 'react-native';
 import { router } from 'expo-router';
 import Constants from 'expo-constants';
@@ -5,7 +6,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 import { useCourses, useSupportContact } from '@/hooks';
 import { apiClient } from '@/api';
-import { Colors } from '@/theme';
+import { LightColors as Colors } from '@/theme';
+import { LegalAgreeModal, type LegalDoc } from '@/components/common/LegalAgreeModal';
 
 // Format a large count for display (e.g. 12345 → "12.3K+") — mirrors desktop _aboutFmtCount
 function formatCount(n: number): string {
@@ -19,6 +21,8 @@ const appVersion = Constants.expoConfig?.version ?? null;
 
 export default function AboutUsScreen() {
   const support = useSupportContact(); // live support email (backend-configurable)
+  // Terms / Privacy open inside the app (menu-free pages), never the full website.
+  const [legalDoc, setLegalDoc] = useState<LegalDoc | null>(null);
 
   const contactSupport = () => {
     const subject = 'Help Request';
@@ -65,7 +69,7 @@ export default function AboutUsScreen() {
         <TouchableOpacity onPress={() => router.back()}>
           <Text style={styles.backBtn}>←</Text>
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>About Us</Text>
+        <Text style={styles.headerTitle}>💜 About Us</Text>
         <View style={{ width: 50 }} />
       </View>
 
@@ -129,13 +133,13 @@ export default function AboutUsScreen() {
         {/* Legal: the one place for Terms and Privacy (also agreed to at sign-up) */}
         <Text style={styles.linksTitle}>Legal</Text>
 
-        <TouchableOpacity style={styles.linkItem} onPress={() => Linking.openURL('https://www.codingkida.com/terms').catch(() => {})}>
+        <TouchableOpacity style={styles.linkItem} onPress={() => setLegalDoc('terms')}>
           <Text style={styles.linkEmoji}>📄</Text>
           <Text style={styles.linkText}>Terms & Conditions</Text>
           <Text style={styles.linkArrow}>›</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.linkItem} onPress={() => Linking.openURL('https://www.codingkida.com/privacy').catch(() => {})}>
+        <TouchableOpacity style={styles.linkItem} onPress={() => setLegalDoc('privacy')}>
           <Text style={styles.linkEmoji}>🔒</Text>
           <Text style={styles.linkText}>Privacy Policy</Text>
           <Text style={styles.linkArrow}>›</Text>
@@ -156,6 +160,12 @@ export default function AboutUsScreen() {
 
         <View style={{ height: 32 }} />
       </ScrollView>
+
+      <LegalAgreeModal
+        visible={!!legalDoc}
+        initial={legalDoc ?? 'terms'}
+        onClose={() => setLegalDoc(null)}
+      />
     </SafeAreaView>
   );
 }
@@ -165,10 +175,10 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 16, paddingVertical: 14,
-    borderBottomWidth: 1, borderBottomColor: Colors.border,
+    borderBottomWidth: 1, borderBottomColor: Colors.border, backgroundColor: '#FFFFFF',
   },
-  backBtn: { color: Colors.primary, fontSize: 20, fontWeight: '600', paddingRight: 8 },
-  headerTitle: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  backBtn: { color: '#1E2233', fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
+  headerTitle: { color: '#1E2233', fontSize: 18, fontWeight: '800' },
   content: { padding: 16 },
   appCard: {
     backgroundColor: 'rgba(108,71,255,0.14)', borderRadius: 24, paddingVertical: 28, paddingHorizontal: 20,
@@ -185,18 +195,18 @@ const styles = StyleSheet.create({
     shadowColor: '#7c3aed', shadowOpacity: 0.45, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 8,
   },
   logo: { width: 80, height: 80, borderRadius: 40 },
-  appName: { fontSize: 26, fontWeight: '900', color: '#fff', letterSpacing: 0.3, marginBottom: 4 },
-  appTagline: { fontSize: 13, color: '#c4b5fd', fontWeight: '600', marginBottom: 14, textAlign: 'center' },
+  appName: { fontSize: 26, fontWeight: '900', color: '#1E2233', letterSpacing: 0.3, marginBottom: 4 },
+  appTagline: { fontSize: 14, color: '#6D28D9', fontWeight: '600', marginBottom: 14, textAlign: 'center' },
   featureRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6, marginBottom: 14 },
   featureChip: {
-    color: '#fff', fontSize: 11.5, fontWeight: '700', backgroundColor: 'rgba(255,255,255,0.10)',
+    color: '#5B21B6', fontSize: 12.5, fontWeight: '700', backgroundColor: 'rgba(122,59,255,0.10)',
     borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5, overflow: 'hidden',
   },
   versionPill: {
-    backgroundColor: 'rgba(15,15,26,0.55)', borderWidth: 1, borderColor: 'rgba(167,139,250,0.4)',
+    backgroundColor: 'rgba(122,59,255,0.10)', borderWidth: 1, borderColor: 'rgba(167,139,250,0.4)',
     borderRadius: 20, paddingHorizontal: 12, paddingVertical: 5,
   },
-  versionText: { fontSize: 12, color: '#ddd6fe', fontWeight: '700' },
+  versionText: { fontSize: 13, color: '#5B21B6', fontWeight: '700' },
 
   // Dynamic stats row (2×2 grid — wraps cleanly on all screen sizes)
   statsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 20 },
@@ -205,25 +215,25 @@ const styles = StyleSheet.create({
     alignItems: 'center', borderWidth: 1, borderColor: Colors.border,
   },
   statValue: { color: Colors.primary, fontSize: 20, fontWeight: '800', marginBottom: 2 },
-  statValueSupport: { color: '#67e8f9' },
-  statLabel: { color: '#fff', fontSize: 12, fontWeight: '600' },
-  statSub: { color: Colors.muted, fontSize: 9, marginTop: 3, textAlign: 'center' },
+  statValueSupport: { color: '#0E7490' },
+  statLabel: { color: '#1E2233', fontSize: 13, fontWeight: '600' },
+  statSub: { color: Colors.muted, fontSize: 11, marginTop: 3, textAlign: 'center' },
   sectionCard: {
     backgroundColor: Colors.card2, borderRadius: 16, padding: 18,
     marginBottom: 20, borderWidth: 1, borderColor: Colors.border,
   },
-  sectionTitle: { color: '#fff', fontSize: 15, fontWeight: '700', marginBottom: 10 },
-  sectionText: { color: Colors.muted, fontSize: 13, lineHeight: 20, marginBottom: 8 },
-  linksTitle: { color: '#fff', fontSize: 15, fontWeight: '700', marginBottom: 12 },
+  sectionTitle: { color: '#1E2233', fontSize: 15, fontWeight: '700', marginBottom: 10 },
+  sectionText: { color: Colors.muted, fontSize: 14, lineHeight: 21, marginBottom: 8 },
+  linksTitle: { color: '#1E2233', fontSize: 15, fontWeight: '700', marginBottom: 12 },
   linkItem: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
     backgroundColor: Colors.card2, borderRadius: 14, padding: 16,
     marginBottom: 8, borderWidth: 1, borderColor: Colors.border,
   },
   linkEmoji: { fontSize: 18 },
-  linkText: { flex: 1, color: '#fff', fontSize: 14, fontWeight: '600' },
+  linkText: { flex: 1, color: '#1E2233', fontSize: 15, fontWeight: '600' },
   linkArrow: { color: Colors.muted, fontSize: 20 },
   footer: { alignItems: 'center', marginTop: 24, padding: 16 },
-  footerText: { color: Colors.muted, fontSize: 13, marginBottom: 4 },
-  footerCopyright: { color: 'rgba(255,255,255,0.3)', fontSize: 11 },
+  footerText: { color: Colors.muted, fontSize: 14, marginBottom: 4 },
+  footerCopyright: { color: 'rgba(30,34,51,0.3)', fontSize: 12 },
 });

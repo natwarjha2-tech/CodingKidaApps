@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity, ActivityIndicator, Image } from 'react-native';
+import { EmptyState } from '@/components/fun';
 import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { getWatchlist, setWatchlist, type WatchlistItem } from '@/utils/watchlist.util';
-import { Colors } from '@/theme';
+import { LightColors as Colors } from '@/theme';
 
 // Subject thumbnail per course title (real desktop images; emoji fallback).
 // Shared visual logic identical to the Courses / Profile screens.
@@ -106,7 +107,7 @@ export default function WatchlistScreen() {
           <Text style={styles.backBtn}>←</Text>
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
-          <Text style={styles.headerTitle}>My Watchlist</Text>
+          <Text style={styles.headerTitle}>📌 My Watchlist</Text>
           <Text style={styles.headerSub}>Lessons you want to learn next</Text>
         </View>
         <View style={{ width: 30 }} />
@@ -119,16 +120,7 @@ export default function WatchlistScreen() {
             <Text style={styles.loadingText}>Loading watchlist...</Text>
           </View>
         ) : items.length === 0 ? (
-          <View style={styles.emptyState}>
-            <Text style={styles.emptyEmoji}>📌</Text>
-            <Text style={styles.emptyTitle}>My Watchlist is empty</Text>
-            <Text style={styles.emptyText}>
-              Save lessons you want to learn later and they&apos;ll appear here.
-            </Text>
-            <TouchableOpacity style={styles.exploreBtn} onPress={() => router.push('/(tabs)/courses')}>
-              <Text style={styles.exploreBtnText}>🧭 Explore Courses</Text>
-            </TouchableOpacity>
-          </View>
+          <EmptyState emoji="📌" title="My Watchlist is empty" message="Save lessons you want to learn later and they'll appear here." actionLabel="🧭 Explore Courses" onAction={() => router.push('/(tabs)/courses')} />
         ) : (
           tree.map((course) => {
             const th = courseThumb(course.courseTitle);
@@ -221,23 +213,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
+    borderBottomColor: Colors.border, backgroundColor: '#FFFFFF',
     gap: 8,
   },
-  backBtn: { color: Colors.primary, fontSize: 20, fontWeight: '600', paddingRight: 4 },
-  headerTitle: { color: '#fff', fontSize: 16, fontWeight: '700' },
-  headerSub: { color: Colors.muted, fontSize: 11, marginTop: 1 },
+  backBtn: { color: '#1E2233', fontSize: 24, fontWeight: '600', paddingRight: 12, minWidth: 32 },
+  headerTitle: { color: '#1E2233', fontSize: 18, fontWeight: '800' },
+  headerSub: { color: Colors.muted, fontSize: 12, marginTop: 1 },
   content: { padding: 16 },
 
   // Loading / Empty
   loadingState: { alignItems: 'center', padding: 60, gap: 12 },
-  loadingText: { color: Colors.muted, fontSize: 14 },
+  loadingText: { color: Colors.muted, fontSize: 15 },
   emptyState: { alignItems: 'center', padding: 60 },
   emptyEmoji: { fontSize: 48, marginBottom: 16 },
-  emptyTitle: { color: '#fff', fontSize: 16, fontWeight: '700', marginBottom: 8 },
-  emptyText: { color: Colors.muted, fontSize: 14, textAlign: 'center', lineHeight: 20, marginBottom: 20 },
-  exploreBtn: { backgroundColor: Colors.primary, borderRadius: 12, paddingHorizontal: 20, paddingVertical: 12 },
-  exploreBtnText: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  emptyTitle: { color: '#1E2233', fontSize: 16, fontWeight: '700', marginBottom: 8 },
+  emptyText: { color: Colors.muted, fontSize: 15, textAlign: 'center', lineHeight: 21, marginBottom: 20 },
+  exploreBtn: { backgroundColor: Colors.primary, borderRadius: 12, paddingHorizontal: 20, paddingVertical: 12, borderBottomWidth: 4, borderBottomColor: '#4B2BD6' },
+  exploreBtnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
 
   // Course card (collapsible)
   courseCard: {
@@ -255,8 +247,8 @@ const styles = StyleSheet.create({
   },
   courseLogoImg: { width: '100%', height: '100%' },
   courseLogoTxt: { fontSize: 20, fontWeight: '900', color: Colors.primary },
-  courseName: { color: '#fff', fontSize: 14, fontWeight: '800' },
-  courseMeta: { color: Colors.muted, fontSize: 11, marginTop: 2 },
+  courseName: { color: '#1E2233', fontSize: 15, fontWeight: '800' },
+  courseMeta: { color: Colors.muted, fontSize: 12, marginTop: 2 },
   chevron: { color: Colors.muted, fontSize: 18, fontWeight: '700', paddingHorizontal: 4 },
   chevronOpen: { color: Colors.primary },
 
@@ -267,32 +259,32 @@ const styles = StyleSheet.create({
   module: {},
   moduleHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
   moduleAccent: { width: 3, height: 14, borderRadius: 2, backgroundColor: Colors.purple },
-  moduleName: { flex: 1, color: '#cbd5e1', fontSize: 12, fontWeight: '700' },
+  moduleName: { flex: 1, color: '#3F4659', fontSize: 13, fontWeight: '700' },
   moduleCount: {
-    color: Colors.muted, fontSize: 11, fontWeight: '700',
-    backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 6, paddingHorizontal: 7, paddingVertical: 1,
+    color: Colors.muted, fontSize: 12, fontWeight: '700',
+    backgroundColor: 'rgba(15,23,42,0.06)', borderRadius: 6, paddingHorizontal: 7, paddingVertical: 1,
   },
 
   // Lesson row
   lessonRow: {
     flexDirection: 'row', alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.02)',
+    backgroundColor: 'rgba(15,23,42,0.024)',
     borderRadius: 12, padding: 10, marginBottom: 8,
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)',
+    borderWidth: 1, borderColor: 'rgba(15,23,42,0.06)',
   },
   lessonBody: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
-  lessonNum: { color: Colors.primary, fontSize: 12, fontWeight: '800', width: 22 },
-  lessonTitle: { color: '#fff', fontSize: 13, fontWeight: '700' },
-  lessonContext: { color: Colors.muted, fontSize: 11, marginTop: 2 },
+  lessonNum: { color: Colors.primary, fontSize: 13, fontWeight: '800', width: 22 },
+  lessonTitle: { color: '#1E2233', fontSize: 14, fontWeight: '700' },
+  lessonContext: { color: Colors.muted, fontSize: 12, marginTop: 2 },
   lessonActions: { flexDirection: 'row', alignItems: 'center', gap: 6, marginLeft: 8 },
   watchBtn: {
     backgroundColor: Colors.primaryLight, borderRadius: 8,
     paddingHorizontal: 10, paddingVertical: 6,
   },
-  watchBtnText: { color: Colors.primary, fontSize: 11, fontWeight: '800' },
+  watchBtnText: { color: Colors.primary, fontSize: 12, fontWeight: '800' },
   removeBtn: {
     width: 28, height: 28, borderRadius: 8,
     backgroundColor: Colors.dangerLight, alignItems: 'center', justifyContent: 'center',
   },
-  removeBtnText: { color: Colors.danger, fontSize: 13, fontWeight: '700' },
+  removeBtnText: { color: Colors.danger, fontSize: 14, fontWeight: '700' },
 });

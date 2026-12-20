@@ -358,6 +358,10 @@ export default function FinalTestScreen() {
           <View style={[styles.timer, lowTime && styles.timerLow]}>
             <Text style={[styles.timerText, lowTime && { color: TH.fg('#fff') }]}>⏱ {fmtClock(remaining)}</Text>
           </View>
+          {/* Finish early from any question (asks first and says how many are unanswered). */}
+          <TouchableOpacity style={styles.topSubmit} onPress={confirmSubmit} hitSlop={6} accessibilityLabel="Submit test">
+            <Text style={styles.topSubmitText}>Submit</Text>
+          </TouchableOpacity>
         </View>
         <View style={styles.progressTrack}>
           <View style={[styles.progressFill, { width: `${(answeredCount / test.questions.length) * 100}%` }]} />
@@ -591,6 +595,8 @@ const makeStyles = (t: Theme) => {
   navBtn: { flex: 1, borderRadius: 12, paddingVertical: 13, alignItems: 'center', backgroundColor: t.bg('rgba(15,23,42,0.096)') },
   navNext: { backgroundColor: Colors.primary },
   navSubmit: { backgroundColor: Colors.success },
+  topSubmit: { backgroundColor: Colors.success, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 },
+  topSubmitText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
   navText: { color: Colors.text, fontSize: 15, fontWeight: '800' },
 
   score: { fontSize: 52, fontWeight: '900', textAlign: 'center' },

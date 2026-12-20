@@ -62,7 +62,7 @@ export default function RateUsScreen() {
         lessonId: 'app_rating', lessonTitle: 'App Rating',
       });
       if (res.data?.success) {
-        setMessage({ text: '🎉 Thank you for your feedback!', success: true });
+        setMessage({ text: isUpdate ? '🎉 Your rating has been updated. Thank you!' : '🎉 Thank you for your feedback!', success: true });
         setIsUpdate(true); // review now exists → future submits are updates
         queryClient.invalidateQueries({ queryKey: ['app-ratings'] });
       } else {
@@ -91,6 +91,14 @@ export default function RateUsScreen() {
   // Only pre-fills when the form is untouched (selectedRating === 0) so we never
   // overwrite what the user is currently typing.
   useEffect(() => {
+    // Newer server: it sends this student's own rating directly (one rating per person).
+    const own = (reviewsData as { myRating?: { rating: number; feedback: string } | null } | undefined)?.myRating;
+    if (own) {
+      setIsUpdate(true);
+      setSelectedRating((prev) => (prev === 0 ? (own.rating || 0) : prev));
+      setFeedback((prev) => (prev === '' ? (own.feedback || '') : prev));
+      return;
+    }
     if (!myReviewName || reviews.length === 0) return;
     const mine = [...reviews]
       .filter((r: any) => (r.studentName || '').toLowerCase() === myReviewName)
@@ -101,7 +109,7 @@ export default function RateUsScreen() {
       setFeedback((prev) => (prev === '' ? (mine.feedback || '') : prev));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [myReviewName, reviews]);
+  }, [myReviewName, reviews, reviewsData]);
 
   const currentMeta = selectedRating > 0 ? RATING_META[selectedRating] : null;
 

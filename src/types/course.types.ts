@@ -88,6 +88,9 @@ export interface Exercise {
   starterCode?: string;
   hints?: string[];
   order: number;
+  /** Signed in only: this student already submitted / solved it (from GET /api/exercise). */
+  attempted?: boolean;
+  solved?: boolean;
   // Coding exercises (type === 'coding') open the code editor (desktop parity).
   // All of these come from GET /api/exercise.
   type?: string | null;

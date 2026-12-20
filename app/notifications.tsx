@@ -108,8 +108,38 @@ function notifPath(meta: Record<string, unknown> | null): ActivityCardData['path
   return steps;
 }
 
+/**
+ * "Problem solved! +N coins" (lesson coding exercise or Code Arena): same card as the
+ * coins history — the problem name as the title, then where it was solved.
+ * metadata: { problemTitle, where: "C › Module 3 › Lesson 3" | "Code Arena", difficulty, coins }
+ */
+function solvedProblemNotifCard(item: NotifItem): ActivityCardData | null {
+  const meta = (item.metadata ?? {}) as Record<string, unknown>;
+  const title = typeof meta.problemTitle === 'string' ? meta.problemTitle.trim() : '';
+  if (item.type !== 'coins_earned' || !title) return null;
+  const where = typeof meta.where === 'string' ? meta.where.trim() : '';
+  const diff = typeof meta.difficulty === 'string' ? meta.difficulty.trim() : '';
+  const arena = !where || /code arena/i.test(where);
+  const parts = where.split('›').map((s) => s.trim()).filter(Boolean);
+  const icons = ['📚', '📦', '🎬'];
+  const path: ActivityCardData['path'] = arena
+    ? [{ icon: '🏟️', label: 'Code Arena' }, ...(diff ? [{ icon: '🎯', label: diff }] : [])]
+    : parts.slice(0, 3).map((label, i) => ({ icon: icons[i], label }));
+  const coins = typeof meta.coins === 'number' ? meta.coins : 0;
+  return {
+    kind: arena ? 'arena' : 'exercise',
+    icon: '💻',
+    title,
+    tag: ['PROBLEM SOLVED', arena ? '' : diff.toUpperCase()].filter(Boolean).join(' · '),
+    path,
+    coins,
+  };
+}
+
 /** Build an ActivityCardData from any NotifItem */
 function notifToCard(item: NotifItem): ActivityCardData {
+  const solved = solvedProblemNotifCard(item);
+  if (solved) return solved;
   const meta = item.metadata ?? {};
   const details: ActivityCardData['details'] = [];
   if (typeof meta.score === 'number') details.push({ label: 'Score', value: `${meta.score}%` });
@@ -221,10 +251,13 @@ function NotifDetail({
             {/* Same card design as the list */}
             <ActivityCard card={card} when={activityWhen(item.createdAt)} />
 
-            {/* Full notification body below the card */}
-            <View style={styles.msgBox}>
-              <Text style={styles.msgText}>{item.body}</Text>
-            </View>
+            {/* Full notification body below the card — not for "Problem solved": its card
+                already shows the problem, where and coins, so the same card shows again only. */}
+            {!solvedProblemNotifCard(item) && (
+              <View style={styles.msgBox}>
+                <Text style={styles.msgText}>{item.body}</Text>
+              </View>
+            )}
           </ScrollView>
 
           {/* Footer */}

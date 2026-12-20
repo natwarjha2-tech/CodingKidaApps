@@ -163,6 +163,9 @@ export default function LessonScreen() {
   const [chatIsInstructor, setChatIsInstructor] = useState(false);
   const [chatInput, setChatInput] = useState('');
   const [chatSending, setChatSending] = useState(false);
+  // Who answers a student's question: Codo first (+ teacher notified) or the teacher only.
+  const [askTo, setAskTo] = useState<'codo' | 'teacher'>('codo');
+  const [teacherSentNote, setTeacherSentNote] = useState(false);
   const [chatRefreshing, setChatRefreshing] = useState(false);
   // Tracks whether history has been loaded for this lesson (so opening the tab
   // loads once). State, not ref, so the load effect reacts correctly.
@@ -753,7 +756,12 @@ export default function LessonScreen() {
         // current user to detect an existing rating and lock the form. The backend
         // stores every submission, so the client enforces the single-rating rule.
         const myName = (currentUserEmail || '').split('@')[0].toLowerCase();
-        if (myName && Array.isArray(data.reviews)) {
+        if (data.myRating) {
+          // Newer server: it tells us this student's own rating directly.
+          setLessonAlreadyRated(true);
+          setLessonRating(data.myRating.rating || 0);
+          setRateFeedback(data.myRating.feedback || '');
+        } else if (myName && Array.isArray(data.reviews)) {
           const mine = data.reviews.find(
             (r) => (r.studentName || '').toLowerCase() === myName
           );
@@ -962,13 +970,20 @@ export default function LessonScreen() {
     const text = chatInput.trim();
     if (!text || !lessonId || chatSending) return;
     setChatSending(true);
+    // The instructor's own replies never go to Codo.
+    const to = chatIsInstructor ? 'codo' : askTo;
     try {
-      const data = await lessonChatApi.send(lessonId, text);
+      const data = await lessonChatApi.send(lessonId, text, to);
       if (data?.success && data.message && typeof data.message !== 'string') {
         setChatInput('');
         appendChatMessages([data.message]);
-        // Fetch Codo's AI answer that the server generates after the question.
-        void pollForReplies();
+        if (to === 'teacher' && !chatIsInstructor) {
+          // No Codo answer is coming; the teacher replies later (the student gets a notification).
+          setTeacherSentNote(true);
+        } else {
+          // Fetch Codo's AI answer that the server generates after the question.
+          void pollForReplies();
+        }
       } else {
         Alert.alert('Error', (typeof data?.message === 'string' && data.message) || 'Failed to send. Please try again.');
       }
@@ -979,7 +994,7 @@ export default function LessonScreen() {
     } finally {
       setChatSending(false);
     }
-  }, [chatInput, lessonId, chatSending, appendChatMessages, pollForReplies]);
+  }, [chatInput, lessonId, chatSending, appendChatMessages, pollForReplies, chatIsInstructor, askTo]);
 
   // "Connect with our Expert" — escalate under a Codo (AI) answer. Notifies the
   // instructor and posts a confirmation into the thread (mirrors desktop).
@@ -1459,7 +1474,9 @@ export default function LessonScreen() {
           loading={!playData || !hlsAuthResolved}
           // Pause while the full-screen quiz / leaderboard is open, another page is on
           // top, or the app is in the background; resumes when that ends.
-          paused={quizExpanded || lessonBoardOpen || !playbackActive}
+          // Also stays paused while "Quiz complete!" and Codo's quiz cards (thank-you /
+          // "take the quiz?") are showing, so the video never plays under Codo's voice.
+          paused={quizExpanded || quizDonePopup || showQuizThanks || showQuizPrompt || lessonBoardOpen || !playbackActive}
           // One row under the video: likes / views | Quality | save / download / coins.
           leading={(
             <>
@@ -1544,27 +1561,29 @@ export default function LessonScreen() {
         </TouchableOpacity>
       ) : null}
 
-      {/* Tabs — single horizontal line, equal gap, no wrap (each tab sizes to
-          its label; scrolls horizontally if they don't all fit the screen). */}
+      {/* Tabs — all on one screen (no sideways scrolling, so "Rate" is never cut off):
+          equal-width tabs, icon above a short label, like a bottom tab bar. */}
       <View style={styles.tabsWrap}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.tabs}
-        >
-          {TABS.map((tab) => (
-            <TouchableOpacity
-              key={tab.key}
-              style={[styles.tab, activeTab === tab.key && styles.tabActive]}
-              onPress={() => setActiveTab(tab.key)}
-              activeOpacity={0.7}
-            >
-              <Text numberOfLines={1} style={[styles.tabText, activeTab === tab.key && styles.tabTextActive]}>
-                {tab.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
+        <View style={styles.tabs}>
+          {TABS.map((tab) => {
+            const [icon, ...rest] = tab.label.split(' ');
+            return (
+              <TouchableOpacity
+                key={tab.key}
+                style={[styles.tab, activeTab === tab.key && styles.tabActive]}
+                onPress={() => setActiveTab(tab.key)}
+                activeOpacity={0.7}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: activeTab === tab.key }}
+              >
+                <Text style={styles.tabIcon}>{icon}</Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.tabText, activeTab === tab.key && styles.tabTextActive]}>
+                  {rest.join(' ')}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
       </View>
 
       {/* Tab Content */}
@@ -1621,7 +1640,7 @@ export default function LessonScreen() {
           <View style={styles.card}>
             <Text style={styles.cardTitle}>💻 Practice Exercise</Text>
             {/* Already attempted warning — same pattern as quiz */}
-            {exerciseAttemptedBefore && exercises.length > 0 && (
+            {(exerciseAttemptedBefore || exercises.some((e) => e.attempted)) && exercises.length > 0 && (
               <View style={[styles.result, { backgroundColor: Colors.warningLight, borderColor: Colors.warning, marginBottom: 12, marginTop: 0 }]}>
                 <Text style={[styles.resultText, { color: Colors.warning, fontWeight: '800' }]}>
                   ⚠️ You attempted this exercise before. Try again only for Practice.
@@ -1648,6 +1667,7 @@ export default function LessonScreen() {
                     );
                   })()}
                 </View>
+                <ExerciseDoneNote solved={ex.solved} attempted={ex.attempted} />
                 <Text style={styles.codingDesc}>{ex.description}</Text>
                 {!!ex.hints?.length && (
                   <View style={styles.codingHint}>
@@ -1667,6 +1687,7 @@ export default function LessonScreen() {
               </View>
             ) : (
               <View key={ex.id} style={styles.exerciseBlock}>
+                <ExerciseDoneNote solved={ex.solved} attempted={ex.attempted} />
                 <Text style={styles.question}>{ex.description}</Text>
                 <TextInput
                   style={styles.codeInput}
@@ -1810,7 +1831,7 @@ export default function LessonScreen() {
                 <Text style={[styles.emptyText, { paddingVertical: 16 }]}>
                   {chatIsInstructor
                     ? "No questions yet. Students' questions will appear here."
-                    : 'Ask a question about this lesson. Codo answers instantly from your course material, and your instructor can add more. Everyone enrolled can see the discussion.'}
+                    : 'Ask a question about this lesson. Choose Codo + Teacher for an instant answer from your course material, or Teacher only to ask your teacher directly. Everyone enrolled can see the discussion.'}
                 </Text>
               )
             ) : (
@@ -1909,10 +1930,47 @@ export default function LessonScreen() {
             {/* Composer — pinned directly below the (independently scrollable)
                 message list, so it's always visible even in a long chat. */}
             <ChatRulesNotice />
+
+            {/* Who should answer? (like Udemy Q&A vs. an AI assistant): Codo answers in
+                seconds from the course material and the teacher can add more; or the
+                question goes straight to the teacher. */}
+            {!chatIsInstructor && (
+              <View style={styles.askToWrap}>
+                <Text style={styles.askToLabel}>Who should answer?</Text>
+                <View style={styles.askToRow}>
+                  {([
+                    { key: 'codo', icon: '🤖', title: 'Codo + Teacher', sub: 'Codo answers now' },
+                    { key: 'teacher', icon: '👩‍🏫', title: 'Teacher only', sub: 'Teacher replies later' },
+                  ] as const).map((o) => {
+                    const on = askTo === o.key;
+                    return (
+                      <TouchableOpacity
+                        key={o.key}
+                        style={[styles.askToOpt, on && styles.askToOptOn]}
+                        onPress={() => { setAskTo(o.key); setTeacherSentNote(false); }}
+                        activeOpacity={0.8}
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected: on }}
+                      >
+                        <Text style={styles.askToIcon}>{o.icon}</Text>
+                        <View style={{ flex: 1 }}>
+                          <Text style={[styles.askToTitle, on && styles.askToTitleOn]} numberOfLines={1}>{o.title}</Text>
+                          <Text style={styles.askToSub} numberOfLines={1}>{o.sub}</Text>
+                        </View>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+                {teacherSentNote && askTo === 'teacher' && (
+                  <Text style={styles.askToSent}>✓ Sent to your teacher. You’ll get a notification when they reply.</Text>
+                )}
+              </View>
+            )}
+
             <View style={styles.chatComposer}>
               <TextInput
                 style={styles.chatInput}
-                placeholder="Ask Codo a question about this lesson…"
+                placeholder={chatIsInstructor ? 'Reply to your students…' : askTo === 'teacher' ? 'Write your question for the teacher…' : 'Ask Codo a question about this lesson…'}
                 placeholderTextColor={Colors.muted}
                 value={chatInput}
                 onChangeText={setChatInput}
@@ -1940,7 +1998,13 @@ export default function LessonScreen() {
         {/* Rate Tab — per-lesson rating + reviews (mirrors desktop) */}
         {activeTab === 'rate' && (
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>⭐ Rate this Lesson</Text>
+            {/* Once rated, the title no longer asks "Rate this Lesson". */}
+            <Text style={styles.cardTitle}>{lessonAlreadyRated ? '⭐ Your rating' : '⭐ Rate this Lesson'}</Text>
+            {lessonAlreadyRated && lessonRating > 0 && (
+              <Text style={[styles.rateStar, styles.rateStarActive, { fontSize: 22, marginBottom: 4 }]}>
+                {'★'.repeat(lessonRating)}{'☆'.repeat(5 - lessonRating)}
+              </Text>
+            )}
 
             {/* "How helpful?" prompt — hidden once the user has already rated
                 (mirrors desktop _lockLessonRateForm). */}
@@ -2137,6 +2201,21 @@ export default function LessonScreen() {
   );
 }
 
+/** Per-exercise note, like the quiz's "attempted before": solved → green, tried → amber.
+ *  The student can still try again (practice only, no coins). */
+function ExerciseDoneNote({ solved, attempted }: { solved?: boolean; attempted?: boolean }) {
+  const TH = useAppTheme();
+  if (!solved && !attempted) return null;
+  const c = solved ? TH.colors.success : TH.colors.warning;
+  return (
+    <View style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: c + '1F', borderColor: c + '66', borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5, marginBottom: 8 }}>
+      <Text style={{ color: c, fontSize: 12.5, fontWeight: '800' }}>
+        {solved ? '✅ Already solved — you can try again for practice' : '📝 Already attempted — try again to solve it'}
+      </Text>
+    </View>
+  );
+}
+
 const makeStyles = (t: Theme) => {
   const Colors = t.colors;
   return StyleSheet.create({
@@ -2168,17 +2247,17 @@ const makeStyles = (t: Theme) => {
     flexDirection: 'row', alignItems: 'center', borderRadius: 16,
     backgroundColor: t.bg('rgba(15,23,42,0.096)'), borderWidth: 1, borderColor: t.line('rgba(15,23,42,0.12)'),
   },
-  likeHalf: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 5 },
+  likeHalf: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 7, paddingVertical: 5 },
   likeDivider: { width: 1, height: 16, backgroundColor: t.bg('rgba(15,23,42,0.12)') },
   likeIcon: { fontSize: 15, opacity: 0.75 },
   likeIconOn: { opacity: 1 },
   likeCount: { color: Colors.text, fontSize: 13, fontWeight: '700' },
-  viewsChip: { flexDirection: 'row', alignItems: 'center', gap: 3, marginLeft: 4 },
+  viewsChip: { flexDirection: 'row', alignItems: 'center', gap: 2, marginLeft: 2, flexShrink: 1 },
   viewsIcon: { fontSize: 13 },
   viewsText: { color: Colors.muted, fontSize: 12, fontWeight: '600' },
-  actionBtn: { alignItems: 'center', gap: 1, minWidth: 44, paddingHorizontal: 1 },
+  actionBtn: { alignItems: 'center', gap: 1, minWidth: 40, paddingHorizontal: 0 },
   actionIcon: { fontSize: 16 },
-  actionLabel: { color: Colors.muted, fontSize: 11, fontWeight: '600' },
+  actionLabel: { color: Colors.muted, fontSize: 10.5, fontWeight: '600' },
 
   // Engagement bar (like / dislike / views)
   engagementBar: {
@@ -2271,6 +2350,21 @@ const makeStyles = (t: Theme) => {
   chatBubbleMine: { backgroundColor: t.bg('rgba(108,71,255,0.15)'), borderColor: t.line('rgba(108,71,255,0.3)') },
   chatBubbleText: { color: Colors.text, fontSize: 14.5, lineHeight: 21 },
   chatError: { color: Colors.warning, fontSize: Typography.sm, marginTop: 8 },
+  // "Who should answer?" picker (Codo + Teacher / Teacher only)
+  askToWrap: { marginTop: 10 },
+  askToLabel: { color: Colors.muted, fontSize: 12, fontWeight: '700', marginBottom: 6 },
+  askToRow: { flexDirection: 'row', gap: 8 },
+  askToOpt: {
+    flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8,
+    paddingHorizontal: 10, paddingVertical: 8, borderRadius: 12, borderWidth: 1.5,
+    borderColor: Colors.border, backgroundColor: t.bg('#FFFFFF'),
+  },
+  askToOptOn: { borderColor: Colors.primary, backgroundColor: t.bg('rgba(108,71,255,0.10)') },
+  askToIcon: { fontSize: 20 },
+  askToTitle: { color: Colors.ink, fontSize: 13, fontWeight: '800' },
+  askToTitleOn: { color: Colors.primary },
+  askToSub: { color: Colors.muted, fontSize: 11.5, marginTop: 1 },
+  askToSent: { color: Colors.success, fontSize: 12.5, fontWeight: '700', marginTop: 8 },
   chatComposer: {
     flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginTop: 8,
     borderTopWidth: 1, borderTopColor: Colors.border, paddingTop: 12,
@@ -2319,10 +2413,11 @@ const makeStyles = (t: Theme) => {
   },
   // Row of tabs with equal spacing on a single line. Each tab sizes to its
   // label (no flex:1 / minWidth), so the emoji+text never wraps to two lines.
-  tabs: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12 },
-  tab: { paddingVertical: Spacing.md, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
+  tabs: { flexDirection: 'row', alignItems: 'stretch', paddingHorizontal: 4 },
+  tab: { flex: 1, minWidth: 0, paddingTop: 7, paddingBottom: 6, paddingHorizontal: 2, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent' },
+  tabIcon: { fontSize: 16, lineHeight: 20 },
   tabActive: { borderBottomWidth: 2, borderBottomColor: Colors.primary },
-  tabText: { color: Colors.muted, fontSize: 13, fontWeight: FontWeight.medium, textAlign: 'center' },
+  tabText: { color: Colors.muted, fontSize: 12, fontWeight: FontWeight.semibold, textAlign: 'center', marginTop: 1 },
   tabTextActive: { color: Colors.primary, fontWeight: FontWeight.bold },
   tabContent: { flex: 1 },
   reportLink: { color: Colors.muted, fontSize: 18, fontWeight: '800', lineHeight: 18, marginTop: 4, marginLeft: 4, paddingHorizontal: 6 },

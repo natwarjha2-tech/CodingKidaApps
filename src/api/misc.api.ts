@@ -241,6 +241,8 @@ export interface LessonReviewsData {
   totalReviews: number;
   ratingCounts: Record<string, number>;
   reviews: LessonReview[];
+  /** Signed in: this student's own rating for the lesson (newer servers only). */
+  myRating?: { rating: number; feedback: string } | null;
 }
 
 export const feedbackApi = {
@@ -305,11 +307,13 @@ export const lessonChatApi = {
       .then((r) => r.data);
   },
 
-  send: (lessonId: string, text: string) =>
+  // askTo 'teacher' = only the teacher answers (no Codo reply); 'codo' (default) = Codo
+  // answers first from the course material and the teacher is notified too.
+  send: (lessonId: string, text: string, askTo: 'codo' | 'teacher' = 'codo') =>
     apiClient
       .post<{ success: boolean; message?: LessonChatMessage | string }>(
         '/api/lesson-chat',
-        { lessonId, text },
+        { lessonId, text, askTo },
         { timeout: 30000 }
       )
       .then((r) => r.data),

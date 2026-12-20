@@ -366,6 +366,8 @@ export default function CodingEditorScreen() {
       });
       if (data?.success) {
         setSubmitView({ kind: 'result', data });
+        // The lesson's Exercise tab shows "attempted / solved before" from the server.
+        if (lessonId) queryClient.invalidateQueries({ queryKey: ['exercise', String(lessonId)] });
         if (data.passed) {
           celebrate('small');
           XPService.awardXP(`exercise-complete:${exercise.id}`, XP_REWARDS.exerciseComplete);

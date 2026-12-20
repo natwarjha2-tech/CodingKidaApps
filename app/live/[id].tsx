@@ -1694,7 +1694,7 @@ export default function LiveRoomScreen() {
             )}
           </ScrollView>
           {chatNotice ? <Text style={styles.chatNotice}>{chatNotice}</Text> : null}
-          <ChatRulesNotice />
+          <ChatRulesNotice alwaysDark />
           <View style={styles.chatInputRow}>
             <TextInput
               style={[styles.chatInput, chatLocked && styles.chatInputLocked]}

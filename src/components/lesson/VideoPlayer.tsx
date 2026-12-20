@@ -189,7 +189,7 @@ export function VideoPlayer({
       hitSlop={6}
     >
       <Text style={styles.pillBtnText}>
-        {selectedQuality === AUTO ? '⚡ Auto' : selectedQuality} ▾
+        {selectedQuality === AUTO ? 'Auto' : selectedQuality} ▾
       </Text>
     </TouchableOpacity>
   ) : null;
@@ -294,13 +294,13 @@ const styles = StyleSheet.create({
   phMeta: { color: Colors.muted, fontSize: Typography.xs, marginTop: 4 },
 
   controlsBar: {
-    flexDirection: 'row', alignItems: 'center', gap: 6,
-    paddingHorizontal: 8, paddingVertical: 6,
+    flexDirection: 'row', alignItems: 'center', gap: 4,
+    paddingHorizontal: 6, paddingVertical: 6,
     backgroundColor: '#0a0a14',
   },
   pillBtn: {
-    backgroundColor: 'rgba(108,71,255,0.15)', borderRadius: 14, marginLeft: 6,
-    paddingHorizontal: 9, paddingVertical: 4,
+    backgroundColor: 'rgba(108,71,255,0.15)', borderRadius: 14, marginLeft: 2,
+    paddingHorizontal: 7, paddingVertical: 4,
     borderWidth: 1, borderColor: 'rgba(108,71,255,0.3)',
   },
   pillBtnOpen: { backgroundColor: 'rgba(108,71,255,0.3)' },

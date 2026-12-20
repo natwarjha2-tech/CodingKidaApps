@@ -158,7 +158,7 @@ export function CertificateViewer({ code, visible, onClose, info }: {
         footer={
           <View style={[styles.actions, { paddingBottom: 12 + insets.bottom }]}>
             <TouchableOpacity style={[styles.act, downloaded ? styles.actDone : styles.actDl, busy === 'dl' && styles.dim]} onPress={download} disabled={!!busy || downloaded}>
-              <Text style={styles.actText}>{downloaded ? '✅ In Downloads' : '⬇ Download'}</Text>
+              <Text style={[styles.actText, downloaded && styles.actDoneText]}>{downloaded ? '✅ In Downloads' : '⬇ Download'}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={[styles.act, styles.actShare, busy === 'share' && styles.dim]} onPress={share} disabled={!!busy}>
               <Text style={styles.actText}>📤 Share PDF</Text>
@@ -206,7 +206,11 @@ const makeStyles = (t: Theme) => {
   actions: { flexDirection: 'row', gap: 8, paddingHorizontal: 12, paddingTop: 12, backgroundColor: Colors.bg2, borderTopWidth: 1, borderTopColor: Colors.border },
   act: { flex: 1, borderRadius: 12, paddingVertical: 13, alignItems: 'center' },
   actDl: { backgroundColor: Colors.primary },
-  actDone: { backgroundColor: t.bg('rgba(34,197,94,0.25)') },
+  // Saved: light green with dark green text in Light mode (white text on pale green was unreadable).
+  actDone: t.isDark
+    ? { backgroundColor: 'rgba(34,197,94,0.25)' }
+    : { backgroundColor: '#DCFCE7', borderWidth: 1.5, borderColor: '#86EFAC' },
+  actDoneText: { color: t.isDark ? '#BBF7D0' : '#15803D' },
   actShare: { backgroundColor: t.bg('#3b82f6') },
   actWa: { backgroundColor: t.bg('#25D366') },
   actText: { color: t.fg('#fff'), fontSize: 14, fontWeight: '800' },

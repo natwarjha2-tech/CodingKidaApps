@@ -1478,37 +1478,46 @@ export default function LessonScreen() {
           // "take the quiz?") are showing, so the video never plays under Codo's voice.
           paused={quizExpanded || quizDonePopup || showQuizThanks || showQuizPrompt || lessonBoardOpen || !playbackActive}
           // One row under the video: likes / views | Quality | save / download / coins.
+          // Equal-width cells, each an icon above a short label (same as the tab row):
+          // [👍|👎 Likes] [👁 Views] [⚙ Quality] [🏆 Ranks] [🔖 Save] [⬇ Download]
           leading={(
             <>
-              {/* Like | Dislike in one pill (YouTube style) + views */}
-              <View style={styles.likePill}>
-                <TouchableOpacity
-                  style={styles.likeHalf}
-                  onPress={() => handleReact('like')}
-                  accessibilityLabel={`Like, ${likes}`}
-                  hitSlop={4}
-                  activeOpacity={0.7}
+              {/* Like | Dislike as ONE up/down control (YouTube style) */}
+              <View style={styles.actionBtn}>
+                <View style={styles.likePill}>
+                  <TouchableOpacity
+                    style={styles.likeHalf}
+                    onPress={() => handleReact('like')}
+                    accessibilityLabel={`Like, ${likes}`}
+                    hitSlop={{ top: 6, bottom: 14, left: 6, right: 2 }}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={[styles.likeIcon, userReaction === 'like' && styles.likeIconOn]}>👍</Text>
+                  </TouchableOpacity>
+                  <View style={styles.likeDivider} />
+                  <TouchableOpacity
+                    style={styles.likeHalf}
+                    onPress={() => handleReact('dislike')}
+                    accessibilityLabel={`Dislike, ${dislikes}`}
+                    hitSlop={{ top: 6, bottom: 14, left: 2, right: 6 }}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={[styles.likeIcon, userReaction === 'dislike' && styles.likeIconOn]}>👎</Text>
+                  </TouchableOpacity>
+                </View>
+                <Text
+                  style={[styles.actionLabel, userReaction === 'like' && { color: Colors.success }, userReaction === 'dislike' && { color: Colors.danger }]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
                 >
-                  <Text style={[styles.likeIcon, userReaction === 'like' && styles.likeIconOn]}>👍</Text>
-                  <Text style={[styles.likeCount, userReaction === 'like' && { color: Colors.success }]}>{likes}</Text>
-                </TouchableOpacity>
-                <View style={styles.likeDivider} />
-                <TouchableOpacity
-                  style={styles.likeHalf}
-                  onPress={() => handleReact('dislike')}
-                  accessibilityLabel={`Dislike, ${dislikes}`}
-                  hitSlop={4}
-                  activeOpacity={0.7}
-                >
-                  <Text style={[styles.likeIcon, userReaction === 'dislike' && styles.likeIconOn]}>👎</Text>
-                  {dislikes > 0 && (
-                    <Text style={[styles.likeCount, userReaction === 'dislike' && { color: Colors.danger }]}>{dislikes}</Text>
-                  )}
-                </TouchableOpacity>
+                  {likes} {likes === 1 ? 'Like' : 'Likes'}
+                </Text>
               </View>
-              <View style={styles.viewsChip}>
-                <Text style={styles.viewsIcon}>👁️</Text>
-                <Text style={styles.viewsText}>{views}</Text>
+              <View style={styles.actionBtn} accessibilityLabel={`${views} views`}>
+                <View style={styles.actionIconBox}><Text style={styles.actionIcon}>👁️</Text></View>
+                <Text style={styles.actionLabel} numberOfLines={1} adjustsFontSizeToFit>
+                  {views} {views === 1 ? 'View' : 'Views'}
+                </Text>
               </View>
             </>
           )}
@@ -1520,26 +1529,30 @@ export default function LessonScreen() {
                 hitSlop={6}
                 accessibilityLabel="Lesson leaderboard"
               >
-                <Text style={styles.actionIcon}>🏆</Text>
-                <Text style={styles.actionLabel}>Ranks</Text>
+                <View style={styles.actionIconBox}><Text style={styles.actionIcon}>🏆</Text></View>
+                <Text style={styles.actionLabel} numberOfLines={1}>Ranks</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.actionBtn} onPress={saveToWatchlist} hitSlop={6}>
-                <LiveIcon
-                  name={savedToWatchlist ? 'bookmarkFilled' : 'bookmark'}
-                  size={20}
-                  color={savedToWatchlist ? Colors.primary : '#fff'}
-                />
-                <Text style={[styles.actionLabel, savedToWatchlist && { color: Colors.primary }]}>
+                <View style={styles.actionIconBox}>
+                  <LiveIcon
+                    name={savedToWatchlist ? 'bookmarkFilled' : 'bookmark'}
+                    size={20}
+                    color={savedToWatchlist ? Colors.primary : '#fff'}
+                  />
+                </View>
+                <Text style={[styles.actionLabel, savedToWatchlist && { color: Colors.primary }]} numberOfLines={1}>
                   {savedToWatchlist ? 'Saved' : 'Save'}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.actionBtn} onPress={downloadVideo} hitSlop={6}>
-                <LiveIcon
-                  name={videoDownloaded ? 'downloadDone' : 'download'}
-                  size={20}
-                  color={videoDownloaded ? Colors.success : '#fff'}
-                />
-                <Text style={[styles.actionLabel, videoDownloaded && { color: Colors.success }]}>
+                <View style={styles.actionIconBox}>
+                  <LiveIcon
+                    name={videoDownloaded ? 'downloadDone' : 'download'}
+                    size={20}
+                    color={videoDownloaded ? Colors.success : '#fff'}
+                  />
+                </View>
+                <Text style={[styles.actionLabel, videoDownloaded && { color: Colors.success }]} numberOfLines={1} adjustsFontSizeToFit>
                   {videoDownloaded ? 'Offline' : 'Download'}
                 </Text>
               </TouchableOpacity>
@@ -2242,22 +2255,19 @@ const makeStyles = (t: Theme) => {
     paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: Colors.border,
     backgroundColor: Colors.bg,
   },
-  // One row under the video: [👍 n | 👎] 👁 n ...... Save  Download  Coins
+  // One row under the video: six equal-width cells, icon (24px box) above a label.
   likePill: {
-    flexDirection: 'row', alignItems: 'center', borderRadius: 16,
+    height: 24, flexDirection: 'row', alignItems: 'center', borderRadius: 12,
     backgroundColor: t.bg('rgba(15,23,42,0.096)'), borderWidth: 1, borderColor: t.line('rgba(15,23,42,0.12)'),
   },
-  likeHalf: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 7, paddingVertical: 5 },
-  likeDivider: { width: 1, height: 16, backgroundColor: t.bg('rgba(15,23,42,0.12)') },
-  likeIcon: { fontSize: 15, opacity: 0.75 },
+  likeHalf: { height: 22, justifyContent: 'center', paddingHorizontal: 7 },
+  likeDivider: { width: 1, height: 14, backgroundColor: t.bg('rgba(15,23,42,0.12)') },
+  likeIcon: { fontSize: 13, opacity: 0.75 },
   likeIconOn: { opacity: 1 },
-  likeCount: { color: Colors.text, fontSize: 13, fontWeight: '700' },
-  viewsChip: { flexDirection: 'row', alignItems: 'center', gap: 2, marginLeft: 2, flexShrink: 1 },
-  viewsIcon: { fontSize: 13 },
-  viewsText: { color: Colors.muted, fontSize: 12, fontWeight: '600' },
-  actionBtn: { alignItems: 'center', gap: 1, minWidth: 40, paddingHorizontal: 0 },
-  actionIcon: { fontSize: 16 },
-  actionLabel: { color: Colors.muted, fontSize: 10.5, fontWeight: '600' },
+  actionBtn: { flex: 1, minWidth: 0, alignItems: 'center', gap: 3 },
+  actionIconBox: { height: 24, justifyContent: 'center', alignItems: 'center' },
+  actionIcon: { fontSize: 17 },
+  actionLabel: { color: Colors.muted, fontSize: 11, fontWeight: '600' },
 
   // Engagement bar (like / dislike / views)
   engagementBar: {

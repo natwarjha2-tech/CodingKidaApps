@@ -186,7 +186,14 @@ export default function StudentProgressScreen() {
           <Text style={s.overline}>OVERALL PERFORMANCE</Text>
           <Text style={s.heroTitle}>{p.e} {p.l}</Text>
           <View style={s.row6}><Stars value={data.overallRating} size={18} /><Text style={s.ratingText}>{data.overallRating} / 5</Text></View>
-          <Text style={s.heroHint}>{score < 75 ? 'Use the next steps below to raise it 📈' : 'Amazing work — keep it up! 🎉'}</Text>
+          {score < 75 ? (
+            // The next steps are on the "🎯 Improve" tab (not on this page): tap to open it.
+            <Text style={s.heroHint} onPress={() => setProgressTab('improve')} suppressHighlighting>
+              See the <Text style={{ color: TH.fg('#7c3aed'), fontWeight: '800', textDecorationLine: 'underline' }}>🎯 Improve</Text> tab to raise it 📈
+            </Text>
+          ) : (
+            <Text style={s.heroHint}>Amazing work — keep it up! 🎉</Text>
+          )}
           {/* How the learning score is made: average of the three */}
           <View style={s.formula}>
             <Text style={s.formulaOp}>(</Text>

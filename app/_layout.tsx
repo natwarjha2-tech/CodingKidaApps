@@ -16,6 +16,7 @@ import { studentApi, apiClient, authApi } from '@/api';
 import { setSignedOutHandler, setConsentRequiredHandler } from '@/api/client';
 import { useAppTheme } from '@/theme';
 import { ConfettiHost } from '@/components/fun';
+import { checkForAppUpdate } from '@/services/appUpdate.service';
 import {
   registerPushToken,
 } from '@/services/notification.service';
@@ -280,6 +281,8 @@ function AuthInitializer() {
   const appState = useRef(AppState.currentState);
   useEffect(() => {
     AttendanceService.recordStart();
+    // New app version on the Play Store? Ask to update (on open, then at most every 6h).
+    const updateTimer = setTimeout(() => { checkForAppUpdate(true); }, 3000);
     const sub = AppState.addEventListener('change', (nextState) => {
       if (appState.current === 'active' && nextState.match(/inactive|background/)) {
         // App sent to the background: Codo stops talking on every screen (not resumed).
@@ -293,10 +296,11 @@ function AuthInitializer() {
         AttendanceService.recordStart();
         // Extend session by 1h when user brings app to foreground
         refreshSession();
+        checkForAppUpdate();
       }
       appState.current = nextState;
     });
-    return () => sub.remove();
+    return () => { clearTimeout(updateTimer); sub.remove(); };
   }, []);
 
   return null;

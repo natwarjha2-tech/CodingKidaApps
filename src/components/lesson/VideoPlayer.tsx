@@ -181,23 +181,27 @@ export function VideoPlayer({
 
   // ONE action row under the video: likes / views | Quality | save / download / coins.
   const qualityPill = showQualityButton && !!sourceUri ? (
+    // Same cell look as the other actions in the row: icon above a label.
     <TouchableOpacity
-      style={[styles.pillBtn, showQualityMenu && styles.pillBtnOpen]}
+      style={styles.qCell}
       onPress={() => setShowQualityMenu(!showQualityMenu)}
       accessibilityRole="button"
       accessibilityLabel={`Video quality: ${selectedQuality}`}
       hitSlop={6}
     >
-      <Text style={styles.pillBtnText}>
+      <View style={[styles.qCellIcon, showQualityMenu && styles.qCellIconOpen]}>
+        <Text style={styles.qCellIconText}>⚙️</Text>
+      </View>
+      <Text style={styles.qCellLabel} numberOfLines={1} adjustsFontSizeToFit>
         {selectedQuality === AUTO ? 'Auto' : selectedQuality} ▾
       </Text>
     </TouchableOpacity>
   ) : null;
+  // Equal-width cells: leading (likes, views) | Quality | trailing (ranks, save, download).
   const controlsRow = (leading || trailing || qualityPill) ? (
     <View style={styles.controlsBar}>
       {leading}
       {qualityPill}
-      <View style={{ flex: 1 }} />
       {trailing}
     </View>
   ) : null;
@@ -294,10 +298,15 @@ const styles = StyleSheet.create({
   phMeta: { color: Colors.muted, fontSize: Typography.xs, marginTop: 4 },
 
   controlsBar: {
-    flexDirection: 'row', alignItems: 'center', gap: 4,
-    paddingHorizontal: 6, paddingVertical: 6,
+    flexDirection: 'row', alignItems: 'flex-start',
+    paddingHorizontal: 4, paddingTop: 8, paddingBottom: 7,
     backgroundColor: '#0a0a14',
   },
+  qCell: { flex: 1, minWidth: 0, alignItems: 'center', gap: 3 },
+  qCellIcon: { height: 24, paddingHorizontal: 6, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
+  qCellIconOpen: { backgroundColor: 'rgba(108,71,255,0.35)' },
+  qCellIconText: { fontSize: 17 },
+  qCellLabel: { color: Colors.primary, fontSize: 11, fontWeight: '700' },
   pillBtn: {
     backgroundColor: 'rgba(108,71,255,0.15)', borderRadius: 14, marginLeft: 2,
     paddingHorizontal: 7, paddingVertical: 4,

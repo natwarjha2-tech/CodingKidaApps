@@ -136,10 +136,102 @@ function solvedProblemNotifCard(item: NotifItem): ActivityCardData | null {
   };
 }
 
+/** Short congratulation under the card: `before` **bold** `after`. */
+type CelebrateText = { before: string; bold: string; after: string };
+
+/**
+ * Achievement-type notifications shown neatly: the card holds the facts (what, where,
+ * rank, coins) and the text below is only a short congratulation, never a repeat.
+ *  - lesson medal (quiz or exercise): body `… earned the "Quiz Gold" achievement in C › M › L.`
+ *  - weekly coding challenge medal:   metadata { problemTitle, weekLabel, rank, solvedOn, coins, badgeType }
+ *  - leaderboard rank (coding problem): metadata { problemTitle, rank, coinsAwarded, course/module/lesson }
+ *  - weekly streak:                   metadata { weekNumber, courseName }
+ */
+function celebrationNotif(item: NotifItem): { card: ActivityCardData; text: CelebrateText } | null {
+  const meta = (item.metadata ?? {}) as Record<string, unknown>;
+  const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+  const num = (v: unknown) => (typeof v === 'number' ? v : 0);
+  const kind = notifKind(item.type);
+
+  if (item.type === 'achievement') {
+    // Lesson medal (quiz / exercise)
+    const m = /earned the "([^"]+)" achievement/.exec(item.body || '');
+    if (m) {
+      const name = m[1].trim();
+      // badgeType: quiz = super-master / master / pro (older names), exercise = exercise-gold / -silver / -bronze
+      const type = str(meta.badgeType);
+      const area = /^exercise/.test(type) || /exercise/i.test(name) ? 'exercises'
+        : /^(super-master|master|pro)$/.test(type) || /quiz/i.test(name) ? 'quiz' : '';
+      const icon = /gold|super-master/i.test(`${name} ${type}`) ? '🥇'
+        : /silver|^master$/i.test(name) || type === 'master' ? '🥈'
+        : /bronze|^pro$/i.test(name) || type === 'pro' ? '🥉' : '🏆';
+      return {
+        card: { kind, icon, title: name, tag: 'ACHIEVEMENT UNLOCKED', path: notifPath(item.metadata), coins: 0 },
+        text: {
+          before: '🎉 Congratulations! You unlocked the ',
+          bold: name,
+          after: ` badge${area ? ` for this lesson's ${area}` : ''}.\nKeep learning to unlock more! 🚀`,
+        },
+      };
+    }
+    // Weekly coding challenge medal
+    const problem = str(meta.problemTitle);
+    const week = str(meta.weekLabel);
+    if (problem && week) {
+      const medalIcon = (item.title || '').trim().split(/\s+/)[0] || '🏅';
+      const medal = str(meta.badgeType) || 'Medal';
+      const details: ActivityCardData['details'] = [];
+      if (num(meta.rank)) details.push({ label: 'Rank', value: `#${num(meta.rank)}` });
+      if (str(meta.solvedOn)) details.push({ label: 'Solved on', value: str(meta.solvedOn) });
+      return {
+        card: {
+          kind, icon: medalIcon, title: problem, tag: `WEEKLY CHALLENGE · ${medal.toUpperCase()}`,
+          path: [{ icon: '🏟️', label: 'Weekly Coding Challenge' }, { icon: '📅', label: week }],
+          details: details.length ? details : undefined, coins: num(meta.coins),
+        },
+        text: { before: '🎉 Congratulations! You won the ', bold: `${medalIcon} ${medal} medal`, after: ' in the Weekly Coding Challenge. See you next week! 💪' },
+      };
+    }
+    return null;
+  }
+
+  if (item.type === 'leaderboard_winner') {
+    const problem = str(meta.problemTitle);
+    const rank = num(meta.rank);
+    if (!problem || !rank) return null;
+    const path = notifPath(item.metadata);
+    return {
+      card: {
+        kind, icon: '🥇', title: problem, tag: `LEADERBOARD · RANK #${rank}`,
+        path: path.length ? path : [{ icon: '🏟️', label: 'Code Arena' }],
+        coins: num(meta.coinsAwarded),
+      },
+      text: { before: '🎉 Congratulations! You reached ', bold: `rank #${rank}`, after: ' on the leaderboard. Keep coding to stay on top! 🚀' },
+    };
+  }
+
+  if (item.type === 'weekly_streak') {
+    const weeks = num(meta.weekNumber);
+    const course = str(meta.courseName);
+    if (!weeks) return null;
+    return {
+      card: {
+        kind, icon: '🔥', title: `${weeks}-week streak`, tag: 'STREAK ACHIEVED',
+        path: course ? [{ icon: '📚', label: course }] : [], coins: 0,
+      },
+      text: { before: '🔥 Amazing! You learned ', bold: `${weeks} week${weeks === 1 ? '' : 's'} in a row`, after: '. Keep the streak going!' },
+    };
+  }
+
+  return null;
+}
+
 /** Build an ActivityCardData from any NotifItem */
 function notifToCard(item: NotifItem): ActivityCardData {
   const solved = solvedProblemNotifCard(item);
   if (solved) return solved;
+  const celebration = celebrationNotif(item);
+  if (celebration) return celebration.card;
   const meta = item.metadata ?? {};
   const details: ActivityCardData['details'] = [];
   if (typeof meta.score === 'number') details.push({ label: 'Score', value: `${meta.score}%` });
@@ -229,6 +321,7 @@ function NotifDetail({
 }) {
   const styles = useThemedStyles(makeStyles);
   const card = notifToCard(item);
+  const celebrate = celebrationNotif(item)?.text;
   return (
     <Modal
       visible
@@ -236,8 +329,11 @@ function NotifDetail({
       animationType="fade"
       onRequestClose={onClose}
     >
-      <TouchableOpacity style={styles.overlay} activeOpacity={1} onPress={onClose}>
-        <TouchableOpacity style={styles.sheet} activeOpacity={1}>
+      {/* Backdrop is a separate layer (tap outside = close); the sheet is a plain View
+          so it never takes the finger from the ScrollView (scrolling works). */}
+      <View style={styles.overlay}>
+        <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={onClose} accessibilityLabel="Close" />
+        <View style={styles.sheet}>
           {/* Close button */}
           <TouchableOpacity
             onPress={onClose}
@@ -247,13 +343,23 @@ function NotifDetail({
             <Text style={styles.closeBtnText}>✕</Text>
           </TouchableOpacity>
 
-          <ScrollView contentContainerStyle={styles.sheetBody} showsVerticalScrollIndicator={false}>
+          {/* flexShrink: fits inside the sheet's maxHeight and scrolls when longer. */}
+          <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={styles.sheetBody} showsVerticalScrollIndicator>
+
             {/* Same card design as the list */}
             <ActivityCard card={card} when={activityWhen(item.createdAt)} />
 
             {/* Full notification body below the card — not for "Problem solved": its card
                 already shows the problem, where and coins, so the same card shows again only. */}
-            {!solvedProblemNotifCard(item) && (
+            {celebrate ? (
+              <View style={styles.msgBox}>
+                <Text style={styles.msgText}>
+                  {celebrate.before}
+                  <Text style={{ fontWeight: '800' }}>{celebrate.bold}</Text>
+                  {celebrate.after}
+                </Text>
+              </View>
+            ) : !solvedProblemNotifCard(item) && (
               <View style={styles.msgBox}>
                 <Text style={styles.msgText}>{item.body}</Text>
               </View>
@@ -266,8 +372,8 @@ function NotifDetail({
               <Text style={styles.sheetFooterBtnText}>Close</Text>
             </TouchableOpacity>
           </View>
-        </TouchableOpacity>
-      </TouchableOpacity>
+        </View>
+      </View>
     </Modal>
   );
 }
@@ -491,7 +597,7 @@ const makeStyles = (t: Theme) => {
     alignItems: 'center', justifyContent: 'center', padding: 20,
   },
   sheet: {
-    width: '100%', maxWidth: 440, maxHeight: '82%',
+    width: '100%', maxWidth: 440, maxHeight: '88%',
     backgroundColor: Colors.bg,
     borderRadius: 24, borderWidth: 1, borderColor: Colors.border,
     overflow: 'hidden',

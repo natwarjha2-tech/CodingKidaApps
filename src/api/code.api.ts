@@ -131,7 +131,7 @@ export const playgroundApi = {
 
   analyzeComplexity: (body: { code: string; language: string }) =>
     apiClient
-      .post<{ success?: boolean; timeComplexity?: string; spaceComplexity?: string }>('/api/code/analyze-complexity', body, { timeout: 30000 })
+      .post<{ success?: boolean; timeComplexity?: string; spaceComplexity?: string }>('/api/code/analyze-complexity', body, { timeout: 20000 })
       .then((r) => r.data),
 
   compileCheck: (body: { source_code: string; language_id: number }) =>
@@ -142,12 +142,12 @@ export const playgroundApi = {
       .then((r) => r.data),
 
   /** A Code Arena problem was solved: the server gives coins by difficulty (once per problem). */
-  scoreEarn: (problemId: string) =>
+  scoreEarn: (problemId: string, language?: string) =>
     apiClient
       .post<{
         success: boolean; alreadyEarned?: boolean; coinsAwarded?: number;
         rank?: number | null; message?: string;
-      }>('/api/coding-score/earn', { problemId })
+      }>('/api/coding-score/earn', { problemId, language })
       .then((r) => r.data),
 
   leaderboardGet: (problemId: string) =>

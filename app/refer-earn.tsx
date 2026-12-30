@@ -61,10 +61,10 @@ export default function ReferEarnScreen() {
     const name = user?.name || 'My friend';
     Share.share({
       message:
-        `🎓 Hey! ${name} invited you to join CodingKida — India's best coding platform for kids!\n\n` +
-        `✅ Learn Java, Python, Web Dev & more\n` +
+        `🎓 Hey! ${name} invited you to join CodingKida, a fun coding app for school kids!\n\n` +
+        `✅ Learn C, DSA, AI, Robotics & more\n` +
         `🏆 Earn badges & certificates\n` +
-        `🤖 24/7 AI mentor\n\n` +
+        `🤖 Codo, the AI helper\n\n` +
         `👉 Use my referral code: ${referral.code}\n` +
         `Download: https://www.codingkida.com/download`,
     });

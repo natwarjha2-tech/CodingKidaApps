@@ -17,9 +17,8 @@ import { setSignedOutHandler, setConsentRequiredHandler } from '@/api/client';
 import { useAppTheme } from '@/theme';
 import { ConfettiHost } from '@/components/fun';
 import { checkForAppUpdate } from '@/services/appUpdate.service';
-import {
-  registerPushToken,
-} from '@/services/notification.service';
+// Loaded at start for its notification display setting (used by on-phone reminders).
+import '@/services/notification.service';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -225,8 +224,8 @@ function AuthInitializer() {
           // Pre-fetch fresh data silently in background (updates cache)
           _prefetchAllData();
 
-          // Register push token after login (non-blocking)
-          registerPushToken().catch(() => {});
+          // Phone push notifications are turned off (in-app notifications only), so the app no
+          // longer asks for push permission or registers a push token at login.
         } else {
           clearAuth();
         }

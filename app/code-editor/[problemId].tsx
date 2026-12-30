@@ -273,21 +273,15 @@ export default function CodeEditorProblemScreen() {
       const data = await runOnce({ source_code: code, language_id: langObj.judge0Id, stdin });
       if (!data?.success) { setRunView({ kind: 'error', text: data?.message || 'Execution failed.' }); return; }
       setRunView({ kind: 'run', data });
-      // Complexity of the student's code (non-blocking, after a successful run).
-      if (data.status === 'accepted' || (!data.status_description?.includes('Error') && !data.stderr && !data.compile_output)) {
-        if (code.trim().length >= 10) {
-          playgroundApi.analyzeComplexity({ code, language: lang })
-            .then((c) => setRunView((v) => (v.kind === 'run' && v.data === data ? { ...v, tc: c.timeComplexity, sc: c.spaceComplexity } : v)))
-            .catch(() => {});
-        }
-      }
+      // Complexity is no longer checked after every run (AI credit + timeouts):
+      // the student taps AI ▾ → "My Complexity" when they want it.
     } catch (e) {
       const msg = (e as Error)?.message || '';
       setRunView({ kind: 'error', text: isConnErr(msg) || !msg ? 'Connection failed.' : msg });
     } finally {
       setRunning(false);
     }
-  }, [langObj.judge0Id, lang, stdin]);
+  }, [langObj.judge0Id, stdin]);
 
   // ── Submit ─────────────────────────────────────────────────────────────────
   const submit = useCallback(async () => {
@@ -336,7 +330,7 @@ export default function CodeEditorProblemScreen() {
           codeApi.submit({ exerciseId: problem.id, source_code: code, language_id: langObj.judge0Id, courseId: problem.courseId }).catch(() => {});
         }
         // The server gives the coins by difficulty (first solve only) and the solve rank.
-        playgroundApi.scoreEarn(problem.id).then((d) => {
+        playgroundApi.scoreEarn(problem.id, lang).then((d) => {
           if (!d?.success || !d.coinsAwarded) return;
           showToast(`🎉 +${d.coinsAwarded} coins earned!`);
           setSubmitView((v) => (v.kind === 'result' && v.results === results ? { ...v, rank: d.rank ?? undefined, coinsAwarded: d.coinsAwarded } : v));
@@ -469,6 +463,50 @@ export default function CodeEditorProblemScreen() {
         </>
       ),
     });
+  };
+
+  // Complexity of the student's own code: AI, only when asked (cached on the server).
+  const aiComplexity = () => {
+    setAiMenu(false);
+    const sol = getLangSolution(solution, lang);
+    const expTc = sol ? sol.timeComplexity || sol.tc : '';
+    const expSc = sol ? sol.spaceComplexity || sol.sc : '';
+    const expected = expTc ? (
+      <Text style={[styles.cxChip, { color: '#22c55e', backgroundColor: 'rgba(34,197,94,0.1)', marginTop: 12, alignSelf: 'flex-start' }]}>
+        🎯 Expected (optimal): ⏱ {expTc}  |  💾 {expSc || '?'}
+      </Text>
+    ) : null;
+    const code = codeRef.current;
+    if (!code || code.trim().length < 10) {
+      setAiPanel({ title: '📊 My Complexity', body: <><Text style={styles.aiWarn}>Write some code first, then check its complexity.</Text>{expected}</> });
+      return;
+    }
+    setAiPanel({ title: '📊 My Complexity', body: <><BusyLine text="Checking your code…" />{expected}</> });
+    playgroundApi.analyzeComplexity({ code, language: lang })
+      .then((c) => {
+        if (!c?.timeComplexity || !c?.spaceComplexity) throw new Error('');
+        setRunView((v) => (v.kind === 'run' ? { ...v, tc: c.timeComplexity, sc: c.spaceComplexity } : v));
+        setAiPanel({
+          title: '📊 My Complexity',
+          body: (
+            <>
+              <Text style={styles.coverage}>Your {lang.toUpperCase()} code:</Text>
+              <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
+                <Text style={[styles.cxChip, { color: '#a78bfa', backgroundColor: 'rgba(139,92,246,0.12)' }]}>⏱ TC: {c.timeComplexity}</Text>
+                <Text style={[styles.cxChip, { color: '#f59e0b', backgroundColor: 'rgba(245,158,11,0.12)' }]}>💾 SC: {c.spaceComplexity}</Text>
+              </View>
+              {expected}
+            </>
+          ),
+        });
+      })
+      .catch((e) => {
+        const msg = (e as Error)?.message || '';
+        setAiPanel({
+          title: '📊 My Complexity',
+          body: <><Text style={styles.aiWarn}>{msg && !isConnErr(msg) ? msg : 'AI is busy right now. Please try again in a moment.'}</Text>{expected}</>,
+        });
+      });
   };
 
   // ── Prefs ──────────────────────────────────────────────────────────────────
@@ -767,6 +805,7 @@ export default function CodeEditorProblemScreen() {
             <View style={styles.menuSep} />
             <MenuItem icon="➡️" label="Next Step" onPress={aiNextStep} />
             <MenuItem icon="🔍" label="Analyze" onPress={aiAnalyze} />
+            <MenuItem icon="📊" label="My Complexity" onPress={aiComplexity} />
           </View>
         </TouchableOpacity>
       </Modal>

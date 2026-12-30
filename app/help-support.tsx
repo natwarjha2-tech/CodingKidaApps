@@ -55,6 +55,7 @@ const faqItems: FAQItem[] = [
   // ── Courses and lessons ──
   { question: '📚 Where can I see my courses?', answer: 'Open your dashboard and tap Enrolled Courses. Your courses and the date your access ends are listed there. If a course is missing, write to us from Help & Support.' },
   { question: '🔒 Why is a lesson locked?', answer: 'Free lessons are open for everyone. The other lessons open when the course is on your account. If you think a course should be on your account, write to us from Help & Support.' },
+  { question: '📖 How do I get a full course?', answer: 'Visit www.codingkida.com → Courses, then log in to this app with the same email and the full course opens automatically.' },
   { question: '📥 Can I download lessons for offline use?', answer: 'Yes. Open a lesson and tap Download. You can download up to 3 videos a day, and a download stays on your phone for 30 days.' },
   { question: '🎓 How do I get a certificate?', answer: 'Finish all the lessons of a course, then pass its final test. Your certificate is ready right away, and you can view, download or share it.' },
   { question: '📹 How do live classes work?', answer: 'Open Live Classes to see the classes of your courses. Join when a class starts. You can keep your camera off. Classes may be recorded for the students of that course.' },

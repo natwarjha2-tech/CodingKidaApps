@@ -49,6 +49,8 @@ repositories {
 }
 
 dependencies {
-    implementation 'software.aws.chimesdk:amazon-chime-sdk:0.24.0'
-    implementation 'software.aws.chimesdk:amazon-chime-sdk-media:0.24.0'
+    // 0.25.x: native libraries support 16 KB memory pages (required by Google Play).
+    // 0.24.0 shipped old RenderScript libraries (libRSSupport, librsjni_androidx) that did not.
+    implementation 'software.aws.chimesdk:amazon-chime-sdk:0.25.5'
+    implementation 'software.aws.chimesdk:amazon-chime-sdk-media:0.25.4'
 }

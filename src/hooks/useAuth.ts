@@ -7,7 +7,7 @@ import { AuthService } from '@/services';
 import { StorageService, USER_KEY } from '@/services/storage.service';
 import { studentApi, authApi } from '@/api';
 import type { ReplaceDevice } from '@/api/auth.api';
-import { deregisterDevice, clearNotifState } from '@/services/notification.service';
+import { deregisterDevice, clearNotifState, registerPushToken } from '@/services/notification.service';
 import type { LoginPayload, SignupPayload } from '@/types';
 
 export const useAuth = () => {
@@ -84,6 +84,8 @@ export const useAuth = () => {
         } catch {}
 
         setAuth(data.token, finalUser);
+        // Account just created by this OTP sign-in: ask for notifications for the welcome push.
+        if (data.isNewUser) registerPushToken().catch(() => {});
         router.replace('/(tabs)/dashboard');
       } finally {
         setLoading(false);
@@ -102,6 +104,8 @@ export const useAuth = () => {
         useCourseStore.getState().reset();
         await AsyncStorage.setItem('ck_qcache_last_user', user.id);
         setAuth(token, user);
+        // New account only: ask for notifications so the welcome push can arrive (non-blocking).
+        registerPushToken().catch(() => {});
         // Under 18: the parent must be verified before anything else.
         if (consent?.required && !consent.verified) router.replace('/parent-consent' as any);
         else router.replace('/(tabs)/dashboard');

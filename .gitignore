@@ -11,6 +11,9 @@ web-build/
 # Gradle build cache inside local native modules (machine-specific, auto-generated).
 # Scoped to .gradle only, so the module's source (.kt, build.gradle) stays tracked.
 modules/*/android/.gradle/
+# Firebase config for push notifications: kept out of the public repo. EAS builds get it
+# from the GOOGLE_SERVICES_JSON file variable (see app.config.js).
+google-services.json
 *.jks
 *.p8
 *.p12

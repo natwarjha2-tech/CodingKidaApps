@@ -65,4 +65,6 @@ export interface AuthResponse {
   user: User;
   message?: string;
   consent?: ConsentState;
+  /** Email OTP sign-in: true when this sign-in just created the account. */
+  isNewUser?: boolean;
 }

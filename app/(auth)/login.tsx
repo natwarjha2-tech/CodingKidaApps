@@ -4,7 +4,7 @@ import {
   View, Text, TextInput, TouchableOpacity,
   StyleSheet, ScrollView, Alert, Image,
   Keyboard, Platform, type ScrollViewInstance } from 'react-native';
-import { Link, router } from 'expo-router';
+import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/hooks';
 import { authApi } from '@/api';
@@ -277,17 +277,22 @@ export default function LoginScreen() {
                     </View>
                   </View>
 
-                  {/* Remember Me */}
-                  <TouchableOpacity
-                    style={styles.rememberRow}
-                    onPress={() => setRememberMe(!rememberMe)}
-                    activeOpacity={0.7}
-                  >
-                    <View style={[styles.checkbox, rememberMe && styles.checkboxChecked]}>
-                      {rememberMe && <Text style={styles.checkmark}>✓</Text>}
-                    </View>
-                    <Text style={styles.rememberText}>Remember me for 30 days</Text>
-                  </TouchableOpacity>
+                  {/* Remember me (left) + Forgot password (right): one row, like most apps */}
+                  <View style={styles.optionsRow}>
+                    <TouchableOpacity
+                      style={styles.rememberRow}
+                      onPress={() => setRememberMe(!rememberMe)}
+                      activeOpacity={0.7}
+                    >
+                      <View style={[styles.checkbox, rememberMe && styles.checkboxChecked]}>
+                        {rememberMe && <Text style={styles.checkmark}>✓</Text>}
+                      </View>
+                      <Text style={styles.rememberText}>Remember me</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity onPress={() => router.push('/(auth)/forgot-password')} hitSlop={8}>
+                      <Text style={styles.forgotText}>Forgot password?</Text>
+                    </TouchableOpacity>
+                  </View>
 
                   {/* Login Button */}
                   <TouchableOpacity
@@ -300,17 +305,14 @@ export default function LoginScreen() {
                     </Text>
                   </TouchableOpacity>
 
-                  {/* Helper line above OTP login — guides users without a password */}
-                  <Text style={styles.otpHint}>Don&apos;t have account? Login with email.</Text>
-
-                  {/* Login with OTP */}
-                  <TouchableOpacity onPress={() => { setOtpMode(true); resetOtp(); }} style={styles.otpToggleRow}>
-                    <Text style={styles.otpToggleText}>📧 Log in with Email OTP</Text>
-                  </TouchableOpacity>
-
-                  {/* Forgot Password */}
-                  <TouchableOpacity onPress={() => router.push('/(auth)/forgot-password')} style={styles.forgotRow}>
-                    <Text style={styles.forgotText}>Forgot Password?</Text>
+                  {/* "or" divider, then the password-free option */}
+                  <View style={styles.orRow}>
+                    <View style={styles.orLine} />
+                    <Text style={styles.orText}>or</Text>
+                    <View style={styles.orLine} />
+                  </View>
+                  <TouchableOpacity onPress={() => { setOtpMode(true); resetOtp(); }} style={styles.otpBtn} activeOpacity={0.8}>
+                    <Text style={styles.otpToggleText}>📧 Log in with email code</Text>
                   </TouchableOpacity>
                 </>
               ) : (
@@ -380,16 +382,23 @@ export default function LoginScreen() {
                 </>
               )}
             </View>
-
-            {/* Sign up link */}
-            <View style={styles.signupRow}>
-              <Text style={styles.signupText}>Don't have an account? </Text>
-              <Link href="/(auth)/signup">
-                <Text style={styles.signupLink}>Sign Up</Text>
-              </Link>
-            </View>
           </View>
         </ScrollView>
+
+        {/* Sign up — pinned to the bottom so it is always visible without
+            scrolling (like Instagram). Hidden while the keyboard is open. */}
+        {keyboardHeight === 0 && (
+          <View style={styles.signupBar}>
+            <Text style={styles.signupText}>Don&apos;t have an account?</Text>
+            <TouchableOpacity
+              style={styles.signupBtn}
+              onPress={() => router.push('/(auth)/signup')}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.signupBtnText}>Create new account</Text>
+            </TouchableOpacity>
+          </View>
+        )}
       </SafeAreaView>
       <DeviceChoiceModal
         visible={!!deviceChoice}
@@ -407,27 +416,29 @@ const styles = StyleSheet.create({
   blob1: { position: 'absolute', width: 300, height: 300, borderRadius: 150, backgroundColor: '#3730a3', top: -100, left: -80, opacity: 0.35 },
   blob2: { position: 'absolute', width: 250, height: 250, borderRadius: 125, backgroundColor: '#4338ca', bottom: -80, right: -50, opacity: 0.3 },
   blob3: { position: 'absolute', width: 200, height: 200, borderRadius: 100, backgroundColor: '#6366f1', top: '40%', right: -60, opacity: 0.2 },
-  content: { padding: 20 },
+  // Compact spacing so the whole form fits on one screen on most phones (like Instagram);
+  // the screen still scrolls on very small phones or while the keyboard is open.
+  content: { paddingHorizontal: 20, paddingVertical: 12 },
   scrollContent: { flexGrow: 1, justifyContent: 'center' },
 
-  logoRow: { alignItems: 'center', marginBottom: 20 },
-  logoImage: { width: 120, height: 120, borderRadius: 60 },
+  logoRow: { alignItems: 'center', marginBottom: 8 },
+  logoImage: { width: 72, height: 72, borderRadius: 36 },
 
-  heroRow: { alignItems: 'center', marginBottom: 8 },
-  heroTitle: { fontSize: 30, fontWeight: '800', color: '#fff' },
+  heroRow: { alignItems: 'center', marginBottom: 4 },
+  heroTitle: { fontSize: 26, fontWeight: '800', color: '#fff' },
   heroAccent: { color: '#7c3aed', fontWeight: '800' },
 
-  subtitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 24, gap: 8 },
+  subtitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 16, gap: 8 },
   subtitleDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#7c3aed' },
-  subtitleText: { color: '#94a3b8', fontSize: 15 },
+  subtitleText: { color: '#94a3b8', fontSize: 14 },
 
   card: {
     backgroundColor: '#1a1830', borderRadius: 16,
-    padding: 24, marginBottom: 20,
+    padding: 20, marginBottom: 8,
   },
 
-  formGroup: { marginBottom: 18 },
-  label: { fontSize: 15, fontWeight: '700', color: '#e2e8f0', marginBottom: 8 },
+  formGroup: { marginBottom: 14 },
+  label: { fontSize: 14, fontWeight: '700', color: '#e2e8f0', marginBottom: 6 },
   inputWrapper: {
     flexDirection: 'row', alignItems: 'center',
     backgroundColor: 'rgba(255,255,255,0.05)',
@@ -435,10 +446,11 @@ const styles = StyleSheet.create({
     borderRadius: 10, overflow: 'hidden',
   },
   inputIcon: { paddingHorizontal: 12, fontSize: 15 },
-  input: { flex: 1, paddingVertical: 13, paddingRight: 12, color: '#fff', fontSize: 15 },
+  input: { flex: 1, paddingVertical: 12, paddingRight: 12, color: '#fff', fontSize: 15 },
   eyeBtn: { padding: 12 },
 
-  rememberRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 18, gap: 10 },
+  optionsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
+  rememberRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   checkbox: {
     width: 20, height: 20, borderRadius: 5,
     borderWidth: 2, borderColor: '#7c3aed',
@@ -458,12 +470,25 @@ const styles = StyleSheet.create({
   forgotRow: { alignItems: 'center', marginTop: 14 },
   forgotText: { color: Colors.primary, fontSize: 14, fontWeight: '600' },
 
-  otpHint: { color: '#94a3b8', fontSize: 13, textAlign: 'center', marginTop: 16 },
-  otpToggleRow: { alignItems: 'center', marginTop: 6 },
+  orRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 12 },
+  orLine: { flex: 1, height: 1, backgroundColor: 'rgba(255,255,255,0.1)' },
+  orText: { color: '#64748b', fontSize: 13 },
+  otpBtn: {
+    alignItems: 'center', paddingVertical: 12, borderRadius: 10,
+    borderWidth: 1, borderColor: 'rgba(167,139,250,0.45)',
+  },
   otpToggleText: { color: '#a78bfa', fontSize: 14, fontWeight: '700' },
   otpMsg: { fontSize: 13, fontWeight: '600', marginBottom: 12, textAlign: 'center' },
 
-  signupRow: { flexDirection: 'row', justifyContent: 'center', paddingBottom: 16 },
+  signupBar: {
+    paddingHorizontal: 20, paddingTop: 12, paddingBottom: 12,
+    borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: '#0d0b1e', alignItems: 'center', gap: 8,
+  },
   signupText: { color: '#94a3b8', fontSize: 14 },
-  signupLink: { color: '#6366f1', fontSize: 14, fontWeight: '600' },
+  signupBtn: {
+    alignSelf: 'stretch', alignItems: 'center',
+    borderWidth: 1.5, borderColor: '#7c3aed', borderRadius: 10, paddingVertical: 12,
+  },
+  signupBtnText: { color: '#a78bfa', fontSize: 15, fontWeight: '700' },
 });

@@ -1,14 +1,16 @@
 /**
  * Wording for content a student cannot open and for an empty Codo Sparks wallet.
  *
- * The app does not sell anything, so these texts never mention buying, a price, a plan
- * or the website (Google Play Payments policy, section 4: no messaging that leads users
- * to another payment method). One place, so every screen says the same thing.
+ * The app does not sell anything (consumption-only). Google Play's Payments policy lets
+ * such an app TELL users that courses are available on the website, as plain text, but
+ * never with a link, button, price, offer or "buy now" push. So: the website name as plain
+ * text only. One place, so every screen says the same thing.
  */
 
 export const LOCKED_COURSE_TITLE = "This course isn't on your account yet";
 export const LOCKED_COURSE_TEXT =
-  'The free lessons are open for you. The rest of this course opens once it is part of your account.';
+  'The free lessons are open for you. Want the full course? Visit www.codingkida.com → Courses, ' +
+  'then log in to this app with the same email and the full course opens automatically.';
 export const ACCESS_ENDED_TEXT = 'Your access to this course has ended.';
 export const NEED_HELP_TEXT = 'Questions? Open Help & Support.';
 

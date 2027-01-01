@@ -156,8 +156,11 @@ class ExpoAWSChimeModule : Module() {
       if (image != null) {
         try {
           val ctx = reactContext.applicationContext
+          // Chime 0.25+ needs the meeting's analytics controller for a custom camera source.
+          val analytics = meetingSession?.eventAnalyticsController
+            ?: throw IllegalStateException("No meeting session")
           val cam = DefaultCameraCaptureSource(
-            ctx, logger, DefaultSurfaceTextureCaptureSourceFactory(logger, eglCoreFactory)
+            ctx, logger, DefaultSurfaceTextureCaptureSourceFactory(logger, eglCoreFactory), analytics
           )
           val proc = BackgroundReplacementVideoFrameProcessor(
             logger, eglCoreFactory, ctx, BackgroundReplacementConfiguration(image)
